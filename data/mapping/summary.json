@@ -1,0 +1,160 @@
+{
+ "snapshot": "2026-12-09",
+ "districts": {
+  "Jesús María": {
+   "total": 2729,
+   "tagged": 190,
+   "p1": 490,
+   "p2": 961
+  },
+  "Magdalena del Mar": {
+   "total": 1006,
+   "tagged": 72,
+   "p1": 243,
+   "p2": 425
+  },
+  "San Isidro": {
+   "total": 4707,
+   "tagged": 417,
+   "p1": 447,
+   "p2": 1109
+  }
+ },
+ "streets": [
+  {
+   "n": "Avenida Arnaldo Márquez",
+   "d": "Jesús María",
+   "p1": 33,
+   "p2": 51,
+   "score": 150,
+   "lon": -77.051437,
+   "lat": -12.075711
+  },
+  {
+   "n": "Avenida Javier Prado Oeste",
+   "d": "San Isidro",
+   "p1": 28,
+   "p2": 14,
+   "score": 98,
+   "lon": -77.050087,
+   "lat": -12.094294
+  },
+  {
+   "n": "Avenida General Eugenio Garzón",
+   "d": "Jesús María",
+   "p1": 24,
+   "p2": 59,
+   "score": 131,
+   "lon": -77.051094,
+   "lat": -12.074221
+  },
+  {
+   "n": "Avenida San Felipe",
+   "d": "Jesús María",
+   "p1": 23,
+   "p2": 16,
+   "score": 85,
+   "lon": -77.051668,
+   "lat": -12.082586
+  },
+  {
+   "n": "Avenida Horacio Urteaga",
+   "d": "Jesús María",
+   "p1": 22,
+   "p2": 32,
+   "score": 98,
+   "lon": -77.047893,
+   "lat": -12.072561
+  },
+  {
+   "n": "Avenida Afranio de Mello Franco",
+   "d": "Jesús María",
+   "p1": 21,
+   "p2": 29,
+   "score": 92,
+   "lon": -77.049442,
+   "lat": -12.077169
+  },
+  {
+   "n": "Avenida Javier Prado Oeste",
+   "d": "Magdalena del Mar",
+   "p1": 21,
+   "p2": 8,
+   "score": 71,
+   "lon": -77.062125,
+   "lat": -12.092478
+  },
+  {
+   "n": "Avenida República de Panamá",
+   "d": "San Isidro",
+   "p1": 20,
+   "p2": 4,
+   "score": 64,
+   "lon": -77.019493,
+   "lat": -12.098651
+  },
+  {
+   "n": "Avenida General Felipe Salaverry",
+   "d": "San Isidro",
+   "p1": 19,
+   "p2": 27,
+   "score": 84,
+   "lon": -77.054726,
+   "lat": -12.096529
+  },
+  {
+   "n": "Avenida Javier Prado Este",
+   "d": "San Isidro",
+   "p1": 18,
+   "p2": 20,
+   "score": 74,
+   "lon": -77.017105,
+   "lat": -12.090383
+  },
+  {
+   "n": "Avenida Brasil",
+   "d": "Magdalena del Mar",
+   "p1": 17,
+   "p2": 18,
+   "score": 69,
+   "lon": -77.067341,
+   "lat": -12.091137
+  },
+  {
+   "n": "Avenida General Felipe Salaverry",
+   "d": "Jesús María",
+   "p1": 15,
+   "p2": 11,
+   "score": 56,
+   "lon": -77.042734,
+   "lat": -12.078571
+  },
+  {
+   "n": "Jirón Huáscar",
+   "d": "Jesús María",
+   "p1": 14,
+   "p2": 29,
+   "score": 71,
+   "lon": -77.048954,
+   "lat": -12.079553
+  },
+  {
+   "n": "Jirón Cuzco",
+   "d": "Magdalena del Mar",
+   "p1": 14,
+   "p2": 14,
+   "score": 56,
+   "lon": -77.07094,
+   "lat": -12.088849
+  },
+  {
+   "n": "Avenida Augusto Pérez Araníbar",
+   "d": "San Isidro",
+   "p1": 14,
+   "p2": 11,
+   "score": 53,
+   "lon": -77.057951,
+   "lat": -12.103897
+  }
+ ]
+}

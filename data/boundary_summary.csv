@@ -1,0 +1,46 @@
+pair,street,km,pct_zone_differs,atn,width_m,gap2,heights,zone_pairs
+Jesus Maria ↔ Lince,Jirón Belisario Flores,0.43,100,ATN II vs ATN II,40.0,0,,ZRP↔RDA (17)
+San Isidro ↔ Miraflores,Calle Jorge Polar,0.3,100,ATN III vs ATN III,45.0,0,,"ZRE↔CV (6), ZRE↔RDM (6)"
+Jesus Maria ↔ Lince,Jirón Cápac Yupanqui,0.25,100,ATN II vs ATN II,,0,,"ZRP↔CZ (8), ZRP↔E1 (1), ZRP↔RDA (1)"
+Magdalena Del Mar ↔ San Miguel,Jirón General Juan José Salas,0.25,100,ATN II vs ATN II,,0,6↔6 pisos (10),VT↔RDM (10)
+San Isidro ↔ Surquillo,Calle Ricardo Angulo,0.3,92,ATN III vs ATN II,,0,"5↔6 pisos (8), 7↔6 pisos (1)","RDB↔RDM (8), ZRP↔RDM (3), RDM↔RDM (1)"
+San Isidro ↔ San Borja,Avenida Guardia Civil,1.07,91,ATN III vs ATN III,,0,,"RDM↔CZ (30), RDM↔H3 (6), CZ↔CZ (3), ZRP↔CZ (3)"
+San Isidro ↔ San Borja,Avenida José Gálvez Barrenechea,0.88,91,ATN III vs ATN III,,0,,"RDM↔RDA (28), ZRP↔ZRP (3), RDM↔ZRP (2), ZRP↔OU (1)"
+San Isidro ↔ San Borja,Avenida Javier Prado Este,0.28,91,ATN III vs ATN III,,0,,"CZ↔RDM (10), CZ↔CZ (1)"
+San Isidro ↔ Surquillo,Jirón Roberto Ramírez del Villar,0.45,89,ATN III vs ATN II,,72,"3↔6 pisos (13), 7↔6 pisos (2)","RDB↔RDM (13), CV↔RDM (3), RDM↔RDM (2)"
+Jesus Maria ↔ Lince,Jirón Domingo Cueto,0.58,87,ATN II vs ATN II,,0,,"OU↔CZ (10), H3↔CZ (5), ZRP↔CZ (4), CZ↔CZ (3)"
+Jesus Maria ↔ San Isidro,Avenida General Felipe Salaverry,0.83,82,ATN II vs ATN III,40.0,39,"25↔8 pisos (13), 8↔8 pisos (6)","CZ↔RDA (13), RDA↔E1 (7), RDA↔E3 (6), RDA↔RDA (6)"
+San Isidro ↔ Miraflores,Avenida Andrés Aramburú,0.43,76,ATN III vs ATN III,35.0,0,,"CZ↔RDM (6), CZ↔H3 (4), CZ↔CZ (2), CM↔RDM (2)"
+Jesus Maria ↔ San Isidro,Avenida Faustino Sanchez Carrión,0.25,70,ATN II vs ATN III,40.0,30,"8↔7 pisos (7), 25↔7 pisos (3)","RDA↔CZ (7), CZ↔CZ (3)"
+San Isidro ↔ Miraflores,Avenida Santa Cruz,0.85,68,ATN III vs ATN III,30.0,0,,"CV↔CV (11), E1↔CV (8), CV↔OU (5), ZRE↔OU (3)"
+Magdalena Del Mar ↔ San Miguel,Jirón Yungay,0.7,68,ATN II vs ATN II,20.0,0,"5↔6 pisos (14), 6↔6 pisos (9)","CV↔RDM (14), RDM↔RDM (9), RDM↔ZRP (5)"
+Jesus Maria ↔ Pueblo Libre,Avenida Brasil,2.18,62,ATN II vs ATN II,,30,"8↔8 pisos (28), 15↔8 pisos (18)","RDA↔RDA (28), CZ↔RDA (23), H3↔RDA (15), RDA↔OU (9)"
+Magdalena Del Mar ↔ Jesus Maria,Avenida Faustino Sanchez Carrión,1.0,62,ATN III vs ATN II,,12,"7↔8 pisos (15), 7↔25 pisos (5)","CZ↔CZ (15), CZ↔RDA (15), CZ↔H3 (10)"
+Magdalena Del Mar ↔ San Miguel,Jíron Generalisimo José de San Martín,0.23,56,ATN II vs ATN II,15.0,0,6↔6 pisos (8),"RDM↔RDM (4), VT↔RDM (4), RDM↔ZRP (1)"
+Jesus Maria ↔ Lince,Avenida General Felipe Salaverry,0.33,54,ATN II vs ATN II,40.0,0,8↔8 pisos (6),"RDA↔RDA (6), E3↔RDA (4), OU↔RDA (3)"
+San Isidro ↔ Miraflores,Avenida General Córdova,0.43,47,ATN III vs ATN III,,0,,"RDM↔RDM (9), OU↔RDM (4), ZRP↔RDM (4)"
+San Isidro ↔ Surquillo,Avenida Andrés Aramburú,1.05,45,ATN III vs ATN II,26.0,67,"7↔15 pisos (22), 31↔13 pisos (5)","CZ↔CZ (22), CM↔CZ (6), CZ↔OU (5), CV↔OU (4)"
+San Isidro ↔ Miraflores,Calle Alfredo Salazar,0.23,44,ATN III vs ATN III,,0,,"RDM↔RDM (5), H3↔RDM (4)"
+San Isidro ↔ Lince,Avenida Guillermo Prescott,0.75,43,ATN III vs ATN II,40.0,0,,"CV↔CV (17), E1↔CV (10), E1↔RDA (3)"
+Magdalena Del Mar ↔ Pueblo Libre,Jirón Amazonas,0.98,41,ATN II vs ATN II,20.0,31,"6↔6 pisos (19), 5↔8 pisos (9)","RDM↔RDM (14), CV↔RDA (9), VT↔VT (5), E1↔CZ (3)"
+Jesus Maria ↔ Lima,Avenida 28 de Julio,0.85,41,ATN II vs ATN IV,69.7,0,,"CZ↔CZ (20), ZRP↔ZTE-2 (7), CZ↔ZTE-2 (4), CZ↔E1 (3)"
+Jesus Maria ↔ Lima,Avenida Álvarez de Arenales,1.35,39,ATN II vs ATN IV,20.0,0,,"CM↔CM (33), OU↔CM (16), CM↔ZRP (3), H2↔CM (2)"
+San Isidro ↔ Lince,Calle Percy Gibson Moller,0.33,38,ATN III vs ATN II,20.0,38,7↔10 pisos (5),"CZ↔CZ (8), CZ↔CM (5)"
+Magdalena Del Mar ↔ San Isidro,Malecón Luis Bernales García,0.28,36,ATN III vs ATN III,,0,"4↔4 pisos (7), 4↔5 pisos (3)","RDB↔RDB (7), RDB↔RDM (3), ZRE↔RDB (1)"
+San Isidro ↔ La Victoria,Avenida Javier Prado Este,1.43,28,ATN III vs ATN II,,42,"7↔24 pisos (18), 7↔22 pisos (6)","CZ↔CZ (41), E1↔CZ (13), H3↔CZ (3)"
+Magdalena Del Mar ↔ San Isidro,Calle Godofredo García,0.2,25,ATN III vs ATN III,30.0,12,"4↔4 pisos (6), 4↔5 pisos (1)","RDB↔RDB (6), RDB↔CZ (1), RDB↔RDM (1)"
+Magdalena Del Mar ↔ San Miguel,Circuito de Playas,0.23,22,ATN II vs ATN II,27.0,0,,"ZRE↔ZRE (7), RDA↔ZRE (2)"
+Jesus Maria ↔ Breña,Avenida Brasil,0.65,15,ATN II vs ATN II,,85,"24↔19 pisos (17), 24↔10 pisos (3)","CZ↔CZ (22), CZ↔H4 (3), E3↔CZ (1)"
+San Isidro ↔ Lince,Avenida Javier Prado Este,0.75,13,ATN III vs ATN II,,0,,"ZONA 1↔ZONA 1 (26), CM↔ZONA 1 (4)"
+San Isidro ↔ Lince,Avenida General Trinidad Morán,0.93,11,ATN III vs ATN II,20.0,5,"3↔4 pisos (29), 5↔6 pisos (2)","RDB↔RDB (29), CV↔OU (4), CM↔CM (2), RDM↔RDM (2)"
+Magdalena Del Mar ↔ San Isidro,Circuito de Playas,0.28,9,ATN II vs ATN III,,0,,"ZRE↔ZRE (10), ZRE↔RDB (1)"
+San Isidro ↔ Miraflores,Avenida Augusto Pérez Araníbar,0.33,8,ATN III vs ATN III,45.0,0,,"ZRE↔ZRE (12), ZRE↔RDMA (1)"
+Jesus Maria ↔ Lima,Avenida República de Chile,0.35,7,ATN II vs ATN IV,20.0,0,,"CM↔CM (12), CM↔OU (1), ZRP↔ZRP (1)"
+San Isidro ↔ Miraflores,Avenida Angamos Oeste,0.35,7,ATN III vs ATN III,,0,,"RDM↔RDM (13), ZRP↔RDM (1)"
+Magdalena Del Mar ↔ San Isidro,Calle Bernardo Monteagudo,0.4,6,ATN III vs ATN III,20.0,6,"3↔3 pisos (8), 4↔3 pisos (5)","RDB↔RDB (13), CZ↔CZ (2), CZ↔RDB (1)"
+Magdalena Del Mar ↔ San Isidro,Calle Nicanor Rocca de Vergallo,0.43,0,ATN III vs ATN III,35.0,24,"4↔4 pisos (9), 15↔12 pisos (4)","RDB↔RDB (12), RDMA↔RDMA (4), RDM↔RDM (1)"
+San Isidro ↔ Miraflores,Avenida Francisco Tudela y Varela,0.4,0,ATN III vs ATN III,,0,,RDM↔RDM (16)
+San Isidro ↔ Lince,Jirón Luis Pasteur,0.33,0,ATN III vs ATN II,,0,3↔4 pisos (13),RDB↔RDB (13)
+San Isidro ↔ Miraflores,Bajada San Martín,0.28,0,ATN III vs ATN III,,0,,ZRE↔ZRE (11)
+San Isidro ↔ Surquillo,Calle Doctor Ricardo J. Angulo R.,0.25,0,ATN III vs ATN II,,0,7↔6 pisos (10),RDM↔RDM (10)
+Magdalena Del Mar ↔ San Isidro,Calle Bilbao,0.2,0,ATN III vs ATN III,,0,3↔3 pisos (8),RDB↔RDB (8)

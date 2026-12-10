@@ -1,0 +1,19 @@
+# Fuentes de datos y licencias
+
+El repositorio incluye solo datos **derivados**: `web/`, `data/*.json|csv|geojson` y `data/mapping/`. Las descargas originales (`data/raw/`, `data/study/`) no están en git: los scripts las vuelven a bajar.
+
+| Fuente | Qué usamos | Licencia o condición | ¿En el repo? |
+|---|---|---|---|
+| **IMP – Municipalidad Metropolitana de Lima**, servicios ArcGIS públicos (`services5.arcgis.com/bHvzrGGxW8wP6Utm`) | Zonificación vigente, alturas máximas, áreas de tratamiento normativo, sistema vial y secciones, cambios de zonificación, manzanas, límites distritales | Publicado por el Estado para consulta pública, sin licencia explícita. Citar: “Zonificación y alturas: IMP/MML”. | Solo derivados, en `web/data.json` |
+| **IMP, plano de alturas de San Isidro (feb. 2024)**: https://portal.imp.gob.pe/Recursos/Planos%20de%20Zonificaci%C3%B3n%202024/Web_San%20Isidro%20Alturas%20%20feb%202024.pdf | Digitalizado en `data/si_alturas_2024.geojson` | Igual que arriba | Derivado |
+| **CISMID**, microzonificación sísmica de Lima (vía IMP / SIGRID) | Zona de suelo I–V en cada punto | Publicación oficial; citar CISMID | Derivado |
+| **Ordenanzas y normas**: Ord. 1076-MML, 950-MML, 2361-2021-MML; RIN 523-MSI; Ord. 586-MDJM; Ord. 031-MDMM; RNE IS.010 (modificada por RM de 12/04/2025) | Reglas en `data/rules.json`, con artículo citado | Las normas legales no están protegidas por derecho de autor (D. Leg. 822, art. 9) | Reglas, sí; PDFs, no |
+| **OpenStreetMap** (vía Overpass) | Calles con nombre, edificios con número de pisos, edificios sin pisos | **ODbL 1.0**: © colaboradores de OpenStreetMap. Las bases derivadas (`web/data.json` en sus capas `osm` y `streets`, `web/osm_todo.json` y `data/mapping/*`) se comparten bajo ODbL. | Derivados |
+| **3D-GloBFP** (Che et al., 2024, *ESSD* 16, 5357–5374; https://doi.org/10.5194/essd-16-5357-2024) | Estimación de altura de 2020, usada **solo** para ordenar la prioridad del mapeo | CC BY 4.0 | No; `scripts/fetch_heights.py` la descarga |
+| **GlobalBuildingAtlas** (Zhu et al., 2025, *ESSD* 17, 6647–6668) | Solo en la validación de `scripts/heights_validate.py` | **CC BY-NC 4.0**: no se redistribuye | No |
+
+## Qué no hacemos
+
+- No copiamos datos de portales inmobiliarios (Urbania, Adondevivir, Nexo Inmobiliario): sus términos lo prohíben.
+- No cargamos estimaciones satelitales en OpenStreetMap: su licencia no lo permite y subestiman los edificios altos (ver `notes/data_check.md`).
+- No publicamos datos personales. Los modelos de `solicitudes/` tienen campos en blanco; las copias llenas no deben subirse (`.gitignore` las excluye si su nombre incluye “firmada”, “filled” o “_lleno”).

@@ -1,0 +1,1572 @@
+{
+ "tripoints": [
+  {
+   "trio": [
+    "MIRAFLORES",
+    "SURQUILLO",
+    "SAN ISIDRO"
+   ],
+   "lon": -77.027365,
+   "lat": -12.102864,
+   "r": 250,
+   "per": {
+    "MIRAFLORES": {
+     "rb": "OTHER",
+     "zones": {
+      "RDM": 90,
+      "RDMA": 8,
+      "ZRP": 2
+     },
+     "tb": [
+      null,
+      null
+     ],
+     "tm": null,
+     "rulebook": "sin codificar",
+     "setback": null,
+     "neighbour": "?",
+     "tolerance": "?"
+    },
+    "SURQUILLO": {
+     "rb": "ATN2",
+     "zones": {
+      "RDB": 52,
+      "E1": 21,
+      "RDA": 11,
+      "OU": 9
+     },
+     "tb": [
+      4,
+      15
+     ],
+     "tm": 15,
+     "rulebook": "Ord. 1076-MML (ATN II)",
+     "setback": null,
+     "neighbour": "ninguna general",
+     "tolerance": "ninguna"
+    },
+    "SAN ISIDRO": {
+     "rb": "SI",
+     "zones": {
+      "RDB": 28,
+      "CM": 26,
+      "CV": 14,
+      "RDM": 13
+     },
+     "tb": [
+      3,
+      20
+     ],
+     "tm": 20,
+     "rulebook": "RIN 523-MSI + Plano de Alturas",
+     "setback": 5,
+     "neighbour": "edificio existente",
+     "tolerance": "lote < 90% del mínimo baja un escalón (art. 5.2)"
+    }
+   },
+   "conflicts": [],
+   "same_code": [
+    {
+     "code": "CZ",
+     "by": {
+      "SAN ISIDRO": 7,
+      "SURQUILLO": 15
+     }
+    }
+   ],
+   "avenues": [
+    {
+     "road": "Avenida Aramburu",
+     "w": 30.0,
+     "by": {
+      "SURQUILLO": 15,
+      "SAN ISIDRO": 20
+     }
+    }
+   ],
+   "n_pairs": 1,
+   "zdiff": 1,
+   "rbdiff": 1,
+   "gap2": 0,
+   "known": 0,
+   "maxgap": null,
+   "straddle": 0,
+   "coded": 2,
+   "study": 1
+  },
+  {
+   "trio": [
+    "SURQUILLO",
+    "SAN ISIDRO",
+    "SAN BORJA"
+   ],
+   "lon": -77.01052,
+   "lat": -12.107291,
+   "r": 250,
+   "per": {
+    "SURQUILLO": {
+     "rb": "ATN2",
+     "zones": {
+      "VT": 66,
+      "RDM": 18,
+      "ZRP": 12,
+      "H1": 3
+     },
+     "tb": [
+      6,
+      6
+     ],
+     "tm": 8,
+     "rulebook": "Ord. 1076-MML (ATN II)",
+     "setback": null,
+     "neighbour": "ninguna general",
+     "tolerance": "ninguna"
+    },
+    "SAN ISIDRO": {
+     "rb": "SI",
+     "zones": {
+      "RDB": 60,
+      "RDM": 28,
+      "CV": 12
+     },
+     "tb": [
+      3,
+      7
+     ],
+     "tm": 7,
+     "rulebook": "RIN 523-MSI + Plano de Alturas",
+     "setback": 5,
+     "neighbour": "edificio existente",
+     "tolerance": "lote < 90% del mínimo baja un escalón (art. 5.2)"
+    },
+    "SAN BORJA": {
+     "rb": "OTHER",
+     "zones": {
+      "RDB": 61,
+      "RDA": 13,
+      "RDM": 11,
+      "CV": 8
+     },
+     "tb": [
+      null,
+      null
+     ],
+     "tm": null,
+     "rulebook": "sin codificar",
+     "setback": null,
+     "neighbour": "?",
+     "tolerance": "?"
+    }
+   },
+   "conflicts": [
+    {
+     "kind": "gap",
+     "a": "SAN ISIDRO",
+     "za": "RDB",
+     "ta": 5.0,
+     "b": "SURQUILLO",
+     "zb": "RDM",
+     "tb": 8,
+     "gap": 3,
+     "street": "Jirón Roberto Ramírez del Villar"
+    },
+    {
+     "kind": "gap",
+     "a": "SURQUILLO",
+     "za": "RDM",
+     "ta": 8.0,
+     "b": "SAN ISIDRO",
+     "zb": "RDB",
+     "tb": 5,
+     "gap": 3,
+     "street": "Calle 24"
+    }
+   ],
+   "same_code": [
+    {
+     "code": "RDM",
+     "by": {
+      "SAN ISIDRO": 7,
+      "SURQUILLO": 8
+     }
+    }
+   ],
+   "avenues": [],
+   "n_pairs": 6,
+   "zdiff": 5,
+   "rbdiff": 6,
+   "gap2": 3,
+   "known": 4,
+   "maxgap": 3,
+   "straddle": 0,
+   "coded": 2,
+   "study": 1
+  },
+  {
+   "trio": [
+    "SAN ISIDRO",
+    "MAGDALENA DEL MAR",
+    "JESUS MARIA"
+   ],
+   "lon": -77.055024,
+   "lat": -12.091877,
+   "r": 250,
+   "per": {
+    "SAN ISIDRO": {
+     "rb": "SI",
+     "zones": {
+      "RDB": 69,
+      "CZ": 18,
+      "RDM": 10,
+      "OU": 2
+     },
+     "tb": [
+      3,
+      12
+     ],
+     "tm": 12,
+     "rulebook": "RIN 523-MSI + Plano de Alturas",
+     "setback": 5,
+     "neighbour": "edificio existente",
+     "tolerance": "lote < 90% del mínimo baja un escalón (art. 5.2)"
+    },
+    "MAGDALENA DEL MAR": {
+     "rb": "MAG3",
+     "zones": {
+      "RDB": 78,
+      "CZ": 22
+     },
+     "tb": [
+      3,
+      7
+     ],
+     "tm": 10,
+     "rulebook": "Ord. 950-MML + Plano de Alturas (ATN III) + Ord. 031-MDMM",
+     "setback": 5,
+     "neighbour": "edificio existente",
+     "tolerance": "10% menos del lote mínimo"
+    },
+    "JESUS MARIA": {
+     "rb": "ATN2",
+     "zones": {
+      "RDA": 62,
+      "CZ": 38
+     },
+     "tb": [
+      8,
+      25
+     ],
+     "tm": 25,
+     "rulebook": "Ord. 1076-MML (ATN II) + Ord. 586-MDJM",
+     "setback": 5,
+     "neighbour": "zonificación vecina",
+     "tolerance": "ninguna"
+    }
+   },
+   "conflicts": [
+    {
+     "kind": "gap",
+     "a": "MAGDALENA DEL MAR",
+     "za": "CZ",
+     "ta": 10,
+     "b": "SAN ISIDRO",
+     "zb": "RDB",
+     "tb": 3,
+     "gap": 7,
+     "street": "Calle Clement X"
+    },
+    {
+     "kind": "gap",
+     "a": "SAN ISIDRO",
+     "za": "CZ",
+     "ta": 7,
+     "b": "MAGDALENA DEL MAR",
+     "zb": "RDB",
+     "tb": 3,
+     "gap": 4,
+     "street": "Calle Clement X"
+    },
+    {
+     "kind": "gap",
+     "a": "SAN ISIDRO",
+     "za": "CZ",
+     "ta": 7,
+     "b": "MAGDALENA DEL MAR",
+     "zb": "CZ",
+     "tb": 10,
+     "gap": 3,
+     "street": "Calle Clement X"
+    }
+   ],
+   "same_code": [
+    {
+     "code": "CZ",
+     "by": {
+      "JESUS MARIA": 25,
+      "MAGDALENA DEL MAR": 10,
+      "SAN ISIDRO": 7
+     }
+    }
+   ],
+   "avenues": [],
+   "n_pairs": 10,
+   "zdiff": 2,
+   "rbdiff": 10,
+   "gap2": 3,
+   "known": 10,
+   "maxgap": 7,
+   "straddle": 0,
+   "coded": 3,
+   "study": 3
+  },
+  {
+   "trio": [
+    "SAN ISIDRO",
+    "SAN BORJA",
+    "LA VICTORIA"
+   ],
+   "lon": -77.009851,
+   "lat": -12.08897,
+   "r": 250,
+   "per": {
+    "SAN ISIDRO": {
+     "rb": "SI",
+     "zones": {
+      "RDB": 57,
+      "CZ": 25,
+      "RDM": 8,
+      "ZRP": 7
+     },
+     "tb": [
+      3,
+      7
+     ],
+     "tm": 7,
+     "rulebook": "RIN 523-MSI + Plano de Alturas",
+     "setback": 5,
+     "neighbour": "edificio existente",
+     "tolerance": "lote < 90% del mínimo baja un escalón (art. 5.2)"
+    },
+    "SAN BORJA": {
+     "rb": "OTHER",
+     "zones": {
+      "RDM": 96,
+      "E1": 4
+     },
+     "tb": [
+      null,
+      null
+     ],
+     "tm": null,
+     "rulebook": "sin codificar",
+     "setback": null,
+     "neighbour": "?",
+     "tolerance": "?"
+    },
+    "LA VICTORIA": {
+     "rb": "ATN2",
+     "zones": {
+      "RDM": 52,
+      "CZ": 47,
+      "ZRP": 1
+     },
+     "tb": [
+      6,
+      6
+     ],
+     "tm": 8,
+     "rulebook": "Ord. 1076-MML (ATN II)",
+     "setback": null,
+     "neighbour": "ninguna general",
+     "tolerance": "ninguna"
+    }
+   },
+   "conflicts": [],
+   "same_code": [
+    {
+     "code": "RDM",
+     "by": {
+      "LA VICTORIA": 8,
+      "SAN ISIDRO": 7
+     }
+    }
+   ],
+   "avenues": [],
+   "n_pairs": 5,
+   "zdiff": 1,
+   "rbdiff": 5,
+   "gap2": 0,
+   "known": 0,
+   "maxgap": null,
+   "straddle": 0,
+   "coded": 2,
+   "study": 1
+  },
+  {
+   "trio": [
+    "SAN ISIDRO",
+    "LINCE",
+    "JESUS MARIA"
+   ],
+   "lon": -77.048666,
+   "lat": -12.085144,
+   "r": 250,
+   "per": {
+    "SAN ISIDRO": {
+     "rb": "SI",
+     "zones": {
+      "E1": 90,
+      "RDA": 8,
+      "RDM": 1,
+      "E3": 1
+     },
+     "tb": [
+      5,
+      8
+     ],
+     "tm": 8,
+     "rulebook": "RIN 523-MSI + Plano de Alturas",
+     "setback": 5,
+     "neighbour": "edificio existente",
+     "tolerance": "lote < 90% del mínimo baja un escalón (art. 5.2)"
+    },
+    "LINCE": {
+     "rb": "ATN2",
+     "zones": {
+      "RDM": 73,
+      "CV": 12,
+      "RDA": 10,
+      "RDB": 5
+     },
+     "tb": [
+      4,
+      8
+     ],
+     "tm": 20,
+     "rulebook": "Ord. 1076-MML (ATN II)",
+     "setback": null,
+     "neighbour": "ninguna general",
+     "tolerance": "ninguna"
+    },
+    "JESUS MARIA": {
+     "rb": "ATN2",
+     "zones": {
+      "RDM": 48,
+      "E3": 19,
+      "RDA": 14,
+      "OU": 11
+     },
+     "tb": [
+      5,
+      8
+     ],
+     "tm": 21,
+     "rulebook": "Ord. 1076-MML (ATN II) + Ord. 586-MDJM",
+     "setback": 5,
+     "neighbour": "zonificación vecina",
+     "tolerance": "ninguna"
+    }
+   },
+   "conflicts": [],
+   "same_code": [
+    {
+     "code": "CV",
+     "by": {
+      "JESUS MARIA": 6,
+      "LINCE": 5
+     }
+    },
+    {
+     "code": "RDA",
+     "by": {
+      "JESUS MARIA": 21,
+      "LINCE": 20,
+      "SAN ISIDRO": 8
+     }
+    }
+   ],
+   "avenues": [
+    {
+     "road": "Avenida Salaverry",
+     "w": 40.0,
+     "by": {
+      "LINCE": 20,
+      "JESUS MARIA": 25
+     }
+    },
+    {
+     "road": "",
+     "w": 19.0,
+     "by": {
+      "LINCE": 9,
+      "JESUS MARIA": 14
+     }
+    }
+   ],
+   "n_pairs": 2,
+   "zdiff": 2,
+   "rbdiff": 2,
+   "gap2": 0,
+   "known": 0,
+   "maxgap": null,
+   "straddle": 0,
+   "coded": 3,
+   "study": 2
+  },
+  {
+   "trio": [
+    "SAN ISIDRO",
+    "LINCE",
+    "LA VICTORIA"
+   ],
+   "lon": -77.022846,
+   "lat": -12.090802,
+   "r": 250,
+   "per": {
+    "SAN ISIDRO": {
+     "rb": "SI",
+     "zones": {
+      "E1": 59,
+      "ZONA 1": 39,
+      "CM": 1,
+      "ZONA 2": 1
+     },
+     "tb": [
+      5,
+      31
+     ],
+     "tm": 31,
+     "rulebook": "RIN 523-MSI + Plano de Alturas",
+     "setback": 5,
+     "neighbour": "edificio existente",
+     "tolerance": "lote < 90% del mínimo baja un escalón (art. 5.2)"
+    },
+    "LINCE": {
+     "rb": "ATN2",
+     "zones": {
+      "RDM": 44,
+      "ZONA 1": 39,
+      "RDA": 14,
+      "E3": 3
+     },
+     "tb": [
+      6,
+      8
+     ],
+     "tm": 15,
+     "rulebook": "Ord. 1076-MML (ATN II)",
+     "setback": null,
+     "neighbour": "ninguna general",
+     "tolerance": "ninguna"
+    },
+    "LA VICTORIA": {
+     "rb": "ATN2",
+     "zones": {
+      "CZ": 63,
+      "OU": 17,
+      "RDM": 11,
+      "CV": 10
+     },
+     "tb": [
+      5,
+      6
+     ],
+     "tm": 8,
+     "rulebook": "Ord. 1076-MML (ATN II)",
+     "setback": null,
+     "neighbour": "ninguna general",
+     "tolerance": "ninguna"
+    }
+   },
+   "conflicts": [],
+   "same_code": [],
+   "avenues": [],
+   "n_pairs": 0,
+   "zdiff": 0,
+   "rbdiff": 0,
+   "gap2": 0,
+   "known": 0,
+   "maxgap": null,
+   "straddle": 0,
+   "coded": 3,
+   "study": 1
+  },
+  {
+   "trio": [
+    "MAGDALENA DEL MAR",
+    "PUEBLO LIBRE",
+    "JESUS MARIA"
+   ],
+   "lon": -77.063133,
+   "lat": -12.086488,
+   "r": 250,
+   "per": {
+    "MAGDALENA DEL MAR": {
+     "rb": "MAG3",
+     "zones": {
+      "RDB": 34,
+      "RDM": 24,
+      "RDA": 14,
+      "CZ": 13
+     },
+     "tb": [
+      4,
+      10
+     ],
+     "tm": 15,
+     "rulebook": "Ord. 950-MML + Plano de Alturas (ATN III) + Ord. 031-MDMM",
+     "setback": 5,
+     "neighbour": "edificio existente",
+     "tolerance": "10% menos del lote mínimo"
+    },
+    "PUEBLO LIBRE": {
+     "rb": "ATN2",
+     "zones": {
+      "RDM": 62,
+      "CZ": 26,
+      "RDA": 10,
+      "ZRP": 1
+     },
+     "tb": [
+      6,
+      8
+     ],
+     "tm": 15,
+     "rulebook": "Ord. 1076-MML (ATN II)",
+     "setback": null,
+     "neighbour": "ninguna general",
+     "tolerance": "ninguna"
+    },
+    "JESUS MARIA": {
+     "rb": "ATN2",
+     "zones": {
+      "H3": 100
+     },
+     "tb": [
+      null,
+      null
+     ],
+     "tm": null,
+     "rulebook": "Ord. 1076-MML (ATN II) + Ord. 586-MDJM",
+     "setback": 5,
+     "neighbour": "zonificación vecina",
+     "tolerance": "ninguna"
+    }
+   },
+   "conflicts": [],
+   "same_code": [],
+   "avenues": [],
+   "n_pairs": 9,
+   "zdiff": 5,
+   "rbdiff": 0,
+   "gap2": 0,
+   "known": 4,
+   "maxgap": 0,
+   "straddle": 0,
+   "coded": 3,
+   "study": 2
+  },
+  {
+   "trio": [
+    "MAGDALENA DEL MAR",
+    "PUEBLO LIBRE",
+    "SAN MIGUEL"
+   ],
+   "lon": -77.072126,
+   "lat": -12.083554,
+   "r": 250,
+   "per": {
+    "MAGDALENA DEL MAR": {
+     "rb": "ATN2",
+     "zones": {
+      "VT": 37,
+      "RDA": 27,
+      "OU": 26,
+      "CZ": 8
+     },
+     "tb": [
+      5,
+      15
+     ],
+     "tm": 15,
+     "rulebook": "Ord. 1076-MML (ATN II) + Ord. 031-MDMM",
+     "setback": 5,
+     "neighbour": "edificio existente",
+     "tolerance": "10% menos del lote mínimo"
+    },
+    "PUEBLO LIBRE": {
+     "rb": "ATN2",
+     "zones": {
+      "VT": 52,
+      "RDM": 25,
+      "CZ": 15,
+      "CV": 8
+     },
+     "tb": [
+      5,
+      8
+     ],
+     "tm": 15,
+     "rulebook": "Ord. 1076-MML (ATN II)",
+     "setback": null,
+     "neighbour": "ninguna general",
+     "tolerance": "ninguna"
+    },
+    "SAN MIGUEL": {
+     "rb": "ATN2",
+     "zones": {
+      "RDM": 86,
+      "ZRP": 11,
+      "CZ": 4
+     },
+     "tb": [
+      6,
+      6
+     ],
+     "tm": 8,
+     "rulebook": "Ord. 1076-MML (ATN II)",
+     "setback": null,
+     "neighbour": "ninguna general",
+     "tolerance": "ninguna"
+    }
+   },
+   "conflicts": [
+    {
+     "kind": "gap",
+     "a": "PUEBLO LIBRE",
+     "za": "CV",
+     "ta": 6.0,
+     "b": "MAGDALENA DEL MAR",
+     "zb": "RDA",
+     "tb": 15.0,
+     "gap": 9,
+     "street": "Jirón Amazonas"
+    },
+    {
+     "kind": "gap",
+     "a": "MAGDALENA DEL MAR",
+     "za": "CV",
+     "ta": 6.0,
+     "b": "PUEBLO LIBRE",
+     "zb": "RDA",
+     "tb": 15.0,
+     "gap": 9,
+     "street": "Jirón Tacna"
+    },
+    {
+     "kind": "gap",
+     "a": "MAGDALENA DEL MAR",
+     "za": "RDA",
+     "ta": 15.0,
+     "b": "PUEBLO LIBRE",
+     "zb": "VT",
+     "tb": 7.0,
+     "gap": 8,
+     "street": "Jirón Amazonas"
+    }
+   ],
+   "same_code": [],
+   "avenues": [],
+   "n_pairs": 33,
+   "zdiff": 27,
+   "rbdiff": 0,
+   "gap2": 5,
+   "known": 28,
+   "maxgap": 9,
+   "straddle": 0,
+   "coded": 3,
+   "study": 1
+  },
+  {
+   "trio": [
+    "SAN BORJA",
+    "SAN LUIS",
+    "LA VICTORIA"
+   ],
+   "lon": -77.004137,
+   "lat": -12.084063,
+   "r": 250,
+   "per": {
+    "SAN BORJA": {
+     "rb": "OTHER",
+     "zones": {
+      "ZRE": 52,
+      "RDM": 28,
+      "RDB": 15,
+      "OU": 3
+     },
+     "tb": [
+      null,
+      null
+     ],
+     "tm": null,
+     "rulebook": "sin codificar",
+     "setback": null,
+     "neighbour": "?",
+     "tolerance": "?"
+    },
+    "SAN LUIS": {
+     "rb": "ATN2",
+     "zones": {
+      "OU": 70,
+      "RDM": 17,
+      "CZ": 11,
+      "ZRP": 2
+     },
+     "tb": [
+      6,
+      25
+     ],
+     "tm": 25,
+     "rulebook": "Ord. 1076-MML (ATN II)",
+     "setback": null,
+     "neighbour": "ninguna general",
+     "tolerance": "ninguna"
+    },
+    "LA VICTORIA": {
+     "rb": "ATN2",
+     "zones": {
+      "RDM": 51,
+      "CZ": 30,
+      "CV": 19,
+      "ZRP": 0
+     },
+     "tb": [
+      5,
+      14
+     ],
+     "tm": 14,
+     "rulebook": "Ord. 1076-MML (ATN II)",
+     "setback": null,
+     "neighbour": "ninguna general",
+     "tolerance": "ninguna"
+    }
+   },
+   "conflicts": [],
+   "same_code": [
+    {
+     "code": "CZ",
+     "by": {
+      "LA VICTORIA": 14,
+      "SAN LUIS": 25
+     }
+    }
+   ],
+   "avenues": [],
+   "n_pairs": 0,
+   "zdiff": 0,
+   "rbdiff": 0,
+   "gap2": 0,
+   "known": 0,
+   "maxgap": null,
+   "straddle": 0,
+   "coded": 2,
+   "study": 0
+  },
+  {
+   "trio": [
+    "LINCE",
+    "JESUS MARIA",
+    "LIMA"
+   ],
+   "lon": -77.036319,
+   "lat": -12.079841,
+   "r": 250,
+   "per": {
+    "LINCE": {
+     "rb": "ATN2",
+     "zones": {
+      "CM": 53,
+      "RDM": 36,
+      "CZ": 7,
+      "OU": 4
+     },
+     "tb": [
+      5,
+      10
+     ],
+     "tm": 10,
+     "rulebook": "Ord. 1076-MML (ATN II)",
+     "setback": null,
+     "neighbour": "ninguna general",
+     "tolerance": "ninguna"
+    },
+    "JESUS MARIA": {
+     "rb": "ATN2",
+     "zones": {
+      "OU": 54,
+      "H3": 30,
+      "H2": 15
+     },
+     "tb": [
+      null,
+      null
+     ],
+     "tm": null,
+     "rulebook": "Ord. 1076-MML (ATN II) + Ord. 586-MDJM",
+     "setback": 5,
+     "neighbour": "zonificación vecina",
+     "tolerance": "ninguna"
+    },
+    "LIMA": {
+     "rb": "OTHER",
+     "zones": {
+      "CM": 100
+     },
+     "tb": [
+      null,
+      null
+     ],
+     "tm": null,
+     "rulebook": "sin codificar",
+     "setback": null,
+     "neighbour": "?",
+     "tolerance": "?"
+    }
+   },
+   "conflicts": [],
+   "same_code": [],
+   "avenues": [],
+   "n_pairs": 15,
+   "zdiff": 12,
+   "rbdiff": 8,
+   "gap2": 0,
+   "known": 0,
+   "maxgap": null,
+   "straddle": 0,
+   "coded": 2,
+   "study": 1
+  },
+  {
+   "trio": [
+    "LINCE",
+    "LA VICTORIA",
+    "LIMA"
+   ],
+   "lon": -77.028085,
+   "lat": -12.078707,
+   "r": 250,
+   "per": {
+    "LINCE": {
+     "rb": "ATN2",
+     "zones": {
+      "CZ": 93,
+      "ZRE": 7
+     },
+     "tb": [
+      9,
+      9
+     ],
+     "tm": 9,
+     "rulebook": "Ord. 1076-MML (ATN II)",
+     "setback": null,
+     "neighbour": "ninguna general",
+     "tolerance": "ninguna"
+    },
+    "LA VICTORIA": {
+     "rb": "ATN2",
+     "zones": {
+      "RDM": 57,
+      "CZ": 25,
+      "CV": 15,
+      "ZRP": 3
+     },
+     "tb": [
+      5,
+      25
+     ],
+     "tm": 25,
+     "rulebook": "Ord. 1076-MML (ATN II)",
+     "setback": null,
+     "neighbour": "ninguna general",
+     "tolerance": "ninguna"
+    },
+    "LIMA": {
+     "rb": "OTHER",
+     "zones": {
+      "CZ": 82,
+      "ZRP": 18
+     },
+     "tb": [
+      null,
+      null
+     ],
+     "tm": null,
+     "rulebook": "sin codificar",
+     "setback": null,
+     "neighbour": "?",
+     "tolerance": "?"
+    }
+   },
+   "conflicts": [],
+   "same_code": [
+    {
+     "code": "CZ",
+     "by": {
+      "LA VICTORIA": 25,
+      "LINCE": 9
+     }
+    }
+   ],
+   "avenues": [],
+   "n_pairs": 4,
+   "zdiff": 0,
+   "rbdiff": 4,
+   "gap2": 0,
+   "known": 0,
+   "maxgap": null,
+   "straddle": 0,
+   "coded": 2,
+   "study": 0
+  },
+  {
+   "trio": [
+    "PUEBLO LIBRE",
+    "JESUS MARIA",
+    "BREÑA"
+   ],
+   "lon": -77.049746,
+   "lat": -12.070182,
+   "r": 250,
+   "per": {
+    "PUEBLO LIBRE": {
+     "rb": "ATN2",
+     "zones": {
+      "RDM": 42,
+      "I1": 26,
+      "CZ": 16,
+      "RDA": 15
+     },
+     "tb": [
+      6,
+      10
+     ],
+     "tm": 19,
+     "rulebook": "Ord. 1076-MML (ATN II)",
+     "setback": null,
+     "neighbour": "ninguna general",
+     "tolerance": "ninguna"
+    },
+    "JESUS MARIA": {
+     "rb": "ATN2",
+     "zones": {
+      "CZ": 67,
+      "RDA": 29,
+      "E3": 3,
+      "OU": 1
+     },
+     "tb": [
+      8,
+      24
+     ],
+     "tm": 24,
+     "rulebook": "Ord. 1076-MML (ATN II) + Ord. 586-MDJM",
+     "setback": 5,
+     "neighbour": "zonificación vecina",
+     "tolerance": "ninguna"
+    },
+    "BREÑA": {
+     "rb": "ATN2",
+     "zones": {
+      "CZ": 100
+     },
+     "tb": [
+      10,
+      19
+     ],
+     "tm": 19,
+     "rulebook": "Ord. 1076-MML (ATN II)",
+     "setback": null,
+     "neighbour": "ninguna general",
+     "tolerance": "ninguna"
+    }
+   },
+   "conflicts": [],
+   "same_code": [
+    {
+     "code": "CZ",
+     "by": {
+      "BREÑA": 19,
+      "JESUS MARIA": 24,
+      "PUEBLO LIBRE": 10
+     }
+    },
+    {
+     "code": "RDA",
+     "by": {
+      "JESUS MARIA": 15,
+      "PUEBLO LIBRE": 19
+     }
+    }
+   ],
+   "avenues": [
+    {
+     "road": "Avenida Brasil",
+     "w": 38.0,
+     "by": {
+      "PUEBLO LIBRE": 19,
+      "JESUS MARIA": 24,
+      "BREÑA": 19
+     }
+    },
+    {
+     "road": "Avenida P. Ruiz Gallo",
+     "w": 20.0,
+     "by": {
+      "PUEBLO LIBRE": 10,
+      "JESUS MARIA": 15,
+      "BREÑA": 10
+     }
+    }
+   ],
+   "n_pairs": 4,
+   "zdiff": 2,
+   "rbdiff": 0,
+   "gap2": 0,
+   "known": 2,
+   "maxgap": 0,
+   "straddle": 0,
+   "coded": 3,
+   "study": 1
+  },
+  {
+   "trio": [
+    "PUEBLO LIBRE",
+    "SAN MIGUEL",
+    "LIMA"
+   ],
+   "lon": -77.077785,
+   "lat": -12.068477,
+   "r": 250,
+   "per": {
+    "PUEBLO LIBRE": {
+     "rb": "ATN2",
+     "zones": {
+      "RDA": 70,
+      "RDM": 28,
+      "CZ": 2,
+      "ZRP": 0
+     },
+     "tb": [
+      6,
+      14
+     ],
+     "tm": 20,
+     "rulebook": "Ord. 1076-MML (ATN II)",
+     "setback": null,
+     "neighbour": "ninguna general",
+     "tolerance": "ninguna"
+    },
+    "SAN MIGUEL": {
+     "rb": "ATN2",
+     "zones": {
+      "E3": 100
+     },
+     "tb": [
+      null,
+      null
+     ],
+     "tm": null,
+     "rulebook": "Ord. 1076-MML (ATN II)",
+     "setback": null,
+     "neighbour": "ninguna general",
+     "tolerance": "ninguna"
+    },
+    "LIMA": {
+     "rb": "OTHER",
+     "zones": {
+      "RDM": 47,
+      "RDA": 30,
+      "ZRP": 24
+     },
+     "tb": [
+      null,
+      null
+     ],
+     "tm": null,
+     "rulebook": "sin codificar",
+     "setback": null,
+     "neighbour": "?",
+     "tolerance": "?"
+    }
+   },
+   "conflicts": [],
+   "same_code": [],
+   "avenues": [],
+   "n_pairs": 4,
+   "zdiff": 0,
+   "rbdiff": 4,
+   "gap2": 0,
+   "known": 0,
+   "maxgap": null,
+   "straddle": 0,
+   "coded": 2,
+   "study": 0
+  },
+  {
+   "trio": [
+    "PUEBLO LIBRE",
+    "BREÑA",
+    "LIMA"
+   ],
+   "lon": -77.061204,
+   "lat": -12.067508,
+   "r": 250,
+   "per": {
+    "PUEBLO LIBRE": {
+     "rb": "ATN2",
+     "zones": {
+      "RDM": 53,
+      "RDA": 36,
+      "ZRP": 11
+     },
+     "tb": [
+      6,
+      8
+     ],
+     "tm": 16,
+     "rulebook": "Ord. 1076-MML (ATN II)",
+     "setback": null,
+     "neighbour": "ninguna general",
+     "tolerance": "ninguna"
+    },
+    "BREÑA": {
+     "rb": "ATN2",
+     "zones": {
+      "E1": 61,
+      "RDM": 17,
+      "ZRP": 9,
+      "RDA": 7
+     },
+     "tb": [
+      6,
+      8
+     ],
+     "tm": 15,
+     "rulebook": "Ord. 1076-MML (ATN II)",
+     "setback": null,
+     "neighbour": "ninguna general",
+     "tolerance": "ninguna"
+    },
+    "LIMA": {
+     "rb": "OTHER",
+     "zones": {
+      "OU-ZA": 92,
+      "ZRP": 8
+     },
+     "tb": [
+      null,
+      null
+     ],
+     "tm": null,
+     "rulebook": "sin codificar",
+     "setback": null,
+     "neighbour": "?",
+     "tolerance": "?"
+    }
+   },
+   "conflicts": [],
+   "same_code": [
+    {
+     "code": "RDA",
+     "by": {
+      "BREÑA": 15,
+      "PUEBLO LIBRE": 16
+     }
+    }
+   ],
+   "avenues": [],
+   "n_pairs": 15,
+   "zdiff": 9,
+   "rbdiff": 8,
+   "gap2": 0,
+   "known": 3,
+   "maxgap": 0,
+   "straddle": 0,
+   "coded": 2,
+   "study": 0
+  },
+  {
+   "trio": [
+    "JESUS MARIA",
+    "BREÑA",
+    "LIMA"
+   ],
+   "lon": -77.045641,
+   "lat": -12.06525,
+   "r": 250,
+   "per": {
+    "JESUS MARIA": {
+     "rb": "ATN2",
+     "zones": {
+      "RDA": 77,
+      "CZ": 19,
+      "OU": 4
+     },
+     "tb": [
+      8,
+      24
+     ],
+     "tm": 24,
+     "rulebook": "Ord. 1076-MML (ATN II) + Ord. 586-MDJM",
+     "setback": 5,
+     "neighbour": "zonificación vecina",
+     "tolerance": "ninguna"
+    },
+    "BREÑA": {
+     "rb": "ATN2",
+     "zones": {
+      "H4": 31,
+      "OU": 26,
+      "CZ": 23,
+      "RDM": 20
+     },
+     "tb": [
+      6,
+      19
+     ],
+     "tm": 19,
+     "rulebook": "Ord. 1076-MML (ATN II)",
+     "setback": null,
+     "neighbour": "ninguna general",
+     "tolerance": "ninguna"
+    },
+    "LIMA": {
+     "rb": "OTHER",
+     "zones": {
+      "CZ": 72,
+      "E1": 28
+     },
+     "tb": [
+      null,
+      null
+     ],
+     "tm": null,
+     "rulebook": "sin codificar",
+     "setback": null,
+     "neighbour": "?",
+     "tolerance": "?"
+    }
+   },
+   "conflicts": [],
+   "same_code": [
+    {
+     "code": "CZ",
+     "by": {
+      "BREÑA": 19,
+      "JESUS MARIA": 24
+     }
+    }
+   ],
+   "avenues": [
+    {
+     "road": "Avenida Brasil",
+     "w": 38.0,
+     "by": {
+      "JESUS MARIA": 24,
+      "BREÑA": 19
+     }
+    }
+   ],
+   "n_pairs": 2,
+   "zdiff": 1,
+   "rbdiff": 2,
+   "gap2": 0,
+   "known": 0,
+   "maxgap": null,
+   "straddle": 0,
+   "coded": 2,
+   "study": 1
+  },
+  {
+   "trio": [
+    "SAN LUIS",
+    "LA VICTORIA",
+    "LIMA"
+   ],
+   "lon": -77.003196,
+   "lat": -12.062568,
+   "r": 250,
+   "per": {
+    "SAN LUIS": {
+     "rb": "OTHER",
+     "zones": {},
+     "tb": [
+      null,
+      null
+     ],
+     "tm": null,
+     "rulebook": "sin codificar",
+     "setback": null,
+     "neighbour": "?",
+     "tolerance": "?"
+    },
+    "LA VICTORIA": {
+     "rb": "ATN2",
+     "zones": {
+      "CZ": 61,
+      "VT": 38,
+      "RDM": 1
+     },
+     "tb": [
+      6,
+      15
+     ],
+     "tm": 15,
+     "rulebook": "Ord. 1076-MML (ATN II)",
+     "setback": null,
+     "neighbour": "ninguna general",
+     "tolerance": "ninguna"
+    },
+    "LIMA": {
+     "rb": "OTHER",
+     "zones": {
+      "VT": 100
+     },
+     "tb": [
+      null,
+      null
+     ],
+     "tm": null,
+     "rulebook": "sin codificar",
+     "setback": null,
+     "neighbour": "?",
+     "tolerance": "?"
+    }
+   },
+   "conflicts": [],
+   "same_code": [],
+   "avenues": [],
+   "n_pairs": 5,
+   "zdiff": 5,
+   "rbdiff": 5,
+   "gap2": 0,
+   "known": 0,
+   "maxgap": null,
+   "straddle": 0,
+   "coded": 1,
+   "study": 0
+  },
+  {
+   "trio": [
+    "SAN LUIS",
+    "LIMA",
+    "EL AGUSTINO"
+   ],
+   "lon": -77.001817,
+   "lat": -12.061693,
+   "r": 250,
+   "per": {
+    "SAN LUIS": {
+     "rb": "OTHER",
+     "zones": {},
+     "tb": [
+      null,
+      null
+     ],
+     "tm": null,
+     "rulebook": "sin codificar",
+     "setback": null,
+     "neighbour": "?",
+     "tolerance": "?"
+    },
+    "LIMA": {
+     "rb": "OTHER",
+     "zones": {
+      "VT": 100
+     },
+     "tb": [
+      null,
+      null
+     ],
+     "tm": null,
+     "rulebook": "sin codificar",
+     "setback": null,
+     "neighbour": "?",
+     "tolerance": "?"
+    },
+    "EL AGUSTINO": {
+     "rb": "OTHER",
+     "zones": {
+      "ZDM-C": 100
+     },
+     "tb": [
+      null,
+      null
+     ],
+     "tm": null,
+     "rulebook": "sin codificar",
+     "setback": null,
+     "neighbour": "?",
+     "tolerance": "?"
+    }
+   },
+   "conflicts": [],
+   "same_code": [],
+   "avenues": [],
+   "n_pairs": 1,
+   "zdiff": 1,
+   "rbdiff": 0,
+   "gap2": 0,
+   "known": 0,
+   "maxgap": null,
+   "straddle": 0,
+   "coded": 0,
+   "study": 0
+  }
+ ],
+ "whatif_si_mag": {
+  "polys": 178,
+  "comparable": 138,
+  "changed": 41,
+  "by_code": {
+   "MAGDALENA DEL MAR|CZ": {
+    "n": 9,
+    "now": "7–10",
+    "other": "7–8"
+   },
+   "MAGDALENA DEL MAR|RDA": {
+    "n": 5,
+    "now": "12",
+    "other": "10"
+   },
+   "MAGDALENA DEL MAR|RDMA": {
+    "n": 5,
+    "now": "15",
+    "other": "12"
+   },
+   "SAN ISIDRO|CZ": {
+    "n": 12,
+    "now": "7–8",
+    "other": "7–10"
+   },
+   "SAN ISIDRO|RDA": {
+    "n": 2,
+    "now": "8",
+    "other": "10"
+   },
+   "SAN ISIDRO|RDMA": {
+    "n": 8,
+    "now": "12",
+    "other": "15"
+   }
+  },
+  "streets": [
+   "Avenida Alberto del Campo",
+   "Avenida Antonio Miro Quesada",
+   "Avenida Del Ejército",
+   "Avenida Faustino Sanchez Carrión",
+   "Avenida General Juan Antonio Pezet",
+   "Avenida Juan de Aliaga",
+   "Calle Bernardo Monteagudo",
+   "Calle Bilbao",
+   "Calle Clement X",
+   "Calle Godofredo García",
+   "Calle Leon de la Fuente",
+   "Calle Nicanor Rocca de Vergallo",
+   "Circuito de Playas",
+   "Malecón Godofredo García",
+   "Malecón Luis Bernales García"
+  ]
+ }
+}

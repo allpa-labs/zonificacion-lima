@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+
+# Downloaded inputs: re-create them with the scripts (see DATA.md)
+data/raw/
+data/study/
+
+# Holds per-building values from GlobalBuildingAtlas (CC BY-NC): regenerate locally, do not publish
+data/heights_validation.csv
+
+# Filled-in transparency requests contain personal data: keep them out of git
+solicitudes/*firmad*
+solicitudes/*filled*
+solicitudes/*_lleno*
