@@ -1,17 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { indexDataset, indexFC } from '../src/domain/dataset';
 import { assess, bldZones, context, visRoute, zoneLead } from '../src/domain/engine';
-import type { Dataset, Inputs, LngLat } from '../src/domain/types';
-import { golden, raw } from './fixtures';
+import type { Inputs, LngLat } from '../src/domain/types';
+import { fullDataset, golden, raw } from './fixtures';
 // @ts-ignore shared with the Node golden generator
 import { serializeEngine } from './serialize.mjs';
-
-export function fullDataset(): Dataset {
-  const D = indexDataset(raw('data'));
-  D.todo = indexFC(raw('osm_todo'));
-  D.addr = raw('addresses');
-  return D;
-}
 
 describe('engine parity with the old page', () => {
   const D = fullDataset(), R = raw('rules'), G = golden();

@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
+import { indexDataset, indexFC } from '../src/domain/dataset';
+import type { Dataset } from '../src/domain/types';
 
 const here = (p: string) => new URL(p, import.meta.url);
 export const raw = (n: string) => JSON.parse(readFileSync(here(`./fixtures/${n}.json`), 'utf8'));
@@ -12,3 +14,11 @@ export interface Golden {
 }
 let g: Golden | null = null;
 export const golden = (): Golden => (g ??= JSON.parse(gunzipSync(readFileSync(here('./fixtures/golden.json.gz'))).toString()));
+
+/** The pinned data, indexed, with the lazy files loaded: the state a person sees once the page has loaded. */
+export function fullDataset(): Dataset {
+  const D = indexDataset(raw('data'));
+  D.todo = indexFC(raw('osm_todo'));
+  D.addr = raw('addresses');
+  return D;
+}
