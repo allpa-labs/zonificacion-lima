@@ -78,7 +78,10 @@ export function App() {
     onGeoError: () => { geoAsked.current = false; setGeoHelp('No pudimos obtener tu ubicación. Revisa que el navegador tenga permiso, o toca tu edificio en el mapa.'); },
   };
   const useMyLocation = () => {
-    if (useApp.getState().view === 'bordes') location.hash = 'comprar';
+    // as on the old page, the button only works once the data and the map are ready
+    const st = useApp.getState();
+    if (!st.D || !st.mapReady) return;
+    if (st.view === 'bordes') location.hash = 'comprar';
     geoAsked.current = true; setGeoHelp('Buscando tu ubicación…');
     mapRef.geo?.trigger();
   };

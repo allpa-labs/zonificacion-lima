@@ -93,7 +93,7 @@ export function MapView({ events, children }: { events: MapEvents; children?: Re
     });
     geo.on('geolocate', (e: any) => {
       const s = useApp.getState();
-      if (s.view === 'bordes') return;
+      if (!ready || s.view === 'bordes') return;
       useApp.setState({ example: false });
       s.select([e.coords.longitude, e.coords.latitude], 'geo');
       ev.current.onSelect('geo');
