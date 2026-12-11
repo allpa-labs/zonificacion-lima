@@ -14,6 +14,8 @@ export interface Prompt { title: string; text: string }
 
 export interface AppState {
   view: View; mode: 'z' | 'h';
+  /** the map has its layers: share links and the example can be opened */
+  mapReady: boolean;
   D?: Dataset; R?: Rules; loading: string | null;
   cur: Ctx | null; form: Form; example: boolean; prompt: Prompt | null;
   /** id of the panel that should be brought into view after a tap (desktop) or summarised in the sheet (phone) */
@@ -29,7 +31,7 @@ export interface AppState {
 
 export const useApp = create<AppState>((set, get) => ({
   view: typeof location === 'undefined' ? 'comprar' : parseHash(location.hash),
-  mode: 'h', loading: 'Cargando datos…',
+  mode: 'h', loading: 'Cargando datos…', mapReady: false,
   cur: null, form: { fl: '', lot: '', w: '', park: false, vis: false }, example: false, prompt: null, focus: null, border: null,
   setView: (view) => set({ view }),
   setMode: (mode) => set({ mode }),

@@ -38,7 +38,7 @@ export function MapView({ events, children }: { events: MapEvents; children?: Re
     const pinEl = document.createElement('div');
     pinEl.className = 'pin';
     const pin = new maplibregl.Marker({ element: pinEl, anchor: 'bottom' });
-    let ready = false;
+    let ready = false, styleLoaded = false;
 
     const sync = () => {
       if (!ready) return;
@@ -53,7 +53,7 @@ export function MapView({ events, children }: { events: MapEvents; children?: Re
 
     const start = () => {
       const s = useApp.getState();
-      if (!s.D || ready || !map.loaded()) return;
+      if (!s.D || ready || !styleLoaded) return;
       addAll(map, s.D, { view: s.view, mode: s.mode });
       for (const f of s.D.districts.features) {
         const c = cen(f);
@@ -68,8 +68,9 @@ export function MapView({ events, children }: { events: MapEvents; children?: Re
       }
       ready = true;
       sync();
+      useApp.setState({ mapReady: true });
     };
-    map.on('load', start);
+    map.on('load', () => { styleLoaded = true; start(); });
     const unsub = useApp.subscribe((s, prev) => {
       if (!ready && s.D) start();
       if (s.view !== prev.view || s.mode !== prev.mode || s.cur !== prev.cur) sync();

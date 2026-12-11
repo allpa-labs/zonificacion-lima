@@ -95,7 +95,8 @@ A.streetSearch();
 const QUERIES = ['salaverry', 'av salaverry 2431', '28 de julio', 'pezet', 'jr. huiracocha', 'zzz', 'gral garzon', 'javier prado'];
 const search = QUERIES.map((q) => {
   el('q').value = q; el('q')._h.input();
-  const items = [...el('sugg').innerHTML.matchAll(/<li[^>]*>(.*?)<\/li>/g)].map((m) => toText(m[1]));
+  // the old page hides the list without clearing it when nothing matches: only a visible list counts
+  const items = el('sugg').hidden ? [] : [...el('sugg').innerHTML.matchAll(/<li[^>]*>(.*?)<\/li>/g)].map((m) => toText(m[1]));
   return { q, items, msg: el('qmsg').textContent };
 });
 
