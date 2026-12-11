@@ -18,4 +18,16 @@ describe('store', () => {
     expect(s.example).toBe(false);
     expect(formInputs(s.form)).toEqual({ lot: 450, park: true, w: null, res: true, vis: false });
   });
+  it('loading the no-floors list gives the map a new dataset to draw, even with nothing selected', () => {
+    const D = fullDataset(), fc = D.todo!;
+    delete D.todo;
+    useApp.setState({ cur: null });
+    useApp.getState().loaded(D, raw('rules'));
+    const seen: boolean[] = [];
+    const un = useApp.subscribe((s, prev) => seen.push(!!s.D?.todo && s.D.todo !== prev.D?.todo));
+    useApp.getState().setTodo(fc);
+    un();
+    expect(seen).toContain(true);
+    expect(useApp.getState().D!.todo).toBe(fc);
+  });
 });

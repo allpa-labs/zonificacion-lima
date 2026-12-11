@@ -13,8 +13,8 @@ export const osm: MapLayerModule = {
 
 export const todo: MapLayerModule = {
   id: 'todo', group: 'context', layerIds: ['todo-l'],
-  add(map, _D, s) {
-    map.addSource('todo', { type: 'geojson', data: EMPTY });
+  add(map, D, s) {
+    map.addSource('todo', { type: 'geojson', data: (D.todo as any) ?? EMPTY });
     map.addLayer({ id: 'todo-l', type: 'line', source: 'todo', minzoom: 14, layout: { visibility: s.view === 'mapear' ? 'visible' : 'none' },
       paint: { 'line-color': ['match', ['get', 'pr'], 1, '#d6127e', 2, '#c77d1a', '#8f9a9f'], 'line-width': ['match', ['get', 'pr'], 1, 2.2, 2, 1.4, 0.6], 'line-opacity': ['match', ['get', 'pr'], 3, 0.6, 0.95] } });
   },

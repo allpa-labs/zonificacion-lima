@@ -5,9 +5,9 @@ import type { View } from '../src/state/url';
 
 /** Records what the layer modules do to the map. */
 function fakeMap() {
-  const added: [string, string | undefined][] = [], sources = new Set<string>(), state = new Map<string, any>();
+  const added: [string, string | undefined][] = [], sources = new Set<string>(), state = new Map<string, any>(), data = new Map<string, any>();
   const m = {
-    addSource: (id: string) => { if (sources.has(id)) throw new Error('dup source ' + id); sources.add(id); },
+    addSource: (id: string, src: any) => { if (sources.has(id)) throw new Error('dup source ' + id); sources.add(id); data.set(id, src.data); },
     getSource: (id: string) => (sources.has(id) ? { setData() {} } : undefined),
     addLayer: (l: any, before?: string) => { added.push([l.id, before]); state.set(l.id + ':visibility', l.layout?.visibility ?? 'visible'); },
     getLayer: (id: string) => (added.some(([x]) => x === id) ? {} : undefined),
@@ -15,11 +15,17 @@ function fakeMap() {
     setPaintProperty: (id: string, k: string, v: any) => state.set(`${id}:${k}`, v),
     setFilter() {},
   };
-  return { m: m as any, added, state };
+  return { m: m as any, added, state, data };
 }
 const EST = ['case', ['==', ['get', 'tf'], 'estimate'], 0.45, 0.9];
 
 describe('layer registry', () => {
+  it('the no-floors outlines start filled when the list loaded before the map', () => {
+    const { m, data } = fakeMap();
+    const D = fullDataset();
+    addAll(m, D, { view: 'mapear', mode: 'h' });
+    expect(data.get('todo')).toBe(D.todo);
+  });
   it('adds layers in the old order', () => {
     const { m, added } = fakeMap();
     addAll(m, fullDataset(), { view: 'comprar', mode: 'h' });

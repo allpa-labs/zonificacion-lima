@@ -38,11 +38,13 @@ export const useApp = create<AppState>((set, get) => ({
   loaded: (D, R) => set({ D, R, loading: null }),
   setLoading: (loading) => set({ loading }),
   setTodo: (fc) => {
-    const { D, R, cur } = get();
-    if (!D || !R) return;
-    D.todo = fc;
+    const { D: D0, R, cur } = get();
+    if (!D0 || !R) return;
+    // a new dataset object, so the map sees the list arrive
+    const D = { ...D0, todo: fc };
     // the building under the selected point may only be in the "no floors" list
-    if (cur) { const c = context(D, R, cur.p); c.via = cur.via; c.zones = bldZones(D, R, c); set({ cur: c }); }
+    if (cur) { const c = context(D, R, cur.p); c.via = cur.via; c.zones = bldZones(D, R, c); set({ D, cur: c }); }
+    else set({ D });
   },
   setAddr: (a) => { const { D } = get(); if (D && a) D.addr = a; },
   select: (p, via) => {
