@@ -1,0 +1,16 @@
+{
+ "open_space": 0.3,
+ "saleable": 0.8,
+ "flat_m2": 70,
+ "floor_m": 3.0,
+ "default_floors": 2,
+ "catch_m": 400,
+ "front_m": 60,
+ "peak_car_trips_per_flat": 0.35,
+ "veh_per_lane_h": 900,
+ "lanes_default": {
+  "EXPRESA METROPOLITANA": 6,
+  "ARTERIALES": 4,
+  "COLECTORA": 2
+ }
+}
