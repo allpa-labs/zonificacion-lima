@@ -40,7 +40,7 @@ A.set(D, R); A.setExample(false);
 const table = [], idx = new Map();
 const S = (s) => { if (!idx.has(s)) { idx.set(s, table.length); table.push(s); } return idx.get(s); };
 
-// --- sample points: grid over the study area, kept inside the three districts, plus the example point
+// --- sample points: grid over the study area, kept inside the three districts, plus the example point and zone points
 const STUDY = new Set(['San Isidro', 'Jesús María', 'Magdalena del Mar']);
 const points = [[-77.05247, -12.0922]];
 const [x0, y0, x1, y1] = [-77.075, -12.115, -77.015, -12.075];
@@ -48,6 +48,20 @@ for (let i = 0; i < 60; i++) for (let j = 0; j < 60; j++) {
   const p = [+(x0 + (x1 - x0) * (i + 0.5) / 60).toFixed(6), +(y0 + (y1 - y0) * (j + 0.5) / 60).toFixed(6)];
   const df = A.at(D.districts, p);
   if (df && STUDY.has(df.properties.n)) points.push(p);
+}
+// plus one point inside every zoning area and every heights-plan area, so small zones are exercised too (spec §Testing):
+// the vertex average when it falls inside the shape, otherwise the first inside point of a 7×7 grid over its box
+const seen = new Set(points.map((p) => p.join()));
+for (const f of [...D.zoning.features, ...D.plan.features]) {
+  const g = f.geometry, ring = (g.type === 'Polygon' ? g.coordinates : g.coordinates[0])[0];
+  const m = ring.reduce((a, c) => [a[0] + c[0] / ring.length, a[1] + c[1] / ring.length], [0, 0]);
+  const tries = [m];
+  const [bx0, by0, bx1, by1] = A.bb(g);
+  for (let i = 1; i < 8; i++) for (let j = 1; j < 8; j++) tries.push([bx0 + (bx1 - bx0) * i / 8, by0 + (by1 - by0) * j / 8]);
+  const hit = tries.find((q) => A.inPoly(q, g));
+  if (!hit) continue;
+  const p = [+hit[0].toFixed(6), +hit[1].toFixed(6)];
+  if (!seen.has(p.join())) { seen.add(p.join()); points.push(p); }
 }
 const INPUTS = [{}, { lot: 150 }, { lot: 300 }, { lot: 500 }, { lot: 800 }, { lot: 1200 }, { lot: 500, park: true }, { lot: 300, vis: true }, { lot: 300, w: 25 }];
 const ANNOUNCED = [null, 5, 10, 20];
