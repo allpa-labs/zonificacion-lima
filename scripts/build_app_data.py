@@ -3,7 +3,7 @@ import json, sys
 import geopandas as gpd, pandas as pd
 from shapely.geometry import LineString
 sys.path.insert(0, 'scripts')
-from engine import load_assigned, road_widths, UTM, S
+from engine import load_assigned, road_widths, estimate, UTM, S
 
 STUDY = ['MAGDALENA DEL MAR', 'JESUS MARIA', 'SAN ISIDRO']
 d0 = gpd.read_file(S + 'distritos_lima.geojson').to_crs(UTM)
@@ -33,6 +33,14 @@ for c in ('tb', 'tm'): z[c] = z[c].astype('float').round(0)
 zones = fc(z, ['z', 'd', 'rb', 'o', 'p', 'w', 'tb', 'tm', 'tf'])
 
 plan_c = plan[plan.intersects(area)].copy()
+# floors the map paints for each heights-plan polygon: same definition as the zoning colours (300 m² lot, no bonus),
+# taken from the zoning code that covers most of it. Non-housing zones and non-numeric codes get none, so the zoning colour shows.
+_ov = gpd.overlay(plan_c[['alt_code', 'geometry']].reset_index(names='pid'), z[['z', 'rb', 'dist', 'geometry']],
+                  how='intersection', keep_geom_type=True)
+_ov['a'] = _ov.area
+_ov['tb'] = [estimate(r.z, r.rb, r.alt_code, None, r.dist)[0] if str(r.alt_code).isdigit() else None for r in _ov.itertuples()]
+_dom = _ov.sort_values('a').groupby('pid').last()
+plan_c['tb'] = _dom.tb.reindex(plan_c.index).astype('float').round(0)
 plan_c['geometry'] = plan_c.simplify(0.8)
 roads_c = roads[roads.intersects(area.buffer(300))].copy()
 roads_c['n'] = (roads_c.TIPO_VIA.fillna('').str.title() + ' ' + roads_c.NOMBRE.fillna('').str.title()).str.strip()
@@ -59,6 +67,22 @@ st = gpd.GeoDataFrame(
     crs=4326).to_crs(UTM)
 st = st[st.intersects(area)].dissolve('n').reset_index()
 st['geometry'] = st.simplify(3)
+
+# street search: each street split by the study district it runs through, with the bounding box of that stretch.
+# Boundary avenues count for both sides (20 m buffer); short crossings into the next district are dropped.
+SD = ['San Isidro', 'Jesús María', 'Magdalena del Mar']
+dpoly = {TITLE(n): d0[d0.NOMBDIST == n].geometry.iloc[0].buffer(20) for n in STUDY}
+search = []
+for r in st.itertuples():
+    parts = {k: r.geometry.intersection(g) for k, g in dpoly.items()}
+    lens = {k: v.length for k, v in parts.items() if not v.is_empty}
+    if not lens: continue
+    top = max(lens.values())
+    for k, L in lens.items():
+        if L < 60 and L < top: continue
+        b = gpd.GeoSeries([parts[k]], crs=UTM).to_crs(4326).total_bounds
+        search.append([r.n, SD.index(k)] + [round(float(x), 5) for x in b])
+search.sort(key=lambda x: (x[0], x[1]))
 
 pts = gpd.read_file('data/boundary_samples.geojson')
 pts = pts[['pair', 'street', 'zone_a', 'zone_b', 'a', 'b', 'rb_a', 'rb_b', 't_a', 't_b', 'zone_differs', 'rulebook_differs', 'width_m', 'geometry']]
@@ -126,10 +150,11 @@ for n in STUDY:
 print('osm tagged', len(ob), cov)
 
 out = {'zoning': zones,
-       'plan': fc(plan_c, ['alt_code']),
+       'plan': fc(plan_c, ['alt_code', 'tb']),
        'roads': fc(roads_c, ['n', 'w', 'ws', 't'], tol=2),
        'changes': fc(ch, ['k', 'ord', 'yr', 'txt', 'url'], tol=1),
        'streets': fc(st, ['n']),
+       'street_search': {'districts': SD, 'items': search},
        'districts': fc(dist, ['n'], tol=2),
        'boundary': fc(pts.to_crs(UTM), ['pair', 'street', 'zone_a', 'zone_b', 'a', 'b', 'rb_a', 'rb_b', 't_a', 't_b', 'zone_differs', 'rulebook_differs', 'width_m']),
        'conflicts': items,

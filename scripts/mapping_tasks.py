@@ -87,8 +87,13 @@ for (n, d), grp in sp.groupby(['n', 'd']):
     streets.append({'n': n, 'd': d, 'p1': int((grp.pr == 1).sum()), 'p2': int((grp.pr == 2).sum()), 'score': int(grp.w.sum()), 'lon': round(c.x, 6), 'lat': round(c.y, 6)})
 streets = sorted(streets, key=lambda s: (-s['p1'], -s['p2']))[:15]
 summary['streets'] = streets
+sat_ok = sat.dropna(subset=['osm_id']).reset_index(drop=True)
+if len(sat_ok):   # nearest named street to each flagged building, to name it in the app's list
+    sp_ = gpd.GeoDataFrame(sat_ok[['osm_id']], geometry=gpd.points_from_xy(sat_ok.lon, sat_ok.lat), crs=4326).to_crs(UTM)
+    nn = gpd.sjoin_nearest(sp_, st, max_distance=60, distance_col='sd').sort_values('sd')
+    sat_ok['calle'] = nn[~nn.index.duplicated()].n.reindex(sat_ok.index)
 summary['nuevos'] = [{'t': r.tipo, 'd': r.distrito, 'id': int(r.osm_id), 'pisos': None if pd.isna(r.pisos_osm) else int(r.pisos_osm),
-                       'lat': r.lat, 'lon': r.lon} for r in sat.dropna(subset=['osm_id']).itertuples()]
+                       'lat': r.lat, 'lon': r.lon, **({'n': r.calle} if isinstance(r.calle, str) else {})} for r in sat_ok.itertuples()]
 summary['nuevos_fuente'] = 'Sentinel-2, abril 2022 vs abril 2026'
 json.dump(summary, open('data/mapping/summary.json', 'w'), ensure_ascii=False, indent=1)
 pd.DataFrame(streets).to_csv('data/mapping/calles_prioritarias.csv', index=False)

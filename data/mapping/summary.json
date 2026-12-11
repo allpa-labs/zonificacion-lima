@@ -164,7 +164,8 @@
    "id": 413030063,
    "pisos": null,
    "lat": -12.077043,
-   "lon": -77.054792
+   "lon": -77.054792,
+   "n": "Avenida Cayetano Heredia"
   },
   {
    "t": "sombra",
@@ -172,7 +173,8 @@
    "id": 449605201,
    "pisos": null,
    "lat": -12.082195,
-   "lon": -77.059258
+   "lon": -77.059258,
+   "n": "Avenida Brasil"
   },
   {
    "t": "sombra",
@@ -180,7 +182,8 @@
    "id": 451739809,
    "pisos": null,
    "lat": -12.102474,
-   "lon": -77.051733
+   "lon": -77.051733,
+   "n": "Avenida Coronel Pedro Portillo"
   },
   {
    "t": "sombra",
@@ -188,7 +191,8 @@
    "id": 1564169658,
    "pisos": 28,
    "lat": -12.090123,
-   "lon": -77.051095
+   "lon": -77.051095,
+   "n": "Calle Roma"
   },
   {
    "t": "sombra",
@@ -196,7 +200,8 @@
    "id": 436307699,
    "pisos": null,
    "lat": -12.065314,
-   "lon": -77.042708
+   "lon": -77.042708,
+   "n": "Avenida 28 de Julio"
   },
   {
    "t": "sombra",
@@ -204,7 +209,8 @@
    "id": 1227275285,
    "pisos": null,
    "lat": -12.069518,
-   "lon": -77.03961
+   "lon": -77.03961,
+   "n": "Avenida General Felipe Salaverry"
   },
   {
    "t": "sombra",
@@ -212,7 +218,8 @@
    "id": 436314040,
    "pisos": null,
    "lat": -12.074787,
-   "lon": -77.042324
+   "lon": -77.042324,
+   "n": "Avenida General Felipe Salaverry"
   },
   {
    "t": "sombra",
@@ -220,7 +227,8 @@
    "id": 435490931,
    "pisos": null,
    "lat": -12.081275,
-   "lon": -77.058488
+   "lon": -77.058488,
+   "n": "Avenida Brasil"
   },
   {
    "t": "sombra",
@@ -228,7 +236,8 @@
    "id": 1299196002,
    "pisos": null,
    "lat": -12.082769,
-   "lon": -77.049943
+   "lon": -77.049943,
+   "n": "Jirón Inca Rípac"
   },
   {
    "t": "sombra",
@@ -236,7 +245,8 @@
    "id": 418201171,
    "pisos": null,
    "lat": -12.092105,
-   "lon": -77.034841
+   "lon": -77.034841,
+   "n": "Avenida Javier Prado Oeste"
   },
   {
    "t": "sombra",
@@ -244,7 +254,8 @@
    "id": 451474793,
    "pisos": null,
    "lat": -12.082279,
-   "lon": -77.049028
+   "lon": -77.049028,
+   "n": "Avenida San Felipe"
   },
   {
    "t": "sombra",
@@ -252,7 +263,8 @@
    "id": 1298531700,
    "pisos": 28,
    "lat": -12.102383,
-   "lon": -77.058439
+   "lon": -77.058439,
+   "n": "Avenida Augusto Pérez Araníbar"
   },
   {
    "t": "cambio",
@@ -260,7 +272,8 @@
    "id": 696775787,
    "pisos": null,
    "lat": -12.068793,
-   "lon": -77.039431
+   "lon": -77.039431,
+   "n": "Avenida General Felipe Salaverry"
   },
   {
    "t": "cambio",
@@ -268,7 +281,8 @@
    "id": 401490483,
    "pisos": null,
    "lat": -12.096117,
-   "lon": -77.038578
+   "lon": -77.038578,
+   "n": "Avenida Santo Toribio"
   },
   {
    "t": "cambio",
@@ -276,7 +290,8 @@
    "id": 399532917,
    "pisos": 5,
    "lat": -12.09066,
-   "lon": -77.018195
+   "lon": -77.018195,
+   "n": "Avenida Javier Prado Este"
   },
   {
    "t": "cambio",
@@ -284,7 +299,8 @@
    "id": 298349421,
    "pisos": 2,
    "lat": -12.064907,
-   "lon": -77.040496
+   "lon": -77.040496,
+   "n": "Avenida 28 de Julio"
   },
   {
    "t": "cambio",
@@ -292,7 +308,8 @@
    "id": 400891226,
    "pisos": null,
    "lat": -12.095701,
-   "lon": -77.026765
+   "lon": -77.026765,
+   "n": "Calle Chinchón"
   },
   {
    "t": "cambio",
@@ -300,7 +317,8 @@
    "id": 436250073,
    "pisos": null,
    "lat": -12.093216,
-   "lon": -77.053763
+   "lon": -77.053763,
+   "n": "Avenida General Felipe Salaverry"
   },
   {
    "t": "cambio",
@@ -308,7 +326,8 @@
    "id": 458191021,
    "pisos": null,
    "lat": -12.094378,
-   "lon": -77.059098
+   "lon": -77.059098,
+   "n": "Avenida Juan de Aliaga"
   },
   {
    "t": "cambio",
@@ -316,7 +335,8 @@
    "id": 645029310,
    "pisos": null,
    "lat": -12.100359,
-   "lon": -77.031387
+   "lon": -77.031387,
+   "n": "Río de la Plata"
   },
   {
    "t": "cambio",
@@ -324,7 +344,8 @@
    "id": 1273617236,
    "pisos": null,
    "lat": -12.082861,
-   "lon": -77.046687
+   "lon": -77.046687,
+   "n": "Avenida General Felipe Salaverry"
   },
   {
    "t": "cambio",
@@ -332,7 +353,8 @@
    "id": 289555109,
    "pisos": null,
    "lat": -12.092102,
-   "lon": -77.041758
+   "lon": -77.041758,
+   "n": "Avenida Dos de Mayo"
   },
   {
    "t": "cambio",
@@ -340,7 +362,8 @@
    "id": 436307694,
    "pisos": null,
    "lat": -12.065348,
-   "lon": -77.044455
+   "lon": -77.044455,
+   "n": "Avenida 28 de Julio"
   },
   {
    "t": "cambio",
@@ -348,7 +371,8 @@
    "id": 473832803,
    "pisos": null,
    "lat": -12.071879,
-   "lon": -77.050017
+   "lon": -77.050017,
+   "n": "Avenida José María Plaza"
   },
   {
    "t": "cambio",
@@ -356,7 +380,8 @@
    "id": 1022394371,
    "pisos": null,
    "lat": -12.072503,
-   "lon": -77.044073
+   "lon": -77.044073,
+   "n": "Avenida General Santa Cruz"
   },
   {
    "t": "cambio",
@@ -364,7 +389,8 @@
    "id": 1205607655,
    "pisos": null,
    "lat": -12.077664,
-   "lon": -77.041801
+   "lon": -77.041801,
+   "n": "Avenida General Felipe Salaverry"
   },
   {
    "t": "cambio",
@@ -372,7 +398,8 @@
    "id": 436287256,
    "pisos": null,
    "lat": -12.083152,
-   "lon": -77.046956
+   "lon": -77.046956,
+   "n": "Avenida General Felipe Salaverry"
   },
   {
    "t": "cambio",
@@ -380,7 +407,8 @@
    "id": 462460124,
    "pisos": null,
    "lat": -12.084117,
-   "lon": -77.05442
+   "lon": -77.05442,
+   "n": "Jirón Estados Unidos"
   },
   {
    "t": "cambio",
@@ -388,7 +416,8 @@
    "id": 462456168,
    "pisos": null,
    "lat": -12.084313,
-   "lon": -77.052246
+   "lon": -77.052246,
+   "n": "Avenida Gregorio Escobedo"
   },
   {
    "t": "cambio",
@@ -396,7 +425,8 @@
    "id": 462696266,
    "pisos": null,
    "lat": -12.087766,
-   "lon": -77.05718
+   "lon": -77.05718,
+   "n": "Avenida de la Policía"
   },
   {
    "t": "cambio",
@@ -404,7 +434,8 @@
    "id": 462460108,
    "pisos": null,
    "lat": -12.088593,
-   "lon": -77.059419
+   "lon": -77.059419,
+   "n": "Jirón Caracas"
   },
   {
    "t": "cambio",
@@ -412,7 +443,8 @@
    "id": 183892607,
    "pisos": null,
    "lat": -12.090758,
-   "lon": -77.067114
+   "lon": -77.067114,
+   "n": "Avenida Brasil"
   },
   {
    "t": "cambio",
@@ -428,7 +460,8 @@
    "id": 449463961,
    "pisos": null,
    "lat": -12.092992,
-   "lon": -77.020119
+   "lon": -77.020119,
+   "n": "Calle Las Castañitas"
   },
   {
    "t": "cambio",
@@ -436,7 +469,8 @@
    "id": 643180831,
    "pisos": null,
    "lat": -12.09551,
-   "lon": -77.036894
+   "lon": -77.036894,
+   "n": "Calle Los Pinos"
   },
   {
    "t": "cambio",
@@ -444,7 +478,8 @@
    "id": 400891244,
    "pisos": null,
    "lat": -12.095837,
-   "lon": -77.033082
+   "lon": -77.033082,
+   "n": "Avenida Arequipa"
   },
   {
    "t": "cambio",
@@ -452,7 +487,8 @@
    "id": 394731885,
    "pisos": null,
    "lat": -12.096376,
-   "lon": -77.021305
+   "lon": -77.021305,
+   "n": "Avenida Dionisio Derteano"
   },
   {
    "t": "cambio",
@@ -460,7 +496,8 @@
    "id": 436409744,
    "pisos": null,
    "lat": -12.098332,
-   "lon": -77.056494
+   "lon": -77.056494,
+   "n": "Avenida General Felipe Salaverry"
   },
   {
    "t": "cambio",
@@ -468,7 +505,8 @@
    "id": 413035087,
    "pisos": null,
    "lat": -12.100776,
-   "lon": -77.06028
+   "lon": -77.06028,
+   "n": "Avenida Augusto Pérez Araníbar"
   },
   {
    "t": "cambio",
@@ -476,7 +514,8 @@
    "id": 435313242,
    "pisos": null,
    "lat": -12.10161,
-   "lon": -77.018383
+   "lon": -77.018383,
+   "n": "Avenida República de Panamá"
   }
  ],
  "nuevos_fuente": "Sentinel-2, abril 2022 vs abril 2026"

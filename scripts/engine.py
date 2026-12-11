@@ -99,7 +99,8 @@ def estimate(code, rb, plan_code, w, dist=None):
         if str(plan_code).isdigit():
             n = step_down(code, rb, int(plan_code))
             bonus = 7 if (rb == 'MAG3' and code == 'CV') else 10 if (rb == 'MAG3' and code == 'CZ') else n
-            return n, max(n, bonus), 'plan'
+            # max: a lot at or above the zone's minimum keeps the full plan height (no step-down)
+            return n, max(int(plan_code), bonus), 'plan'
         return None, None, 'none'          # 'entorno' / 'existente'
     if code == 'CM': return (f, f, 'formula') if f else (None, None, 'formula')
     if rb == 'SI' and code in RULES['rulebooks']['SI']['interior_estimate']:

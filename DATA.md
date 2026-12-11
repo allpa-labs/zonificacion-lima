@@ -11,6 +11,7 @@ El repositorio incluye solo datos **derivados**: `web/`, `data/*.json|csv|geojso
 | **OpenStreetMap** (vía Overpass) | Calles con nombre, edificios con número de pisos, edificios sin pisos | **ODbL 1.0**: © colaboradores de OpenStreetMap. Las bases derivadas (`web/data.json` en sus capas `osm` y `streets`, `web/osm_todo.json` y `data/mapping/*`) se comparten bajo ODbL. | Derivados |
 | **3D-GloBFP** (Che et al., 2024, *ESSD* 16, 5357–5374; https://doi.org/10.5194/essd-16-5357-2024) | Estimación de altura de 2020, usada **solo** para ordenar la prioridad del mapeo | CC BY 4.0 | No; `scripts/fetch_heights.py` la descarga |
 | **Copernicus Sentinel-2 L2A** (vía Earth Search, AWS Open Data) | Fotos de abril 2022, enero, abril y junio 2026 para marcar posibles edificios nuevos (`data/mapping/cambios_satelite.csv`, lista y puntos en “Ayudar”) | Libre y abierto, con atribución: “Contiene datos modificados de Copernicus Sentinel 2022, 2026” | Solo los puntos derivados; `scripts/fetch_sentinel2.py` descarga las fotos |
+| **Open Sans Semibold** (Google; glifos de [openmaptiles/fonts](https://github.com/openmaptiles/fonts)) | Letras de los nombres de calles en el mapa (`web/fonts/`, solo caracteres latinos 0–255) | Apache 2.0 (`web/fonts/OpenSansSemibold/LICENSE.txt`) | Sí |
 | **GlobalBuildingAtlas** (Zhu et al., 2025, *ESSD* 17, 6647–6668) | Solo en la validación de `scripts/heights_validate.py` | **CC BY-NC 4.0**: no se redistribuye | No |
 
 ## Qué no hacemos

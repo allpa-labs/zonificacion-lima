@@ -94,7 +94,27 @@ ol.ladder li.reach{background:var(--tint)}ol.ladder li.reach b{color:var(--brown
 ol.ladder li.you{border-top:2px solid var(--ink)}ol.ladder li.you b{color:var(--ink)}
 .imp td.r,.imp th.r{text-align:right}.imp td.d{color:var(--mag);font-weight:800;text-align:right}
 details{margin-top:14px;font-size:13px;color:var(--soft)}summary{cursor:pointer;font-weight:600;min-height:32px}
-@media(max-width:860px){.app{grid-template-columns:1fr;height:auto}#map{height:58vh;order:-1}aside{border-right:0;border-top:1px solid var(--line)}h1{font-size:26px}}
+.qwrap{position:relative}
+.maplibregl-ctrl-attrib summary{min-height:0}
+.sugg{list-style:none;margin:2px 0 0;padding:0;position:absolute;left:0;right:0;top:100%;z-index:10;background:var(--panel);border:1.5px solid var(--ink);border-radius:5px;max-height:min(330px,50vh);overflow-y:auto;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.sugg[hidden]{display:none}
+.sugg li{padding:10px 12px;min-height:44px;cursor:pointer;border-bottom:1px solid var(--line);font-size:15px;line-height:1.3}
+.sugg li:last-child{border-bottom:0}
+.sugg li .s{display:block;font-size:12.5px;color:var(--soft)}
+.sugg li[aria-selected=true],.sugg li:hover{background:var(--tint)}
+.qmsg{margin:6px 0 0;font-size:14px;color:var(--mag);font-weight:600}.qmsg:empty{display:none}
+.mleg .legbtn{display:none}
+.sheet{position:fixed;left:8px;right:8px;bottom:8px;z-index:30;display:flex;align-items:center;gap:8px;background:var(--panel);color:var(--ink);border:1.5px solid var(--ink);border-radius:8px;box-shadow:0 4px 18px rgba(0,0,0,.25);padding:8px 8px 8px 12px}
+.sheet[hidden]{display:none}
+.sheet .t{flex:1;font-size:14px;line-height:1.3}.sheet .t b{font-size:20px;font-weight:800}
+.sheet button{font:800 14px Overpass,system-ui,sans-serif;min-height:44px;border-radius:5px;cursor:pointer}
+.sheet .go{border:0;background:var(--ink);color:var(--panel);padding:0 12px;white-space:nowrap}
+.sheet .x{border:0;background:none;color:var(--soft);width:36px;font-size:20px}
+@media(max-width:860px){.app{grid-template-columns:1fr;height:auto}#map{height:58vh;order:-1}aside{border-right:0;border-top:1px solid var(--line)}h1{font-size:26px}
+ .mleg{padding:0;max-width:calc(100% - 20px)}.mleg .legbtn{all:unset;display:block;box-sizing:border-box;font:800 13px Overpass,sans-serif;color:#13242e;padding:0 12px;min-height:36px;line-height:36px;cursor:pointer}
+ .mleg .legbtn:focus-visible{outline:3px solid #d6127e;outline-offset:-3px}.mleg .legbtn::after{content:' ▴'}.mleg .legbtn[aria-expanded=true]::after{content:' ▾'}
+ .mleg #legbody{padding:0 10px 8px}.mleg.closed #legbody{display:none}
+ .maplibregl-ctrl-attrib.maplibregl-compact{font-size:11px}}
 </style>
 </head>
 <body>
@@ -107,8 +127,9 @@ details{margin-top:14px;font-size:13px;color:var(--soft)}summary{cursor:pointer;
   <section class="view" id="v-comprar">
     <p>Busca la calle del proyecto o toca el mapa. Luego escribe los pisos que anuncia la constructora.</p>
     <label for="q">Calle</label>
-    <input type="search" id="q" list="streetlist" placeholder="p. ej. Avenida General Felipe Salaverry" autocomplete="off">
-    <datalist id="streetlist"></datalist>
+    <div class="qwrap"><input type="search" id="q" placeholder="p. ej. av. Salaverry" autocomplete="off" autocapitalize="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sugg">
+    <ul class="sugg" id="sugg" role="listbox" aria-label="Calles" hidden></ul></div>
+    <p class="qmsg" id="qmsg" role="status"></p>
     <div class="row3">
       <div><label for="fl">Pisos anunciados</label><input type="number" id="fl" min="1" max="60" inputmode="numeric"></div>
       <div><label for="lot">Lote (m²)</label><input type="number" id="lot" min="50" max="20000" inputmode="numeric" placeholder="opcional"></div>
@@ -116,7 +137,7 @@ details{margin-top:14px;font-size:13px;color:var(--soft)}summary{cursor:pointer;
     </div>
     <label class="chk"><input type="checkbox" id="park"> El lote da a un parque</label>
     <label class="chk"><input type="checkbox" id="vis"> Se vende como vivienda de interés social (VIS)</label>
-    <div id="buyer"><p class="soft">Elige un punto para empezar.</p></div>
+    <div id="buyer" aria-live="polite"><p class="soft">Elige un punto para empezar.</p></div>
     <div class="mock" aria-label="Maqueta de la capa comunitaria">
       <h3>Opiniones de residentes</h3>
       <p class="soft">Maqueta de la capa social. En el prototipo no hay opiniones ni se guarda nada. Así preguntaría a quien ya vive en el edificio:</p>
@@ -131,13 +152,13 @@ details{margin-top:14px;font-size:13px;color:var(--soft)}summary{cursor:pointer;
 
   <section class="view" id="v-vecinos">
     <p>Toca tu casa en el mapa. Te mostramos qué altura permiten las normas en un radio de 250 m, los cambios de zonificación cercanos y la regla que deja crecer a un edificio junto a otro más alto.</p>
-    <div id="neigh"><p class="soft">Elige un punto para empezar.</p></div>
+    <div id="neigh" aria-live="polite"><p class="soft">Elige un punto para empezar.</p></div>
   </section>
 
   <section class="view" id="v-mapear">
     <p>Para saber qué edificios altos hay junto a un lote necesitamos su número de pisos, y en OpenStreetMap solo lo tiene <b id="mp-pc">—</b> de los edificios de estos tres distritos. Los satélites abiertos no sirven: subestiman las torres y no ven las construidas después de 2020. Contarlos a pie es la forma más fiable.</p>
     <div class="card"><h3>Avance por distrito</h3><div id="mp-prog"></div><p class="soft" style="margin:8px 0 0" id="mp-date"></p></div>
-    <div id="mbld"><p class="soft">Toca un edificio en el mapa para ver si ya tiene pisos.</p></div>
+    <div id="mbld" aria-live="polite"><p class="soft">Toca un edificio en el mapa para ver si ya tiene pisos.</p></div>
     <div class="card"><h3>Cómo ayudar</h3><ol class="steps">
       <li><b>En la calle, con StreetComplete.</b> App gratuita para Android y iPhone: al pasar junto a un edificio te pregunta “¿Cuántos pisos tiene?” y guarda la respuesta en OpenStreetMap. Necesitas una cuenta de OpenStreetMap, también gratuita. <a href="https://streetcomplete.app/" target="_blank" rel="noopener">streetcomplete.app</a></li>
       <li><b>Desde aquí, si ya contaste los pisos.</b> Toca un edificio en el mapa y usa “Agregar pisos en OpenStreetMap”: se abre el editor con ese edificio elegido. Escribe el número en “Niveles” y guarda.</li>
@@ -159,7 +180,7 @@ details{margin-top:14px;font-size:13px;color:var(--soft)}summary{cursor:pointer;
       <div class="kpi"><b id="k2">—</b><span>se rigen por otra ordenanza</span></div>
       <div class="kpi m"><b id="k3">—</b><span>difieren en 2 pisos o más (lote de 300 m²)</span></div>
     </div>
-    <div id="binfo"></div>
+    <div id="binfo" aria-live="polite"></div>
     <h2>Avenidas donde la altura cambia de vereda a vereda</h2>
     <p class="soft">% del tramo con una diferencia de 2 pisos o más en un lote de referencia de 300 m², ordenado por km afectados.</p>
     <ul class="list" id="conf"></ul>
@@ -183,9 +204,10 @@ details{margin-top:14px;font-size:13px;color:var(--soft)}summary{cursor:pointer;
 <div id="map">
   <div class="loading" id="loading">Cargando datos…</div>
   <div class="mapbar" role="group" aria-label="Capa del mapa"><button id="m-z" aria-pressed="false">Zonas</button><button id="m-h" aria-pressed="true">Altura permitida</button></div>
-  <div class="mleg" id="mleg"></div>
+  <div class="mleg" id="mleg"><button class="legbtn" id="legbtn" aria-expanded="true" aria-controls="legbody">Leyenda</button><div id="legbody"></div></div>
 </div>
 </div>
+<div class="sheet" id="sheet" hidden><div class="t" id="sheet-t"></div><button class="go" id="sheet-go">Ver detalle</button><button class="x" id="sheet-x" aria-label="Cerrar">×</button></div>
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script>
 {
@@ -257,7 +279,7 @@ function evaluateBase(c,inp){
       const r=[...rows].reverse().find(r=>L>=(1-tol)*r.lot);
       if(r&&L<r.lot)S(`Tu lote (${L} m²) es algo menor al mínimo de esa fila (${r.lot} m²), pero ${c.d} admite hasta ${Math.round(tol*100)}% menos.`,DR.sources.tolerance);
       if(!r){if(L>90&&code!=='RDA'){out.lo=out.hi=out.max=3;S(`El lote (${L} m²) es menor al mínimo para multifamiliar (${rows[0].lot} m²): solo vivienda unifamiliar, 3 pisos.`,B.sources.notes)}
-        else S(`El lote (${L} m²) es menor al mínimo de ${code} (${rows[0].lot} m²). Pide el certificado de parámetros.`,B.sources.res);return out}
+        else{out.why='minlot';out.minlot=rows[0].lot;S(`El lote (${L} m²) es menor al mínimo de ${code} (${rows[0].lot} m²). Pide el certificado de parámetros.`,B.sources.res)}return out}
       out.table.hit=r;out.lo=fl(r);out.max=Math.max(out.lo||0,bon(r)||0);out.hi=cond?out.max:out.lo;
       S(`${code}, ${r.use.toLowerCase()} en lote de ${r.lot} m² o más: ${r.floors==='formula'?'según la vía':r.floors+' pisos'}${r.bonus?`; ${r.bonus.floors} frente a parque o avenida de más de 20 m`:''}.`,B.sources.res);
       if(r.floors==='formula')S(r.note+(av20&&fml(rD)?` Aquí: 1.5 × (${fmt(w)} + ${rD}) = ${Math.round(fml(rD).m)} m, unos ${fml(rD).n} pisos${rD?'':' (sin retiros)'}.`:''),B.sources.res+', nota 3');
@@ -286,7 +308,8 @@ function evaluateBase(c,inp){
     bonuses(isSI,code,n,L,park,out,S,B,st);return out}
   if(isSI&&B.interior_estimate[code]){
     const e=B.interior_estimate[code];out.flag='estimate';out.lo=out.hi=(L&&L<0.9*minlot)?down(e):e;out.max=scale[scale.length-1];
-    S(`Este frente no está en el plano metropolitano digitalizado. Estimado: ${out.lo} pisos; en ${code} el plano local puede marcar de ${scale[0]} a ${scale[scale.length-1]}.`,'Plano local Ord. 212-MSI no disponible en línea. '+B.interior_estimate._why);
+    S(`Este frente no está en el plano metropolitano digitalizado. Estimado: ${out.hi} pisos; en ${code} el plano local puede marcar de ${scale[0]} a ${scale[scale.length-1]}.`,'Plano local Ord. 212-MSI no disponible en línea. '+B.interior_estimate._why);
+    if(!L&&down(e)<e){out.lo=down(e);S(`Si el lote tiene menos de ${Math.round(0.9*minlot)} m² (90% del mínimo de ${code}), baja a ${down(e)} pisos.`,B.sources.scale)}
     bonuses(isSI,code,e,L,park,out,S,B,st);return out}
   S(`Este frente no está en el plano de alturas digitalizado y ${code} no tiene una altura fija en la tabla: depende del plano local.`,B.sources.heights);
   return out;
@@ -331,9 +354,24 @@ function visRoute(c,inp){
   const L=inp.lot,cj=L?[...V.conjunto_rdm].reverse().find(x=>L>=x[0]):null;
   return{n,t:`VIS en ${code}: ${h.calle} pisos frente a calle, ${h.avenida_o_parque} frente a parque o avenida de 20 m o más${cj&&cj[1]>n?`; como conjunto residencial en lote de ${cj[0]} m² o más, ${cj[1]}`:''}.`,cj:cj&&cj[1]>n?cj[1]:null};
 }
-function routes(c,o,inp){
+/* Reference lot: the map colours the floors a 300 m² lot gets without bonuses (scripts/engine.py). When the person
+   has not written the lot area, the card leads with that same figure and the verdict compares against it. */
+const REF_LOT=300;
+function lotFor(c,inp,F){ // smallest lot area at which the base rules reach F floors, or null
+  const B=R.rulebooks[c.rb],T=B&&B.zones&&B.zones[c.z],DR=R.districts&&R.districts[c.d],tol=DR&&DR.lot_tolerance||0;
+  const xs=new Set([201,500,800]);for(const r of(T&&T.rows)||[]){xs.add(r.lot);xs.add(Math.ceil(r.lot*(1-tol)));xs.add(Math.ceil(.9*r.lot))}
+  for(const L of[...xs].filter(x=>x>=50).sort((a,b)=>a-b)){const o=evaluateBase(c,{...inp,lot:L});if(o.hi!=null&&o.hi>=F)return L}
+  return null}
+function assess(c,inp,F){
+  const o=evaluate(c,inp),a={o,F,ref:null,needHi:null};
+  if(!inp.lot&&o.lo!=null&&o.hi>o.lo){const r=evaluateBase(c,{...inp,lot:REF_LOT});
+    if(r.lo!==o.lo||r.hi!==o.hi){a.ref={lo:r.lo,hi:r.hi};a.needHi=lotFor(c,inp,o.hi)}}
+  a.rt=routes(c,o,inp,a);a.v=verdict2(c,o,F,a.rt,inp,a);return a}
+function routes(c,o,inp,a){
   if(o.lo==null)return[];
-  const r=[{k:'base',label:o.hi>o.lo?'Norma base con tu lote y frente':'Norma base',n:o.hi,doc:'El certificado de parámetros del lote debe decir esta altura.'}];
+  const ref=a&&a.ref,lab=o.hi>o.lo?(inp.lot?'Norma base con tu lote y frente':a&&a.needHi?`Norma base, lote de ${a.needHi} m² o más`:'Norma base, lote grande'):'Norma base';
+  const r=[{k:'base',label:lab,n:o.hi,doc:'El certificado de parámetros del lote debe decir esta altura.'}];
+  if(ref&&ref.hi!=null&&ref.hi<o.hi)r.push({k:'ref',label:`Norma base, lote de ${REF_LOT} m²`,n:ref.hi,doc:'Escribe el área del lote arriba para saber qué altura le toca.'});
   if(o.max>o.hi)r.push({k:'bono',label:'Con bono',n:o.max,doc:'El certificado de parámetros debe indicar el bono y la condición que lo da (parque, avenida ancha, lote grande o solo vivienda).'});
   const v=visRoute(c,inp);
   if(v&&v.n&&v.n>o.hi)r.push({k:'vis',label:inp.vis?'Vivienda de interés social':'Solo si es vivienda de interés social',n:Math.max(v.n,v.cj||0),doc:'La licencia debe ser de un proyecto VIS con su declaración jurada, y al menos la mitad del área vendible debe ser VIS (Ord. 2361-2021, art. 5.1 y 5.3).'});
@@ -341,16 +379,21 @@ function routes(c,o,inp){
   if(o.colin>o.hi)r.push({k:'colin',label:'Colindancia con una zona más alta',n:o.colin,doc:'La licencia debe indicar que usa la colindancia y el lote debe colindar de costado con la zona más alta (Ord. 586-MDJM).'});
   return r.sort((a,b)=>a.n-b.n);
 }
-function verdict2(c,o,F,rt,inp){
-  if(o.lo==null)return{c:'',t:'Sin altura que comparar',d:'No pudimos calcular una altura con las normas codificadas.'};
+function verdict2(c,o,F,rt,inp,a){
+  if(o.lo==null){
+    if(o.why==='minlot')return{c:'warn',t:'Lote menor al mínimo de esta zona',d:`La norma de ${c.z} pide un lote de al menos ${o.minlot} m² y no fija una altura para lotes más chicos. Pide el certificado de parámetros a la municipalidad para saber qué se puede construir.`};
+    return{c:'',t:'Sin altura que comparar',d:o.steps.length?o.steps[o.steps.length-1].t:'No pudimos calcular una altura con las normas codificadas.'}}
   if(!F)return{c:'',t:'Escribe los pisos anunciados',d:'Te diremos si encajan con la norma y, si la pasan, qué regla tendría que usar el proyecto.'};
   if(F<=o.lo)return{c:'ok',t:'Dentro de la norma base',d:`Anunciado ${F}, permitido ${rangeTxt(o)}. Igual pide la licencia.`};
+  const ref=a&&a.ref;
+  if(ref&&F<=o.hi&&(ref.hi==null||F>ref.hi)){const need=lotFor(c,inp,F);
+    return{c:'warn',t:'Depende del tamaño del lote',d:`Anunciado ${F}. ${ref.hi==null?`Un lote de ${REF_LOT} m² es menor al mínimo de esta zona.`:`En un lote de ${REF_LOT} m² se permiten ${ref.hi}.`} ${need?`Para ${F} pisos, el lote debe tener al menos ${need} m².`:`Para ${F} pisos hace falta un lote más grande.`} Escribe el área del lote arriba para confirmarlo.`}}
   if(F<=o.hi)return{c:'ok',t:'Dentro de la norma, según el lote',d:`Anunciado ${F}, permitido ${rangeTxt(o)} según el tamaño del lote y su frente.`};
-  const ok=rt.filter(r=>r.k!=='base'&&r.n>=F);
+  const ok=rt.filter(r=>r.k!=='base'&&r.k!=='ref'&&r.n>=F),baseN=a&&a.needHi?`${o.hi} en un lote de ${a.needHi} m² o más`:o.hi;
   const PH={bono:'con un bono',vis:'si es vivienda de interés social',colin:'con la colindancia de zonas',colinx:'con la colindancia de un edificio existente'};
-  if(ok.length)return{c:'warn',t:'Más alto que la norma base: solo '+(PH[ok[0].k]||ok[0].label.toLowerCase()),d:`Anunciado ${F}; la norma base permite ${o.hi}. Es legal solo si la licencia usa esta regla: ${ok[0].doc}`};
+  if(ok.length)return{c:'warn',t:'Más alto que la norma base: solo '+(PH[ok[0].k]||ok[0].label.toLowerCase()),d:`Anunciado ${F}; la norma base permite ${baseN}. Es legal solo si la licencia usa esta regla: ${ok[0].doc}`};
   const top=Math.max(...rt.map(r=>r.n)),atn3=c.rb==='SI'||c.rb==='MAG3',vr=visRoute(c,inp),needW=vr&&!vr.na&&vr.n==null&&R.vis.heights[c.z]==='formula';
-  if(needW)return{c:'warn',t:'Más alto que la norma base: falta el ancho de la vía',d:`Anunciado ${F}; la norma base permite ${o.hi}. Si es vivienda de interés social, la altura sale de 1.5 × (ancho de vía + retiros): escribe el ancho de la calle arriba para saber si llega.`};
+  if(needW)return{c:'warn',t:'Más alto que la norma base: falta el ancho de la vía',d:`Anunciado ${F}; la norma base permite ${baseN}. Si es vivienda de interés social, la altura sale de 1.5 × (ancho de vía + retiros): escribe el ancho de la calle arriba para saber si llega.`};
   return{c:'bad',t:'Más alto que toda regla que conocemos',d:`Anunciado ${F}; lo máximo con las reglas que codificamos es ${top}. Puede haber una explicación (colindancia con un edificio existente, un cambio de zonificación, una licencia anterior${atn3?' o una licencia VIS de 2018–2023':''}). Sin ver la licencia no lo sabes: no pagues nada antes.`};
 }
 function ladderHTML(rt,F){
@@ -369,9 +412,9 @@ function visHTML(c,o,F,rt,inp){
   const sf=at(D.soil,c.p),risky=sf&&R.soil[sf.properties.sz]&&R.soil[sf.properties.sz].risk>=3;
   return `<div class="card"><h3>Si es vivienda de interés social</h3><p>${esc(v.t)}</p>${risky?`<p><span class="flag">Suelo ${esc(sf.properties.sz)}.</span> La Ord. 2361 no se aplica en zonas declaradas de alto riesgo: pregunta a la municipalidad si este frente lo está.</p>`:''}<ol class="steps">${V.requirements.map(t=>`<li>${esc(t)}</li>`).join('')}</ol><h3>Antes de pagar, pide</h3><ol class="steps">${V.ask.map(t=>`<li>${esc(t)}</li>`).join('')}</ol>${hist}<p class="soft" style="margin:6px 0 0">${esc(V.src)}, art. 6.4.</p></div>`;
 }
-function impactHTML(c,o,F,inp){
+function impactHTML(c,o,F,inp,as){
   const I=R.impact;if(!I||o.lo==null)return'';
-  const base=o.hi,L=inp.lot||300,open=o.table&&o.table.hit?o.table.hit.open/100:I.open_default;
+  const base=as&&as.ref&&as.ref.hi!=null?as.ref.hi:o.hi,L=inp.lot||300,open=o.table&&o.table.hit?o.table.hit.open/100:I.open_default;
   const u=n=>Math.floor(n*L*(1-open)*I.saleable/I.flat_m2),row=n=>{const x=u(n),p=x*I.people_per_flat;return{x,p,car:x*I.cars_per_flat,w:p*I.water_lppd/1000}};
   const a=row(base),b=F&&F>base?row(F):null,f=v=>v>=100?Math.round(v):fmt(Math.round(v*10)/10);
   const tr=(lab,k,unit)=>`<tr><td>${lab}</td><td class="r">${f(a[k])}${unit}</td>${b?`<td class="r">${f(b[k])}${unit}</td><td class="d">+${f(b[k]-a[k])}</td>`:''}</tr>`;
@@ -385,6 +428,10 @@ function impactHTML(c,o,F,inp){
    <details><summary>Cómo lo calculamos</summary><p>${esc(I.src.assume)}</p><p>${esc(I.src.people)}</p><p>${esc(I.src.water)}</p>${inp.vis?'<p>Si es VIS, la norma pide como mínimo 1 estacionamiento por cada 3 viviendas (Ord. 2361-2021, art. 5.2).</p>':''}</details></div>`;
 }
 const rangeTxt=o=>o.lo==null?'—':`${o.lo}${o.hi>o.lo?'–'+o.hi:''}`;
+// headline figure: with no lot area and a lot-dependent height, the 300 m² figure the map paints (no bonus)
+function headHTML(a,unit){const o=a.o,r=a.ref;if(o.lo==null)return'';
+  if(r&&r.lo!=null)return `<div class="big">${esc(r.lo)} <small>pisos en un lote de ${REF_LOT} m²${tagTxt(o)}</small></div>${r.hi>r.lo?`<p class="soft" style="margin:4px 0 0">Hasta ${esc(r.hi)} con bono.</p>`:''}<p class="soft" style="margin:4px 0 0">Según el tamaño del lote: de ${esc(o.lo)} a ${esc(o.hi)}.</p>`;
+  return `<div class="big">${rangeTxt(o)} <small>${unit}${tagTxt(o)}</small></div>`}
 const tagTxt=o=>o.flag==='estimate'?' <span class="tag">estimado</span>':o.flag==='formula'?' <span class="tag">fórmula</span>':'';
 function bldAt(p){
   const hit=(fc,tag)=>{if(!fc)return null;for(const f of fc.features){const b=f._b;if(p[0]<b[0]||p[0]>b[2]||p[1]<b[1]||p[1]>b[3])continue;if(inPoly(p,f.geometry))return{id:f.properties.id,lv:tag?f.properties.lv:null,pr:f.properties.pr,nw:f.properties.nw}}return null};
@@ -423,12 +470,12 @@ function tableHTML(o){
 const inputs=()=>({lot:+$('lot').value||null,park:$('park').checked,w:+$('w').value||null,res:true,vis:$('vis').checked});
 function renderBuyer(){
   if(!cur)return;
-  const c=cur,inp=inputs(),o=evaluate(c,inp),F=+$('fl').value||null,rt=routes(c,o,inp),v=verdict2(c,o,F,rt,inp);
+  const c=cur,inp=inputs(),F=+$('fl').value||null,a=assess(c,inp,F),o=a.o,rt=a.rt,v=a.v;
   $('buyer').innerHTML=`${example?'<p class="soft" style="margin:12px 0 0">Ejemplo para probar: el punto y los 10 pisos los pusimos nosotros; no es un proyecto real.</p>':''}
-   <div class="card verdict ${v.c}"><div class="big">${rangeTxt(o)} <small>pisos permitidos${tagTxt(o)}</small></div>
+   <div class="card verdict ${v.c}">${headHTML(a,'pisos permitidos')}
    ${o.max>o.hi?`<p class="soft" style="margin:4px 0 0">Hasta ${o.max} con bono.</p>`:''}${o.colin>Math.max(o.hi,o.max||0)?`<p class="soft" style="margin:4px 0 0">Hasta ${o.colin} por colindancia.</p>`:''}${o.colinx&&o.colinx.n>Math.max(o.hi,o.max||0)?`<p class="soft" style="margin:4px 0 0">Hasta ${o.colinx.n} por colindancia con un edificio existente, si colinda (dato de OpenStreetMap).</p>`:''}
    <div class="vt">${esc(v.t)}</div><p style="margin:0">${esc(v.d)}</p>${ladderHTML(rt,F)}</div>
-   ${visHTML(c,o,F,rt,inp)}${impactHTML(c,o,F,inp)}
+   ${visHTML(c,o,F,rt,inp)}${impactHTML(c,o,F,inp,a)}
    <div class="card">${locHTML(c)}</div>
    <div class="card"><h3>Cómo llegamos a esa cifra</h3>${stepsHTML(o)}${tableHTML(o)}</div>
    <div class="card"><h3>Antes de firmar, pide</h3><ol class="steps">
@@ -438,9 +485,12 @@ function renderBuyer(){
 }
 function renderNeigh(){
   if(!cur)return;
-  const c=cur,o=evaluate(c,{res:true}),RAD=250;
+  const c=cur,a=assess(c,{res:true}),o=a.o,RAD=250;
   const near=D.zoning.features.filter(f=>dist(cen(f),c.p)<=RAD);
-  const top=near.filter(f=>f.properties.tm!=null).sort((a,b)=>b.properties.tm-a.properties.tm)[0];
+  // highest figure painted on the map within RAD (300 m² lot, no bonus), and the most any lot there can reach
+  const within=fc=>{const dd=RAD/90000;return fc.features.filter(f=>f.properties.tb!=null&&!(c.p[0]<f._b[0]-dd||c.p[0]>f._b[2]+dd||c.p[1]<f._b[1]-dd||c.p[1]>f._b[3]+dd)).map(f=>({f,d:ringD(c.p,f)})).filter(x=>x.d<=RAD)};
+  const nz=within(D.zoning),painted=[...nz,...within(D.plan)].sort((x,y)=>y.f.properties.tb-x.f.properties.tb||x.d-y.d),top=painted[0];
+  const topZ=top&&(top.f.properties.z||(at(D.zoning,cen(top.f))||{properties:{}}).properties.z),tmTop=Math.max(0,...nz.map(x=>x.f.properties.tm||0));
   const buck=HB.map(b=>({b,n:0}));let nf=0,nn=0;
   for(const f of near){const t=f.properties.tb;if(t!=null)buck.find(x=>t<=x.b[0]).n++;else if(f.properties.tf==='formula')nf++;else nn++}
   const tot=near.length||1;
@@ -449,8 +499,8 @@ function renderNeigh(){
   const nr=R.neighbour_rule[c.d==='Jesús María'?'JM':c.d==='Magdalena del Mar'?'MAG':c.rb]||R.neighbour_rule.ATN2,DRn=R.districts&&R.districts[c.d];
   const bar=(lab,n,col)=>`<span>${lab}</span><div class="bar" style="width:${Math.max(2,100*n/tot)}%;background:${col}"></div><span class="r">${n}</span>`;
   const q=bp&&bp.f.properties;
-  $('neigh').innerHTML=`<div class="card verdict"><div class="big">${rangeTxt(o)} <small>pisos en tu punto${tagTxt(o)}</small></div>
-   <p style="margin:6px 0 0">${top?`Lo más alto que permiten las normas a menos de ${RAD} m: <b>${esc(top.properties.tm)} pisos</b> (zona ${esc(top.properties.z)}, a ${Math.round(dist(cen(top),c.p))} m).`:'Sin alturas calculables alrededor.'}</p></div>
+  $('neigh').innerHTML=`<div class="card verdict">${headHTML(a,'pisos en tu punto')}
+   <p style="margin:6px 0 0" data-sum="${top?`Lo más alto a menos de ${RAD} m: ${esc(top.f.properties.tb)} pisos`:'Sin alturas calculables alrededor.'}">${top?`Lo más alto que permiten las normas a menos de ${RAD} m: <b>${esc(top.f.properties.tb)} pisos</b> en un lote de ${REF_LOT} m² (${topZ?`zona ${esc(topZ)}, `:''}${top.d?`a ${Math.round(top.d)} m`:'aquí'}).${tmTop>top.f.properties.tb?` En un lote grande o con bono, hasta ${esc(tmTop)}.`:''}`:'Sin alturas calculables alrededor.'}</p></div>
    <div class="card">${locHTML(c)}</div>
    <div class="card"><h3>Alturas permitidas alrededor</h3><p class="soft">Zonas a menos de ${RAD} m, por pisos en un lote de 300 m² sin bonos.</p>
    <div class="bars">${buck.map(x=>bar(x.b[2],x.n,x.b[1])).join('')}${bar('1.5(a+r)',nf,'#b9a7c9')}${bar('Sin dato',nn,'#d6d3c8')}</div></div>
@@ -516,10 +566,26 @@ function dispHTML(){
   <button class="pri" id="disp-go">Ver la línea en el mapa</button>`;
 }
 function circle(c,r){const kx=KX(c),pts=[];for(let i=0;i<=48;i++){const a=i/48*2*Math.PI;pts.push([c[0]+r*Math.cos(a)/kx,c[1]+r*Math.sin(a)/KY])}return{type:'FeatureCollection',features:[{type:'Feature',geometry:{type:'LineString',coordinates:pts},properties:{}}]}}
-function showTri(t){map.getSource('tri-ring').setData(circle([t.lon,t.lat],t.r));map.flyTo({center:[t.lon,t.lat],zoom:15.6});$('binfo').innerHTML=triHTML(t);$('binfo').scrollIntoView({block:'start',behavior:'smooth'})}
-function legend(){if(!$('mleg'))return;
-  $('mleg').innerHTML=mode==='z'?`<div class="g">${ZLEG.map(([c,n])=>`<div><span class="sw" style="background:${ZC[c]}"></span>${n}</div>`).join('')}</div>`
-   :`<b>Pisos permitidos</b>, lote de 300 m²<div class="g">${HB.map(b=>`<div><span class="sw" style="background:${b[1]}"></span>${b[2]}</div>`).join('')}<div><span class="sw" style="background:#b9a7c9"></span>1.5(a+r) sin ancho</div><div><span class="sw" style="background:#e7e5dc"></span>Sin dato</div></div><div style="margin-top:4px">Tono pálido: estimado · trazo punteado: cambio de zonificación · contorno fino (con zoom): edificio con pisos en OpenStreetMap${view==='mapear'?' · magenta / ámbar / gris: sin pisos, por prioridad':''}</div>`;
+function showTri(t,fromList){map.getSource('tri-ring').setData(circle([t.lon,t.lat],t.r));map.flyTo({center:[t.lon,t.lat],zoom:15.6});$('binfo').innerHTML=triHTML(t);feedback($('binfo'),fromList)}
+/* ---------- phone / desktop feedback after a tap ---------- */
+const phone=()=>matchMedia('(max-width:860px)').matches;
+let sheetFor=null,autoScroll=0;
+function showMap(){if(phone()&&$('map').getBoundingClientRect().top<0){autoScroll=Date.now();$('map').scrollIntoView({behavior:'smooth',block:'start'})}}
+// after a result changes: on phones a short summary sits at the bottom with “Ver detalle”; on desktop the panel scrolls to the card
+function feedback(el,fromList){
+  if(!el)return;
+  if(!phone()){el.scrollIntoView({behavior:'smooth',block:'nearest'});return}
+  if(fromList)showMap();
+  const bigs=[...el.querySelectorAll('.big')].slice(0,2),ds=el.querySelector('[data-sum]'),t=ds?{textContent:ds.dataset.sum}:el.querySelector('.vt')||el.querySelector('h3');
+  const n=bigs.map(b=>b.firstChild.textContent.trim()).join(' / '),sm0=bigs[0]&&bigs[0].querySelector('small'),sm=sm0?sm0.firstChild.textContent.trim():'';
+  $('sheet-t').innerHTML=`${n?`<b>${esc(n)}</b> ${esc(sm)}`:''}${t?`${n?'<br>':''}${esc(t.textContent.trim())}`:''}`;
+  sheetFor=el;$('sheet-go').hidden=false;$('sheet').hidden=false}
+function sheetMsg(html){if(!phone())return;$('sheet-t').innerHTML=html;sheetFor=null;$('sheet-go').hidden=true;$('sheet').hidden=false}
+function hideSheet(){$('sheet').hidden=true;sheetFor=null}
+function viewCard(){return view==='comprar'?$('buyer').querySelector('.verdict')||$('buyer'):view==='vecinos'?$('neigh'):view==='mapear'?$('mbld'):$('binfo')}
+function legend(){if(!$('legbody'))return;
+  $('legbody').innerHTML=mode==='z'?`<div class="g">${ZLEG.map(([c,n])=>`<div><span class="sw" style="background:${ZC[c]}"></span>${n}</div>`).join('')}</div>`
+   :`<b>Pisos permitidos</b>, lote de 300 m², sin bonos<div class="g">${HB.map(b=>`<div><span class="sw" style="background:${b[1]}"></span>${b[2]}</div>`).join('')}<div><span class="sw" style="background:#b9a7c9"></span>1.5(a+r) sin ancho</div><div><span class="sw" style="background:#e7e5dc"></span>Sin dato</div></div><div style="margin-top:4px">Tono pálido: estimado · trazo punteado: cambio de zonificación · contorno fino (con zoom): edificio con pisos en OpenStreetMap${view==='mapear'?' · magenta / ámbar / gris: sin pisos, por prioridad':''}</div>`;
 }
 function setMode(m){mode=m;$('m-z').setAttribute('aria-pressed',String(m==='z'));$('m-h').setAttribute('aria-pressed',String(m==='h'));
   if(map.getLayer('z-fill')){map.setLayoutProperty('z-fill','visibility',m==='z'?'visible':'none');for(const l of['h-fill','p-fill'])map.setLayoutProperty(l,'visibility',m==='h'?'visible':'none')}legend()}
@@ -534,7 +600,7 @@ function route(){
   if(map.getLayer('todo-l')){map.setLayoutProperty('todo-l','visibility',view==='mapear'?'visible':'none');
     const fo=view==='mapear'?.22:null;map.setPaintProperty('z-fill','fill-opacity',fo??.88);map.setPaintProperty('p-fill','fill-opacity',fo??.95);
     map.setPaintProperty('h-fill','fill-opacity',fo??['case',['==',['get','tf'],'estimate'],.45,.9]);map.setPaintProperty('osm-l','line-opacity',view==='mapear'?.9:.55)}
-  legend();
+  legend();hideSheet();
   if(pin)pin.getElement().style.display=view==='bordes'?'none':'';
 }
 
@@ -545,10 +611,56 @@ function mapPanel(){const M=D.mapping;if(!M)return;
    <p style="margin:8px 0 0">Faltan <b>${ds.reduce((a,[,v])=>a+v.p1,0)}</b> edificios de prioridad alta y ${ds.reduce((a,[,v])=>a+v.p2,0)} de prioridad media.</p>`;
   $('mp-date').textContent=`Datos de OpenStreetMap al ${M.snapshot.split('-').reverse().join('/')}. Lo que agregues aparecerá aquí cuando actualicemos los datos.`;
   $('mp-st').innerHTML=M.streets.map((s,i)=>`<li class="b"><button data-i="${i}"><span class="n">${esc(s.n)}</span><span class="pc">${esc(s.p1)}</span><span class="s">${esc(s.d)}: ${esc(s.p1)} de prioridad alta y ${esc(s.p2)} de prioridad media</span></button></li>`).join('');
-  $('mp-st').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const s=M.streets[+b.dataset.i];map.flyTo({center:[s.lon,s.lat],zoom:16.4})});
+  $('mp-st').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const s=M.streets[+b.dataset.i];map.flyTo({center:[s.lon,s.lat],zoom:16.4});hideSheet();showMap()});
   const N=M.nuevos||[];if(!N.length)return;$('mp-nw-card').hidden=false;
-  $('mp-nw').innerHTML=N.map((n,i)=>`<li class="b"><button data-i="${i}"><span class="n"><span style="color:#d6127e">${n.t==='sombra'?'●':'○'}</span> ${n.t==='sombra'?'Posible torre nueva':'Cambio grande'}</span><span class="pc">${n.pisos?esc(n.pisos)+' pisos':'—'}</span><span class="s">${esc(n.d)}: ${n.pisos?'ya tiene pisos en OpenStreetMap':'falta contar sus pisos'}</span></button></li>`).join('');
-  $('mp-nw').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const n=N[+b.dataset.i];map.flyTo({center:[n.lon,n.lat],zoom:17.5})});
+  $('mp-nw').innerHTML=N.map((n,i)=>`<li class="b"><button data-i="${i}"><span class="n"><span style="color:#d6127e">${n.t==='sombra'?'●':'○'}</span> ${n.t==='sombra'?'Posible torre nueva':'Cambio grande'}</span><span class="pc">${n.pisos?esc(n.pisos)+' pisos':'—'}</span><span class="s">${n.n?esc(n.n)+', ':''}${esc(n.d)}: ${n.pisos?'ya tiene pisos en OpenStreetMap':'falta contar sus pisos'}</span></button></li>`).join('');
+  $('mp-nw').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const n=N[+b.dataset.i];
+    // select the building itself: a point inside its outline, so its card shows
+    let p=[n.lon,n.lat];const f=[...(D.todo?D.todo.features:[]),...D.osm.features].find(f=>f.properties.id===n.id);
+    if(f&&!inPoly(p,f.geometry)){const r=f.geometry.type==='Polygon'?f.geometry.coordinates[0]:f.geometry.coordinates[0][0],q=[r.reduce((a,v)=>a+v[0],0)/r.length,r.reduce((a,v)=>a+v[1],0)/r.length];if(inPoly(q,f.geometry))p=q}
+    example=false;setPin(p,false);map.flyTo({center:p,zoom:17.5});feedback($('mbld'),true)});
+}
+
+/* ---------- street search: forgiving match, one entry per covered district ---------- */
+const STYPE={av:'avenida',avda:'avenida',avenida:'avenida',jr:'jiron',jiron:'jiron',calle:'calle',ca:'calle',cl:'calle',
+  psje:'pasaje',pje:'pasaje',pasaje:'pasaje',prol:'prolongacion',prolongacion:'prolongacion',malecon:'malecon',mlcn:'malecon'};
+const SSYN={gral:'general',sta:'santa',sto:'santo',pdte:'presidente',cnel:'coronel',crnl:'coronel',mcal:'mariscal',dr:'doctor'};
+const SSTOP=new Set(['de','del','la','las','los','el','y']);
+const sNorm=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim().split(' ').filter(Boolean).map(w=>SSYN[w]||w);
+function sParse(t){const w=sNorm(t);let type=null;if(w.length&&STYPE[w[0]]){type=STYPE[w[0]];w.shift()}return{type,w}}
+function streetSearch(){
+  const S=D.street_search,items=S.items.map(([n,d,w,s,e,nn])=>{const p=sParse(n);return{n,d:S.districts[d],b:[[w,s],[e,nn]],type:p.type,w:p.w}});
+  const q=$('q'),ul=$('sugg'),msg=$('qmsg');let list=[],sel=-1;
+  const NOPE='No encontramos esa calle en San Isidro, Jesús María o Magdalena.';
+  function find(t){const p=sParse(t),qw=p.w.filter(w=>!SSTOP.has(w));if(!qw.length)return null;
+    const out=[];for(const it of items){let ok=true,score=0;
+      for(const w of qw){const i=it.w.findIndex(x=>x.startsWith(w));if(i<0){ok=false;break}if(it.w[i]===w)score+=2;if(i===0)score+=1}
+      if(!ok)continue;if(p.type&&it.type===p.type)score+=3;if(it.w.join(' ').startsWith(qw.join(' ')))score+=2;out.push({it,score})}
+    const len=it=>Math.hypot(it.b[1][0]-it.b[0][0],it.b[1][1]-it.b[0][1]);  // longer stretches (main avenues) first
+    out.sort((a,b)=>b.score-a.score||len(b.it)-len(a.it)||a.it.n.localeCompare(b.it.n,'es'));
+    return out.slice(0,8).map(x=>x.it)}
+  function close(){ul.hidden=true;q.setAttribute('aria-expanded','false');q.removeAttribute('aria-activedescendant');sel=-1}
+  function mark(i){sel=i;[...ul.children].forEach((li,j)=>li.setAttribute('aria-selected',String(j===i)));
+    if(i>=0){q.setAttribute('aria-activedescendant','sg'+i);ul.children[i].scrollIntoView({block:'nearest'})}else q.removeAttribute('aria-activedescendant')}
+  function show(){const r=find(q.value);list=r||[];msg.textContent=r&&!r.length?NOPE:'';
+    if(!list.length){close();return}
+    ul.innerHTML=list.map((it,i)=>`<li role="option" id="sg${i}" aria-selected="false" data-i="${i}">${esc(it.n)}<span class="s">${esc(it.d)}</span></li>`).join('');
+    ul.hidden=false;q.setAttribute('aria-expanded','true');sel=-1}
+  function pick(it){close();q.value=`${it.n} — ${it.d}`;msg.textContent='';example=false;cur=null;if(pin)pin.remove();hideSheet();
+    map.setFilter('st-hl',['==',['get','n'],it.n]);
+    map.fitBounds(it.b,{padding:{top:50,bottom:50,left:40,right:60},maxZoom:17,duration:900});
+    $('buyer').innerHTML=`<div class="card"><h3>Ahora toca tu lote en el mapa</h3><p style="margin:0">Marcamos ${esc(it.n)} en ${esc(it.d)}. Toca el lote del proyecto para ver cuántos pisos permite la norma.</p></div>`;
+    showMap();sheetMsg(`Toca tu lote sobre <b style="font-size:inherit">${esc(it.n)}</b> (${esc(it.d)}).`)}
+  q.addEventListener('input',show);
+  q.addEventListener('focus',()=>{if(phone())setTimeout(()=>q.scrollIntoView({block:'start',behavior:'smooth'}),50);if(q.value&&!/ — /.test(q.value))show()});
+  q.addEventListener('keydown',e=>{
+    if(e.key==='ArrowDown'&&list.length){e.preventDefault();if(ul.hidden)show();mark(Math.min(sel+1,list.length-1))}
+    else if(e.key==='ArrowUp'&&list.length){e.preventDefault();mark(Math.max(sel-1,0))}
+    else if(e.key==='Escape'){close()}
+    else if(e.key==='Enter'){e.preventDefault();const r=find(q.value.split(' — ')[0]);if(r&&r.length)pick(list.length&&!ul.hidden?list[Math.max(sel,0)]:r[0]);else if(r)msg.textContent=NOPE;if(phone())q.blur()}});
+  ul.addEventListener('pointerdown',e=>e.preventDefault());
+  ul.addEventListener('click',e=>{const li=e.target.closest('li');if(li)pick(list[+li.dataset.i])});
+  q.addEventListener('blur',()=>setTimeout(close,150));
 }
 
 /* ---------- boot ---------- */
@@ -556,10 +668,23 @@ async function getJSON(u,label){const r=await fetch(u);if(!r.ok)throw new Error(
   if(!r.body)return r.json();const rd=r.body.getReader(),chunks=[];let got=0;
   for(;;){const{done,value}=await rd.read();if(done)break;chunks.push(value);got+=value.length;if($('loading'))$('loading').textContent=`Cargando ${label}… ${(got/1048576).toFixed(1)} MB${len?' de '+(len/1048576).toFixed(1):''}`}
   return JSON.parse(await new Blob(chunks).text())}
+// street-name glyphs are served from this folder (web/fonts), Latin-1 range only
+const HERE=location.href.replace(/[?#].*$/,'').replace(/[^/]*$/,'');
 map=new maplibregl.Map({container:'map',center:[-77.045,-12.095],zoom:13.4,attributionControl:false,
-  style:{version:8,sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':'#fbfbf2'}}]}});
+  locale:{'GeolocateControl.FindMyLocation':'Mi ubicación','GeolocateControl.LocationNotAvailable':'Ubicación no disponible','NavigationControl.ZoomIn':'Acercar','NavigationControl.ZoomOut':'Alejar','AttributionControl.ToggleAttribution':'Créditos del mapa'},
+  style:{version:8,glyphs:HERE+'fonts/{fontstack}/{range}.pbf',sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':'#fbfbf2'}}]}});
 map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');
+const geo=new maplibregl.GeolocateControl({positionOptions:{enableHighAccuracy:true},fitBoundsOptions:{maxZoom:17},showAccuracyCircle:false});
+map.addControl(geo,'top-right');
 map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:'Zonificación y alturas: IMP/MML · Calles y edificios: © OpenStreetMap'}));
+// start the attribution folded: on phones the open box covers the map
+map.once('load',()=>{const a=document.querySelector('.maplibregl-ctrl-attrib');if(a){a.classList.remove('maplibregl-compact-show');a.removeAttribute('open')}});
+const legOpen=o=>{$('mleg').classList.toggle('closed',!o);$('legbtn').setAttribute('aria-expanded',String(o))};
+legOpen(!phone());$('legbtn').onclick=()=>legOpen($('mleg').classList.contains('closed'));
+$('sheet-x').onclick=hideSheet;
+$('sheet-go').onclick=()=>{const el=sheetFor;hideSheet();if(el)el.scrollIntoView({behavior:'smooth',block:'start'})};
+// the summary goes away once the person scrolls down to the cards (not while we scroll the map back into view)
+window.addEventListener('scroll',()=>{if(!$('sheet').hidden&&Date.now()-autoScroll>1500&&$('map').getBoundingClientRect().bottom<60)hideSheet()},{passive:true});
 route();legend();window.addEventListener('hashchange',route);
 $('m-z').onclick=()=>setMode('z');$('m-h').onclick=()=>setMode('h');
 Promise.all([getJSON('data.json','mapa'),fetch('rules.json').then(r=>r.json()),new Promise(r=>map.on('load',r))]).then(([d,rules])=>{
@@ -577,7 +702,8 @@ Promise.all([getJSON('data.json','mapa'),fetch('rules.json').then(r=>r.json()),n
   const ramp=v=>['step',v,HB[0][1],4,HB[1][1],6,HB[2][1],9,HB[3][1],13,HB[4][1],21,HB[5][1]];
   map.addLayer({id:'z-fill',type:'fill',source:'z',layout:{visibility:'none'},paint:{'fill-color':zm,'fill-opacity':.88}});
   map.addLayer({id:'h-fill',type:'fill',source:'z',paint:{'fill-color':['case',['has','tb'],ramp(['get','tb']),['==',['get','tf'],'formula'],'#b9a7c9','#e7e5dc'],'fill-opacity':['case',['==',['get','tf'],'estimate'],.45,.9]}});
-  map.addLayer({id:'p-fill',type:'fill',source:'pl',filter:['in',['get','alt_code'],['literal',['3','4','5','6','7','8','10','12','15']]],paint:{'fill-color':ramp(['to-number',['get','alt_code']]),'fill-opacity':.95}});
+  // heights-plan strips: tb is the plan height for a 300 m² lot in the zone under it (scripts/build_app_data.py)
+  map.addLayer({id:'p-fill',type:'fill',source:'pl',filter:['has','tb'],paint:{'fill-color':ramp(['get','tb']),'fill-opacity':.95}});
   map.addLayer({id:'z-line',type:'line',source:'z',paint:{'line-color':'#fbfbf2','line-width':.5}});
   map.addSource('osm',{type:'geojson',data:strip(D.osm)});
   map.addLayer({id:'osm-l',type:'line',source:'osm',minzoom:15,paint:{'line-color':'#13242e','line-width':['interpolate',['linear'],['get','lv'],1,.4,10,1,25,2],'line-opacity':.55}});
@@ -585,6 +711,9 @@ Promise.all([getJSON('data.json','mapa'),fetch('rules.json').then(r=>r.json()),n
   map.addLayer({id:'todo-l',type:'line',source:'todo',minzoom:14,layout:{visibility:view==='mapear'?'visible':'none'},paint:{'line-color':['match',['get','pr'],1,'#d6127e',2,'#c77d1a','#8f9a9f'],'line-width':['match',['get','pr'],1,2.2,2,1.4,.6],'line-opacity':['match',['get','pr'],3,.6,.95]}});
   map.addSource('nw',{type:'geojson',attribution:'Cambios: datos modificados de Copernicus Sentinel-2',data:{type:'FeatureCollection',features:(D.mapping&&D.mapping.nuevos||[]).map(n=>({type:'Feature',properties:{t:n.t},geometry:{type:'Point',coordinates:[n.lon,n.lat]}}))}});
   map.addLayer({id:'nw-pt',type:'circle',source:'nw',layout:{visibility:view==='mapear'?'visible':'none'},paint:{'circle-radius':['interpolate',['linear'],['zoom'],12,3.5,16,8],'circle-color':['match',['get','t'],'sombra','#d6127e','rgba(0,0,0,0)'],'circle-stroke-color':'#d6127e','circle-stroke-width':2}});
+  const ABR=[[/^Avenida /,'Av. '],[/^Jirón /,'Jr. '],[/^Calle /,'Ca. '],[/^Pasaje /,'Psje. '],[/^Prolongación /,'Prol. ']];
+  map.addSource('st',{type:'geojson',data:{type:'FeatureCollection',features:D.streets.features.map(f=>({type:'Feature',geometry:f.geometry,properties:{n:f.properties.n,l:ABR.reduce((t,[a,b])=>t.replace(a,b),f.properties.n)}}))}});
+  map.addLayer({id:'st-hl',type:'line',source:'st',filter:['==',['get','n'],''],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#d6127e','line-width':['interpolate',['linear'],['zoom'],13,4,17,12],'line-opacity':.5}});
   map.addLayer({id:'ch-line',type:'line',source:'ch',paint:{'line-color':'#13242e','line-width':1.4,'line-dasharray':[1,1]}});
   map.addLayer({id:'d-line',type:'line',source:'d',paint:{'line-color':'#13242e','line-width':2.2,'line-dasharray':[3,1.5]}});
   map.addLayer({id:'ring-l',type:'line',source:'ring',paint:{'line-color':'#d6127e','line-width':2}});
@@ -597,29 +726,30 @@ Promise.all([getJSON('data.json','mapa'),fetch('rules.json').then(r=>r.json()),n
   map.addLayer({id:'disp-l',type:'line',source:'disp',layout:{visibility:'none'},paint:{'line-color':'#d6127e','line-width':14,'line-opacity':.4}},'d-line');
   map.addLayer({id:'tri-ring-l',type:'line',source:'tri-ring',layout:{visibility:'none'},paint:{'line-color':'#13242e','line-width':2,'line-dasharray':[2,1]}});
   map.addLayer({id:'tri-pt',type:'circle',source:'tri',layout:{visibility:'none'},paint:{'circle-radius':['interpolate',['linear'],['zoom'],12,6,16,11],'circle-color':'#fbfbf2','circle-stroke-color':'#13242e','circle-stroke-width':3}});
+  map.addLayer({id:'st-lab',type:'symbol',source:'st',minzoom:15,layout:{'symbol-placement':'line','text-field':['get','l'],'text-font':['OpenSansSemibold'],
+    'text-size':['interpolate',['linear'],['zoom'],15,11,18,14],'text-max-angle':35,'symbol-spacing':320,'text-padding':6,'text-letter-spacing':.02},
+    paint:{'text-color':'#13242e','text-halo-color':'rgba(255,254,248,.95)','text-halo-width':2,'text-halo-blur':.5}});
   for(const f of D.districts.features){const c=cen(f);if(!inPoly(c,f.geometry))continue;const el=document.createElement('div');el.className='dlabel';el.textContent=f.properties.n;new maplibregl.Marker({element:el}).setLngLat(c).addTo(map)}
   setMode('h');route();
-  const names=[...new Set(D.streets.features.map(f=>f.properties.n))].sort((a,b)=>a.localeCompare(b,'es'));
-  $('streetlist').innerHTML=names.map(n=>`<option value="${esc(n)}">`).join('');
-  $('q').addEventListener('change',()=>{const f=D.streets.features.find(f=>f.properties.n===$('q').value);if(!f)return;
-    const L=f.geometry.type==='LineString'?f.geometry.coordinates:f.geometry.coordinates.reduce((a,b)=>b.length>a.length?b:a);example=false;setPin(L[Math.floor(L.length/2)],true)});
+  streetSearch();
   for(const id of['fl','lot','w','park','vis'])$(id).addEventListener('input',()=>{example=false;renderBuyer()});
   const cf=D.conflicts.filter(s=>s.gap2>0).sort((a,b)=>b.gap2*b.km-a.gap2*a.km);
   $('conf').innerHTML=cf.map((s,i)=>`<li class="b"><button data-i="${i}"><span class="n">${esc(s.street)}</span><span class="pc">${esc(s.gap2)}%</span><span class="s">${esc(s.pair)} · ${esc(s.km)} km · ${esc(s.heights)}</span></button></li>`).join('');
   $('conf').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const s=cf[+b.dataset.i];map.flyTo({center:[s.lon,s.lat],zoom:16});
     const pts=D.boundary.features.filter(f=>f.properties.street===s.street&&f.properties.t_a!=null&&f.properties.t_b!=null&&dist(f.geometry.coordinates,[s.lon,s.lat])<1500);
-    pts.sort((a,b)=>Math.abs(b.properties.t_a-b.properties.t_b)-Math.abs(a.properties.t_a-a.properties.t_b));if(pts[0])binfo(pts[0].properties)});
+    pts.sort((a,b)=>Math.abs(b.properties.t_a-b.properties.t_b)-Math.abs(a.properties.t_a-a.properties.t_b));if(pts[0]){binfo(pts[0].properties);feedback($('binfo'),true)}else showMap()});
   const TR=D.tripoints.map((t,i)=>({t,i})).sort((a,b)=>(b.t.study-a.t.study)||((b.t.maxgap||0)-(a.t.maxgap||0))||(b.t.coded-a.t.coded));
   $('tri').innerHTML=TR.map(({t,i})=>`<li class="b"><button data-i="${i}"><span class="n">${t.trio.map(esc).join(' · ')}</span><span class="pc">${t.maxgap>=2?esc(t.maxgap)+' pisos':'—'}</span><span class="s">${new Set(t.trio.map(n=>t.per[n].rulebook)).size} normas · ${esc(t.gap2)} pares con 2 pisos o más${t.avenues.length?' · 1.5(a+r) distinto en la misma avenida':''}${t.coded<3?' · un distrito sin codificar':''}</span></button></li>`).join('');
-  $('tri').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTri(D.tripoints[+b.dataset.i])});
+  $('tri').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTri(D.tripoints[+b.dataset.i],true)});
   mapPanel();
   getJSON('osm_todo.json','edificios').then(t=>{for(const f of t.features)f._b=bb(f.geometry);D.todo=t;map.getSource('todo').setData(t);if(cur){cur.bld=bldAt(cur.p);$('mbld').innerHTML=bldHTML(cur);renderBuyer();renderNeigh()}}).catch(e=>console.error(e));
   $('disp').innerHTML=dispHTML();
   $('disp-go').onclick=()=>{const c=D.whatif.line.coordinates.flat(Infinity),xs=c.filter((_,i)=>i%2===0),ys=c.filter((_,i)=>i%2);map.fitBounds([[Math.min(...xs),Math.min(...ys)],[Math.max(...xs),Math.max(...ys)]],{padding:60})};
   map.on('mouseenter','tri-pt',()=>{map.getCanvas().style.cursor='pointer'});map.on('mouseleave','tri-pt',()=>{map.getCanvas().style.cursor=''});
   map.on('click',e=>{
-    if(view==='bordes'){const t=map.queryRenderedFeatures(e.point,{layers:['tri-pt']})[0];if(t){showTri(D.tripoints[t.properties.i]);return}const f=map.queryRenderedFeatures(e.point,{layers:['b-pt']})[0];if(f)binfo(f.properties);return}
-    example=false;setPin([e.lngLat.lng,e.lngLat.lat],false)});
+    if(view==='bordes'){const t=map.queryRenderedFeatures(e.point,{layers:['tri-pt']})[0];if(t){showTri(D.tripoints[t.properties.i]);return}const f=map.queryRenderedFeatures(e.point,{layers:['b-pt']})[0];if(f){binfo(f.properties);feedback($('binfo'))}return}
+    example=false;setPin([e.lngLat.lng,e.lngLat.lat],false);feedback(viewCard())});
+  geo.on('geolocate',e=>{if(view==='bordes')return;example=false;setPin([e.coords.longitude,e.coords.latitude],false);feedback(viewCard())});
   map.on('mouseenter','b-pt',()=>{map.getCanvas().style.cursor='pointer'});map.on('mouseleave','b-pt',()=>{map.getCanvas().style.cursor=''});
   const Q=new URLSearchParams(location.search),qp=(Q.get('p')||'').split(',').map(Number);
   if(qp.length===2&&qp.every(Number.isFinite)){example=false;for(const[k,id]of[['f','fl'],['lot','lot'],['w','w']])if(Q.get(k))$(id).value=Q.get(k);$('vis').checked=Q.get('vis')==='1';$('park').checked=Q.get('park')==='1';map.jumpTo({center:qp,zoom:16});setPin(qp,false)}
