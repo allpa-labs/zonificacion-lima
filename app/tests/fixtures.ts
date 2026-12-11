@@ -22,3 +22,9 @@ export function fullDataset(): Dataset {
   D.addr = raw('addresses');
   return D;
 }
+
+/** Where two texts first differ, with some context around it. */
+export function firstDiff(got: string, want: string) {
+  let i = 0; while (got[i] === want[i]) i++;
+  return `at ${i}\nWANT …${want.slice(Math.max(0, i - 80), i + 120)}\nGOT  …${got.slice(Math.max(0, i - 80), i + 120)}`;
+}

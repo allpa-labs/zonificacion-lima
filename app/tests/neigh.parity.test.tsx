@@ -3,14 +3,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { bldZones, context } from '../src/domain/engine';
 import { NeighResult } from '../src/features/vecinos/NeighResult';
 import type { LngLat } from '../src/domain/types';
-import { fullDataset, golden, raw } from './fixtures';
+import { firstDiff, fullDataset, golden, raw } from './fixtures';
 // @ts-ignore shared with the Node golden generator
 import { toText } from './text.mjs';
-
-export function firstDiff(got: string, want: string) {
-  let i = 0; while (got[i] === want[i]) i++;
-  return `at ${i}\nWANT …${want.slice(Math.max(0, i - 80), i + 120)}\nGOT  …${got.slice(Math.max(0, i - 80), i + 120)}`;
-}
 
 describe('Mi barrio panel parity', () => {
   const D = fullDataset(), R = raw('rules'), G = golden();
