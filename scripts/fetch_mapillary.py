@@ -29,9 +29,19 @@ def get(b, depth=0):
         g = i.get('computed_geometry') or i.get('geometry')
         seen[i['id']] = {'id': i['id'], 't': i.get('captured_at'), 'lon': g['coordinates'][0], 'lat': g['coordinates'][1],
                          'dir': i.get('computed_compass_angle', i.get('compass_angle')), 'pano': bool(i.get('is_pano'))}
-xs = np.arange(BBOX[0], BBOX[2], STEP); ys = np.arange(BBOX[1], BBOX[3], STEP)
-for n, x in enumerate(xs):
-    for y in ys: get((x, y, min(x + STEP, BBOX[2]), min(y + STEP, BBOX[3])))
-    print(f'{n + 1}/{len(xs)} columns, {len(seen)} photos', flush=True)
+OUT = 'data/raw/mapillary/images.json'
 os.makedirs('data/raw/mapillary', exist_ok=True)
-json.dump(list(seen.values()), open('data/raw/mapillary/images.json', 'w'))
+done_f = OUT + '.cells'   # checkpoint: finished cells, so a stopped run resumes where it left off
+done = set(open(done_f).read().split()) if os.path.exists(done_f) else set()
+if os.path.exists(OUT): seen.update({i['id']: i for i in json.load(open(OUT))})
+cells = [(x, y, min(x + STEP, BBOX[2]), min(y + STEP, BBOX[3]))
+         for x in np.arange(BBOX[0], BBOX[2], STEP) for y in np.arange(BBOX[1], BBOX[3], STEP)]
+cells = [c for c in cells if f'{c[0]:.4f},{c[1]:.4f}' not in done]
+from concurrent.futures import ThreadPoolExecutor
+def run(c): get(c); return c
+with ThreadPoolExecutor(6) as ex:
+    for n, c in enumerate(ex.map(run, cells), 1):
+        done.add(f'{c[0]:.4f},{c[1]:.4f}')
+        if n % 10 == 0 or n == len(cells):
+            json.dump(list(seen.values()), open(OUT, 'w')); open(done_f, 'w').write('\n'.join(done))
+            print(f'{n}/{len(cells)} cells, {len(seen)} photos', flush=True)
