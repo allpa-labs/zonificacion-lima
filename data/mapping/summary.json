@@ -4,8 +4,8 @@
   "Jesús María": {
    "total": 2729,
    "tagged": 190,
-   "p1": 490,
-   "p2": 961
+   "p1": 494,
+   "p2": 959
   },
   "Magdalena del Mar": {
    "total": 1006,
@@ -16,8 +16,8 @@
   "San Isidro": {
    "total": 4707,
    "tagged": 417,
-   "p1": 447,
-   "p2": 1109
+   "p1": 449,
+   "p2": 1110
   }
  },
  "streets": [
@@ -33,9 +33,9 @@
   {
    "n": "Avenida Javier Prado Oeste",
    "d": "San Isidro",
-   "p1": 28,
-   "p2": 14,
-   "score": 98,
+   "p1": 29,
+   "p2": 13,
+   "score": 100,
    "lon": -77.050087,
    "lat": -12.094294
   },
@@ -51,9 +51,9 @@
   {
    "n": "Avenida San Felipe",
    "d": "Jesús María",
-   "p1": 23,
-   "p2": 16,
-   "score": 85,
+   "p1": 24,
+   "p2": 15,
+   "score": 87,
    "lon": -77.051668,
    "lat": -12.082586
   },
@@ -123,11 +123,20 @@
   {
    "n": "Avenida General Felipe Salaverry",
    "d": "Jesús María",
-   "p1": 15,
-   "p2": 11,
-   "score": 56,
+   "p1": 16,
+   "p2": 12,
+   "score": 60,
    "lon": -77.042734,
    "lat": -12.078571
+  },
+  {
+   "n": "Avenida Brasil",
+   "d": "Jesús María",
+   "p1": 15,
+   "p2": 24,
+   "score": 69,
+   "lon": -77.053196,
+   "lat": -12.074701
   },
   {
    "n": "Jirón Huáscar",
@@ -146,15 +155,329 @@
    "score": 56,
    "lon": -77.07094,
    "lat": -12.088849
+  }
+ ],
+ "nuevos": [
+  {
+   "t": "sombra",
+   "d": "Jesús María",
+   "id": 413030063,
+   "pisos": null,
+   "lat": -12.077043,
+   "lon": -77.054792
   },
   {
-   "n": "Avenida Augusto Pérez Araníbar",
+   "t": "sombra",
+   "d": "Jesús María",
+   "id": 449605201,
+   "pisos": null,
+   "lat": -12.082195,
+   "lon": -77.059258
+  },
+  {
+   "t": "sombra",
    "d": "San Isidro",
-   "p1": 14,
-   "p2": 11,
-   "score": 53,
-   "lon": -77.057951,
-   "lat": -12.103897
+   "id": 451739809,
+   "pisos": null,
+   "lat": -12.102474,
+   "lon": -77.051733
+  },
+  {
+   "t": "sombra",
+   "d": "San Isidro",
+   "id": 1564169658,
+   "pisos": 28,
+   "lat": -12.090123,
+   "lon": -77.051095
+  },
+  {
+   "t": "sombra",
+   "d": "Jesús María",
+   "id": 436307699,
+   "pisos": null,
+   "lat": -12.065314,
+   "lon": -77.042708
+  },
+  {
+   "t": "sombra",
+   "d": "Jesús María",
+   "id": 1227275285,
+   "pisos": null,
+   "lat": -12.069518,
+   "lon": -77.03961
+  },
+  {
+   "t": "sombra",
+   "d": "Jesús María",
+   "id": 436314040,
+   "pisos": null,
+   "lat": -12.074787,
+   "lon": -77.042324
+  },
+  {
+   "t": "sombra",
+   "d": "Jesús María",
+   "id": 435490931,
+   "pisos": null,
+   "lat": -12.081275,
+   "lon": -77.058488
+  },
+  {
+   "t": "sombra",
+   "d": "Jesús María",
+   "id": 1299196002,
+   "pisos": null,
+   "lat": -12.082769,
+   "lon": -77.049943
+  },
+  {
+   "t": "sombra",
+   "d": "San Isidro",
+   "id": 418201171,
+   "pisos": null,
+   "lat": -12.092105,
+   "lon": -77.034841
+  },
+  {
+   "t": "sombra",
+   "d": "Jesús María",
+   "id": 451474793,
+   "pisos": null,
+   "lat": -12.082279,
+   "lon": -77.049028
+  },
+  {
+   "t": "sombra",
+   "d": "San Isidro",
+   "id": 1298531700,
+   "pisos": 28,
+   "lat": -12.102383,
+   "lon": -77.058439
+  },
+  {
+   "t": "cambio",
+   "d": "Jesús María",
+   "id": 696775787,
+   "pisos": null,
+   "lat": -12.068793,
+   "lon": -77.039431
+  },
+  {
+   "t": "cambio",
+   "d": "San Isidro",
+   "id": 401490483,
+   "pisos": null,
+   "lat": -12.096117,
+   "lon": -77.038578
+  },
+  {
+   "t": "cambio",
+   "d": "San Isidro",
+   "id": 399532917,
+   "pisos": 5,
+   "lat": -12.09066,
+   "lon": -77.018195
+  },
+  {
+   "t": "cambio",
+   "d": "Jesús María",
+   "id": 298349421,
+   "pisos": 2,
+   "lat": -12.064907,
+   "lon": -77.040496
+  },
+  {
+   "t": "cambio",
+   "d": "San Isidro",
+   "id": 400891226,
+   "pisos": null,
+   "lat": -12.095701,
+   "lon": -77.026765
+  },
+  {
+   "t": "cambio",
+   "d": "San Isidro",
+   "id": 436250073,
+   "pisos": null,
+   "lat": -12.093216,
+   "lon": -77.053763
+  },
+  {
+   "t": "cambio",
+   "d": "Magdalena del Mar",
+   "id": 458191021,
+   "pisos": null,
+   "lat": -12.094378,
+   "lon": -77.059098
+  },
+  {
+   "t": "cambio",
+   "d": "San Isidro",
+   "id": 645029310,
+   "pisos": null,
+   "lat": -12.100359,
+   "lon": -77.031387
+  },
+  {
+   "t": "cambio",
+   "d": "Jesús María",
+   "id": 1273617236,
+   "pisos": null,
+   "lat": -12.082861,
+   "lon": -77.046687
+  },
+  {
+   "t": "cambio",
+   "d": "San Isidro",
+   "id": 289555109,
+   "pisos": null,
+   "lat": -12.092102,
+   "lon": -77.041758
+  },
+  {
+   "t": "cambio",
+   "d": "Jesús María",
+   "id": 436307694,
+   "pisos": null,
+   "lat": -12.065348,
+   "lon": -77.044455
+  },
+  {
+   "t": "cambio",
+   "d": "Jesús María",
+   "id": 473832803,
+   "pisos": null,
+   "lat": -12.071879,
+   "lon": -77.050017
+  },
+  {
+   "t": "cambio",
+   "d": "Jesús María",
+   "id": 1022394371,
+   "pisos": null,
+   "lat": -12.072503,
+   "lon": -77.044073
+  },
+  {
+   "t": "cambio",
+   "d": "Jesús María",
+   "id": 1205607655,
+   "pisos": null,
+   "lat": -12.077664,
+   "lon": -77.041801
+  },
+  {
+   "t": "cambio",
+   "d": "Jesús María",
+   "id": 436287256,
+   "pisos": null,
+   "lat": -12.083152,
+   "lon": -77.046956
+  },
+  {
+   "t": "cambio",
+   "d": "Jesús María",
+   "id": 462460124,
+   "pisos": null,
+   "lat": -12.084117,
+   "lon": -77.05442
+  },
+  {
+   "t": "cambio",
+   "d": "Jesús María",
+   "id": 462456168,
+   "pisos": null,
+   "lat": -12.084313,
+   "lon": -77.052246
+  },
+  {
+   "t": "cambio",
+   "d": "Jesús María",
+   "id": 462696266,
+   "pisos": null,
+   "lat": -12.087766,
+   "lon": -77.05718
+  },
+  {
+   "t": "cambio",
+   "d": "Jesús María",
+   "id": 462460108,
+   "pisos": null,
+   "lat": -12.088593,
+   "lon": -77.059419
+  },
+  {
+   "t": "cambio",
+   "d": "Magdalena del Mar",
+   "id": 183892607,
+   "pisos": null,
+   "lat": -12.090758,
+   "lon": -77.067114
+  },
+  {
+   "t": "cambio",
+   "d": "San Isidro",
+   "id": 399530854,
+   "pisos": null,
+   "lat": -12.091426,
+   "lon": -77.021173
+  },
+  {
+   "t": "cambio",
+   "d": "San Isidro",
+   "id": 449463961,
+   "pisos": null,
+   "lat": -12.092992,
+   "lon": -77.020119
+  },
+  {
+   "t": "cambio",
+   "d": "San Isidro",
+   "id": 643180831,
+   "pisos": null,
+   "lat": -12.09551,
+   "lon": -77.036894
+  },
+  {
+   "t": "cambio",
+   "d": "San Isidro",
+   "id": 400891244,
+   "pisos": null,
+   "lat": -12.095837,
+   "lon": -77.033082
+  },
+  {
+   "t": "cambio",
+   "d": "San Isidro",
+   "id": 394731885,
+   "pisos": null,
+   "lat": -12.096376,
+   "lon": -77.021305
+  },
+  {
+   "t": "cambio",
+   "d": "San Isidro",
+   "id": 436409744,
+   "pisos": null,
+   "lat": -12.098332,
+   "lon": -77.056494
+  },
+  {
+   "t": "cambio",
+   "d": "San Isidro",
+   "id": 413035087,
+   "pisos": null,
+   "lat": -12.100776,
+   "lon": -77.06028
+  },
+  {
+   "t": "cambio",
+   "d": "San Isidro",
+   "id": 435313242,
+   "pisos": null,
+   "lat": -12.10161,
+   "lon": -77.018383
   }
- ]
+ ],
+ "nuevos_fuente": "Sentinel-2, abril 2022 vs abril 2026"
 }

@@ -7,3 +7,4 @@ markdown
 requests
 rasterio
 rasterstats
+scipy

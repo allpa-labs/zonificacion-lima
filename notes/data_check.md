@@ -235,3 +235,16 @@ Both datasets were tested against the OSM buildings that have a floor count (679
   - Untagged buildings are outlined by priority; zoning colours fade while this tab is open.
   - Every view has an "Edificio" row with a link to the iD editor, with the building pre-selected and `#CuantosPisosLima` filled in.
   - Each building also offers a link to leave an OSM note.
+
+## Posibles edificios nuevos desde 2022 (2026-12-11)
+
+**Fotos de calle.** Panoramax no tiene ninguna foto en los tres distritos (la API sí responde: hay fotos de 2015 en el sur de Lima). Mapillary exige un token de cliente incluso para consultar cobertura; no se usó. Google Street View queda fuera: sus términos prohíben derivar datos para OSM.
+
+**Sentinel-2 (10 m).** Escenas sin nubes sobre el área: 2022-04-05 y 2026-04-14 (misma estación y casi el mismo sol, azimut 50°, elevación 56°), más 2026-01-04 y 2026-06-13 para confirmar. Las escenas de 2022 en invierno o de la órbita de S2B cubren solo ~30% del área (borde de franja), así que no se usaron.
+
+- *Cambio*: píxeles con el 3% de mayor cambio de color en abril y también en enero de 2026, sin parques, canchas ni mar, en bloques de 400 m² o más. Las canchas (pasto ↔ tierra) y la playa eran la mayoría de las alarmas antes de excluir vegetación y agua.
+- *Sombra nueva*: oscuro en abril y junio de 2026, no oscuro en abril de 2022 (con 10 m de tolerancia), con cambio del lado del sol.
+- ¿Se ven las sombras? En abril 2026, en el lado de sombra de los edificios con pisos en OSM hay 17% de píxeles oscuros para 15+ pisos (6% del lado del sol), 6% para 10–14 pisos y casi 0 para 1–6 pisos. Se ven las torres; los edificios de ~10 pisos casi no.
+- Prueba: de 26 obras marcadas en OSM, 7 tienen una alarma de cambio a ≤10 m (27%), contra 4,4% de los edificios grandes al azar. Las dos torres de 28 pisos agregadas a OSM hace poco (way 1564169658 y 1298531700) aparecen como sombra nueva. Tres edificios de 11 pisos en Jesús María, también recientes en OSM, no se detectan. De 52 torres antiguas (≥25 m ya en 2020), solo 3 tienen alarma.
+
+Resultado: 12 posibles torres nuevas y 29 cambios grandes, uno por edificio; 40 apuntan a un edificio de OSM; 32 aún sin pisos, que pasan a prioridad alta (sombra) o al menos media (cambio). Se publican solo los puntos y el tipo de alarma, nunca una altura. Sirven para decir dónde ir a contar; el conteo se hace en la calle.

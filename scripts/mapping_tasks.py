@@ -55,7 +55,14 @@ u = b[~b.tagged & ~b.b.isin(skip) & (b.area >= 40)].copy()
 p1 = (u.h_est >= 15) | ((u.area >= 600) & (u.tb >= 8))
 p2 = (u.h_est >= 10) | (u.area >= 400) | ((u.area >= 200) & (u.tb >= 6))
 u['pr'] = np.where(p1, 1, np.where(p2, 2, 3))
-print(u.pr.value_counts().sort_index().to_dict())
+# satellite change flags (scripts/satellite_changes.py): 'sombra' = probable new tower, 'cambio' = something was built
+import os
+sat = pd.read_csv('data/mapping/cambios_satelite.csv', dtype={'osm_id': 'Int64'}) if os.path.exists('data/mapping/cambios_satelite.csv') else pd.DataFrame(columns=['tipo', 'osm_id'])
+nw = dict(zip(sat.osm_id.dropna().astype(int), sat.tipo.str[0]))
+u['nw'] = u.id.map(nw)
+u.loc[u.nw == 's', 'pr'] = 1
+u.loc[(u.nw == 'c') & (u.pr == 3), 'pr'] = 2
+print(u.pr.value_counts().sort_index().to_dict(), 'satellite flags on untagged:', u.nw.value_counts().to_dict())
 
 # nearest named street (OSM)
 so = json.load(open('data/raw/osm/streets.json'))
@@ -80,13 +87,18 @@ for (n, d), grp in sp.groupby(['n', 'd']):
     streets.append({'n': n, 'd': d, 'p1': int((grp.pr == 1).sum()), 'p2': int((grp.pr == 2).sum()), 'score': int(grp.w.sum()), 'lon': round(c.x, 6), 'lat': round(c.y, 6)})
 streets = sorted(streets, key=lambda s: (-s['p1'], -s['p2']))[:15]
 summary['streets'] = streets
+summary['nuevos'] = [{'t': r.tipo, 'd': r.distrito, 'id': int(r.osm_id), 'pisos': None if pd.isna(r.pisos_osm) else int(r.pisos_osm),
+                       'lat': r.lat, 'lon': r.lon} for r in sat.dropna(subset=['osm_id']).itertuples()]
+summary['nuevos_fuente'] = 'Sentinel-2, abril 2022 vs abril 2026'
 json.dump(summary, open('data/mapping/summary.json', 'w'), ensure_ascii=False, indent=1)
 pd.DataFrame(streets).to_csv('data/mapping/calles_prioritarias.csv', index=False)
 
 # app file: all untagged buildings, id + priority only
 ua = u.set_geometry('geometry').copy()
 ua['geometry'] = ua.simplify(1.2)
-fc = json.loads(ua[['id', 'pr', 'geometry']].to_crs(4326).to_json(drop_id=True))
+fc = json.loads(ua[['id', 'pr', 'nw', 'geometry']].to_crs(4326).to_json(drop_id=True))
+for f in fc['features']:
+    if f['properties'].get('nw') is None: f['properties'].pop('nw', None)
 def rnd(o):
     if isinstance(o, float): return round(o, 5)
     if isinstance(o, list): return [rnd(v) for v in o]
@@ -99,7 +111,8 @@ mr = u[u.pr <= 2].set_geometry('geometry').to_crs(4326)
 with open('data/mapping/maproulette_pisos.geojson', 'w') as f:
     for _, r in mr.iterrows():
         feat = {'type': 'Feature', 'geometry': json.loads(gpd.GeoSeries([r.geometry]).to_json())['features'][0]['geometry'],
-                'properties': {'@id': f"way/{r.id}", 'osmIdentifier': f"way/{r.id}", 'prioridad': int(r.pr), 'distrito': r.d, 'calle': r.n if isinstance(r.n, str) else ''}}
+                'properties': {'@id': f"way/{r.id}", 'osmIdentifier': f"way/{r.id}", 'prioridad': int(r.pr), 'distrito': r.d, 'calle': r.n if isinstance(r.n, str) else '',
+                               'satelite': {'s': 'posible torre nueva', 'c': 'cambio desde 2022'}.get(r.nw, '')}}
         f.write(json.dumps({'type': 'FeatureCollection', 'features': [feat]}, ensure_ascii=False) + '\n')
 print(json.dumps(summary['districts'], ensure_ascii=False))
 print('top streets', [(s['n'], s['d'], s['p1']) for s in streets[:8]])

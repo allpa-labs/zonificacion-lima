@@ -10,10 +10,12 @@ El repositorio incluye solo datos **derivados**: `web/`, `data/*.json|csv|geojso
 | **Ordenanzas y normas**: Ord. 1076-MML, 950-MML, 2361-2021-MML; RIN 523-MSI; Ord. 586-MDJM; Ord. 031-MDMM; RNE IS.010 (modificada por RM de 12/04/2025) | Reglas en `data/rules.json`, con artículo citado | Las normas legales no están protegidas por derecho de autor (D. Leg. 822, art. 9) | Reglas, sí; PDFs, no |
 | **OpenStreetMap** (vía Overpass) | Calles con nombre, edificios con número de pisos, edificios sin pisos | **ODbL 1.0**: © colaboradores de OpenStreetMap. Las bases derivadas (`web/data.json` en sus capas `osm` y `streets`, `web/osm_todo.json` y `data/mapping/*`) se comparten bajo ODbL. | Derivados |
 | **3D-GloBFP** (Che et al., 2024, *ESSD* 16, 5357–5374; https://doi.org/10.5194/essd-16-5357-2024) | Estimación de altura de 2020, usada **solo** para ordenar la prioridad del mapeo | CC BY 4.0 | No; `scripts/fetch_heights.py` la descarga |
+| **Copernicus Sentinel-2 L2A** (vía Earth Search, AWS Open Data) | Fotos de abril 2022, enero, abril y junio 2026 para marcar posibles edificios nuevos (`data/mapping/cambios_satelite.csv`, lista y puntos en “Ayudar”) | Libre y abierto, con atribución: “Contiene datos modificados de Copernicus Sentinel 2022, 2026” | Solo los puntos derivados; `scripts/fetch_sentinel2.py` descarga las fotos |
 | **GlobalBuildingAtlas** (Zhu et al., 2025, *ESSD* 17, 6647–6668) | Solo en la validación de `scripts/heights_validate.py` | **CC BY-NC 4.0**: no se redistribuye | No |
 
 ## Qué no hacemos
 
 - No copiamos datos de portales inmobiliarios (Urbania, Adondevivir, Nexo Inmobiliario): sus términos lo prohíben.
 - No cargamos estimaciones satelitales en OpenStreetMap: su licencia no lo permite y subestiman los edificios altos (ver `notes/data_check.md`).
+- No usamos fotos satelitales ni de calle para contar pisos: las de Sentinel-2 solo dicen dónde mirar, y las de Esri, Bing o Google no permiten ese uso. Esri Wayback se enlaza solo para mirar.
 - No publicamos datos personales. Los modelos de `solicitudes/` tienen campos en blanco; las copias llenas no deben subirse (`.gitignore` las excluye si su nombre incluye “firmada”, “filled” o “_lleno”).
