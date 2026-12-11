@@ -54,6 +54,7 @@ python scripts/fetch_mapillary.py   # ubicaciones de fotos de calle (necesita MA
 python scripts/mapillary_coverage.py # mejor foto por edificio → data/mapping/mapillary_cobertura.json
 python scripts/mapping_tasks.py     # edificios sin pisos y calles prioritarias
 python scripts/build_app_data.py    # → web/data.json y web/rules.json
+python scripts/build_addresses.py   # números de casa de OpenStreetMap para la búsqueda → web/addresses.json
 ```
 
 El plano de alturas de San Isidro (`data/si_alturas_2024.geojson`) ya viene digitalizado. Para rehacerlo, descarga el PDF del IMP indicado en [DATA.md](DATA.md) a `data/raw/planos/san_isidro_alturas_2024.pdf` y corre `scripts/digitize_si_heights.py`.
