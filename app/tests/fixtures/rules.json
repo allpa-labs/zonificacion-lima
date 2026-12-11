@@ -1,0 +1,695 @@
+{
+ "_about": "Reglas de edificación del prototipo Lima Moderna, transcritas de las ordenanzas. Cada conjunto de reglas indica qué zonas cubre y de dónde sale cada valor. Alturas en pisos. 'formula' = 1.5(a+r) en metros, con a = ancho de vía y r = suma de los retiros frontales de ambos lados. Informativo: el documento que vale es el Certificado de Parámetros Urbanísticos y Edificatorios de la municipalidad.",
+ "_updated": "2026-12-09",
+ "rulebooks": {
+  "ATN2": {
+   "name": "Área de Tratamiento Normativo II",
+   "applies": "Jesús María, Magdalena (sectores I–II), Lince, Pueblo Libre, Breña, San Miguel, Surquillo, La Victoria, San Luis",
+   "sources": {
+    "res": "Ord. 1076-MML (8/10/2007), Anexo 03, Cuadro 01, que reemplaza el Cuadro 04 de la Ord. 1015-MML (art. 3)",
+    "com": "Ord. 1076-MML, Anexo 03, Cuadro 02",
+    "notes": "Ord. 1076-MML, Cuadro 01, notas"
+   },
+   "floor_m": 3.0,
+   "setback_note": "Donde no tenemos los retiros del distrito, 1.5(a+r) usa r = 0 y es un mínimo.",
+   "zones": {
+    "RDB": {
+     "label": "Residencial de densidad baja",
+     "rows": [
+      {
+       "use": "Unifamiliar",
+       "lot": 200,
+       "front": 10,
+       "floors": 3,
+       "open": 30
+      },
+      {
+       "use": "Multifamiliar",
+       "lot": 200,
+       "front": 10,
+       "floors": 4,
+       "bonus": {
+        "floors": 5,
+        "if": "park_or_av20"
+       },
+       "open": 35
+      }
+     ],
+     "parking": "1 por cada 1.5 viviendas"
+    },
+    "RDM": {
+     "label": "Residencial de densidad media",
+     "rows": [
+      {
+       "use": "Unifamiliar",
+       "lot": 120,
+       "front": 6,
+       "floors": 3,
+       "open": 30
+      },
+      {
+       "use": "Multifamiliar",
+       "lot": 120,
+       "front": 6,
+       "floors": 3,
+       "open": 30
+      },
+      {
+       "use": "Multifamiliar",
+       "lot": 150,
+       "front": 8,
+       "floors": 4,
+       "bonus": {
+        "floors": 5,
+        "if": "park_or_av20"
+       },
+       "open": 35
+      },
+      {
+       "use": "Multifamiliar",
+       "lot": 200,
+       "front": 10,
+       "floors": 5,
+       "bonus": {
+        "floors": 6,
+        "if": "park_or_av20"
+       },
+       "open": 35
+      },
+      {
+       "use": "Multifamiliar",
+       "lot": 300,
+       "front": 10,
+       "floors": 6,
+       "bonus": {
+        "floors": 7,
+        "if": "park_or_av20"
+       },
+       "open": 30
+      },
+      {
+       "use": "Conjunto residencial",
+       "lot": 1600,
+       "front": 20,
+       "floors": 8,
+       "open": 40
+      }
+     ],
+     "parking": "1 por cada 1.5 viviendas"
+    },
+    "VT": {
+     "label": "Vivienda taller",
+     "rows": [
+      {
+       "use": "Unifamiliar y multifamiliar",
+       "lot": 180,
+       "front": 8,
+       "floors": 3,
+       "open": 35,
+       "note": "Si el lote es solo vivienda, puede llegar a la altura de RDM según tamaño de lote y ubicación (nota 2)."
+      }
+     ],
+     "parking": "1 por cada 1.5 viviendas"
+    },
+    "RDA": {
+     "label": "Residencial de densidad alta",
+     "rows": [
+      {
+       "use": "Multifamiliar",
+       "lot": 300,
+       "front": 10,
+       "floors": 8,
+       "open": 35
+      },
+      {
+       "use": "Multifamiliar",
+       "lot": 450,
+       "front": 10,
+       "floors": "formula",
+       "local": 10,
+       "park": 15,
+       "open": 40,
+       "note": "1.5(a+r) frente a avenidas de más de 20 m; hasta 15 pisos frente a parques; hasta 10 en vías locales (nota 3)."
+      },
+      {
+       "use": "Conjunto residencial",
+       "lot": 2500,
+       "front": 25,
+       "floors": "formula",
+       "open": 50
+      }
+     ],
+     "parking": "1 por cada 1.5 viviendas"
+    },
+    "CV": {
+     "label": "Comercio vecinal",
+     "com": true,
+     "floors": 5,
+     "compat": "RDM",
+     "lot": "existente o según proyecto",
+     "bonus_rules": [
+      {
+       "floors": 7,
+       "if": "lot>200 & av>25",
+       "only_res": true
+      },
+      {
+       "floors": 6,
+       "if": "lot>200 & av 20–25",
+       "only_res": true
+      }
+     ],
+     "note": "Hasta 7 pisos en lotes de más de 200 m² frente a avenidas de más de 25 m, y 6 en avenidas de 20 a 25 m, si se combina con vivienda o es solo vivienda.",
+     "parking": "1 por cada 50 m²"
+    },
+    "CZ": {
+     "label": "Comercio zonal",
+     "com": true,
+     "floors": "formula",
+     "compat": "RDA–RDM",
+     "lot": "existente o según proyecto",
+     "parking": "1 por cada 50 m²"
+    },
+    "CM": {
+     "label": "Comercio metropolitano",
+     "com": true,
+     "floors": "formula",
+     "compat": "RDA",
+     "lot": "existente o según proyecto",
+     "parking": "1 por cada 50 m²"
+    }
+   },
+   "notes": [
+    "Área mínima de 75 m² para departamentos de 3 dormitorios.",
+    "Se puede construir vivienda unifamiliar en cualquier lote residencial de más de 90 m².",
+    "Hasta el 100% de un lote comercial puede destinarse a vivienda."
+   ]
+  },
+  "SI": {
+   "name": "San Isidro (ATN III)",
+   "applies": "San Isidro",
+   "sources": {
+    "res": "Ord. 523-MSI, Reglamento Integral de Normas (RIN), El Peruano 12/07/2020, Norma SI-01, Cuadro 01",
+    "com": "Ord. 523-MSI (RIN), Cuadro 02",
+    "heights": "Plano de Alturas de Edificación vigente: ejes metropolitanos del plano IMP San Isidro–Magdalena ATN III (feb. 2024, Ord. 950-MML y modificatorias), digitalizado aquí",
+    "scale": "RIN art. 5.2, Tabla 01",
+    "park": "RIN art. 5.9",
+    "colindancia": "RIN art. 6",
+    "setbacks": "RIN art. 8 y Anexo 01"
+   },
+   "floor_m": 3.0,
+   "floor_m_com": 4.0,
+   "setbacks": {
+    "avenida": 5,
+    "calle": 3,
+    "parque": 3,
+    "pasaje": 1.5,
+    "javier_prado_oeste_1_18": 10,
+    "los_conquistadores": 3
+   },
+   "scale": {
+    "RDB": [
+     3,
+     4,
+     5
+    ],
+    "RDM": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ],
+    "RDA": [
+     7,
+     8,
+     10,
+     12
+    ],
+    "RDMA": [
+     12,
+     15
+    ]
+   },
+   "interior_estimate": {
+    "RDB": 3,
+    "RDM": 5,
+    "RDA": 8,
+    "RDMA": 12,
+    "_why": "Valores base que asume el RIN art. 5.9 (lotes RDB con altura máxima de 3 pisos, RDM de 5 pisos); RDA y RDMA toman el escalón más bajo de la Tabla 01 sobre el rango de RDM."
+   },
+   "zones": {
+    "RDB": {
+     "label": "Residencial de densidad baja",
+     "rows": [
+      {
+       "use": "Unifamiliar / multifamiliar",
+       "lot": 200,
+       "front": 10,
+       "open": 35
+      },
+      {
+       "use": "Multifamiliar",
+       "lot": 300,
+       "front": 10,
+       "open": 40
+      }
+     ],
+     "parking": "1 por vivienda"
+    },
+    "RDM": {
+     "label": "Residencial de densidad media",
+     "rows": [
+      {
+       "use": "Multifamiliar",
+       "lot": 300,
+       "front": 10,
+       "open": 35
+      },
+      {
+       "use": "Multifamiliar",
+       "lot": 350,
+       "front": 10,
+       "open": 40
+      },
+      {
+       "use": "Conjunto residencial",
+       "lot": 2500,
+       "front": 50,
+       "open": 50
+      }
+     ],
+     "parking": "1 por vivienda"
+    },
+    "RDA": {
+     "label": "Residencial de densidad alta",
+     "rows": [
+      {
+       "use": "Multifamiliar",
+       "lot": 350,
+       "front": 10,
+       "open": 35
+      },
+      {
+       "use": "Multifamiliar",
+       "lot": 450,
+       "front": 15,
+       "open": 40
+      },
+      {
+       "use": "Multifamiliar",
+       "lot": 600,
+       "front": 15,
+       "open": 40
+      },
+      {
+       "use": "Conjunto residencial",
+       "lot": 2500,
+       "front": 50,
+       "open": 50
+      }
+     ],
+     "parking": "1 por vivienda"
+    },
+    "RDMA": {
+     "label": "Residencial de densidad muy alta",
+     "rows": [
+      {
+       "use": "Multifamiliar",
+       "lot": 800,
+       "front": 18,
+       "open": 50
+      },
+      {
+       "use": "Multifamiliar",
+       "lot": 1000,
+       "front": 20,
+       "open": 50
+      },
+      {
+       "use": "Conjunto residencial",
+       "lot": 2500,
+       "front": 50,
+       "open": 60
+      }
+     ],
+     "parking": "1 por vivienda"
+    },
+    "CV": {
+     "label": "Comercio vecinal",
+     "com": true,
+     "compat": "RDM–RDB",
+     "lot": "existente",
+     "parking": "1 por cada 50 m²"
+    },
+    "CZ": {
+     "label": "Comercio zonal",
+     "com": true,
+     "compat": "RDA–RDM",
+     "lot": "existente",
+     "parking": "1 por cada 50 m²"
+    },
+    "CM": {
+     "label": "Comercio metropolitano",
+     "com": true,
+     "floors": "formula",
+     "compat": "RDMA–RDA",
+     "lot": 600,
+     "front": 25,
+     "parking": "1 por cada 50 m²"
+    }
+   },
+   "notes": [
+    "Los lotes por debajo del 90% del lote mínimo bajan un escalón de altura en la Tabla 01 y no pueden usar la colindancia (art. 5.2).",
+    "Lotes con más de un frente pueden dejar 5% menos de área libre (Cuadro 01, nota 1).",
+    "Altura de piso a piso: máximo 3.00 m en vivienda multifamiliar y 4.00 m en CV/CZ (art. 5.3–5.4).",
+    "La azotea se permite hasta el 30% del techo y no cuenta como piso (art. 5.6 y 11).",
+    "Bono por parque: lotes RDB de 500 m² o más frente a parque, con 3 pisos, suman 1 piso retranqueado; lotes RDM de 800 m² o más con 5 pisos llegan a 7 (art. 5.9).",
+    "Calle Ricardo Angulo (ex calle 1) RDB, calle 6 RDB detrás de la Av. Guardia Civil cuadras 2–3 y calle Alberto Lynch RDM: 5 pisos, los 2 superiores retranqueados 3 m (art. 5.10).",
+    "Calles transversales a la Av. Javier Prado entre Av. 2 de Mayo y Av. Jorge Basadre con sección menor a 14 m: sin colindancia; máximo 4 pisos más azotea en RDB o 7 en RDM (art. 6.12)."
+   ]
+  },
+  "MAG3": {
+   "name": "Magdalena, sector ATN III",
+   "applies": "Magdalena del Mar, sectores III–IV (este, junto a San Isidro)",
+   "sources": {
+    "res": "Ord. 950-MML (17/06/2006), Cuadro 01",
+    "com": "Ord. 950-MML, Cuadro 02",
+    "heights": "Plano de Alturas IMP San Isidro–Magdalena (parcial) ATN III, feb. 2024 (Ord. 950-MML y modificatorias), digitalizado aquí",
+    "local": "Ord. 031-MDMM (Magdalena), texto actualizado al 27/05/2019"
+   },
+   "floor_m": 3.0,
+   "zones": {
+    "RDB": {
+     "label": "Residencial de densidad baja",
+     "rows": [
+      {
+       "use": "Unifamiliar / multifamiliar",
+       "lot": 200,
+       "front": 10,
+       "open": 35
+      },
+      {
+       "use": "Multifamiliar",
+       "lot": 300,
+       "front": 10,
+       "open": 35
+      }
+     ],
+     "parking": "1 por vivienda"
+    },
+    "RDM": {
+     "label": "Residencial de densidad media",
+     "rows": [
+      {
+       "use": "Multifamiliar",
+       "lot": 300,
+       "front": 10,
+       "open": 35
+      },
+      {
+       "use": "Multifamiliar",
+       "lot": 350,
+       "front": 10,
+       "open": 35
+      }
+     ],
+     "parking": "1 por vivienda"
+    },
+    "RDA": {
+     "label": "Residencial de densidad alta",
+     "rows": [
+      {
+       "use": "Multifamiliar",
+       "lot": 350,
+       "front": 10,
+       "open": 35
+      },
+      {
+       "use": "Multifamiliar",
+       "lot": 450,
+       "front": 15,
+       "open": 40
+      },
+      {
+       "use": "Multifamiliar",
+       "lot": 600,
+       "front": 15,
+       "open": 40
+      }
+     ],
+     "parking": "1 por vivienda"
+    },
+    "RDMA": {
+     "label": "Residencial de densidad muy alta",
+     "rows": [
+      {
+       "use": "Multifamiliar",
+       "lot": 800,
+       "front": 18,
+       "open": 50
+      },
+      {
+       "use": "Multifamiliar",
+       "lot": 1000,
+       "front": 20,
+       "open": 50
+      }
+     ],
+     "parking": "1 por vivienda"
+    },
+    "CV": {
+     "label": "Comercio vecinal",
+     "com": true,
+     "compat": "RDM–RDB",
+     "lot": "existente",
+     "parking": "1 por cada 50 m²"
+    },
+    "CZ": {
+     "label": "Comercio zonal",
+     "com": true,
+     "compat": "RDA–RDM",
+     "lot": "existente",
+     "parking": "1 por cada 50 m²"
+    },
+    "CM": {
+     "label": "Comercio metropolitano",
+     "com": true,
+     "floors": "formula",
+     "compat": "RDMA–RDA",
+     "lot": 600,
+     "parking": "1 por cada 50 m²"
+    }
+   },
+   "notes": [
+    "Bono solo vivienda: CV hasta 7 pisos, CZ hasta 10 (Ord. 950, especificación B.13).",
+    "RDB frente a parque: +1 piso (Ord. 950).",
+    "Más de 15 pisos requiere estudios de impacto (Ord. 950, especificación B.12).",
+    "Azotea hasta 45% (Ord. 031-MDMM)."
+   ]
+  },
+  "OTHER": {
+   "name": "Sin codificar",
+   "applies": "Miraflores (Ord. 920-MML), San Borja (Ord. 1063-MML), Cercado y Costa Verde (ATN IV): aún no codificados",
+   "sources": {}
+  }
+ },
+ "neighbour_rule": {
+  "title": "Regla de colindancia (vecino más alto)",
+  "SI": [
+   "Un lote junto a un edificio existente más alto que la norma puede construir hasta el promedio entre esa altura y la normativa (art. 6.8).",
+   "Un lote entre dos edificios más altos puede llegar al promedio de los dos (art. 6.9).",
+   "El promedio se redondea hacia abajo, en pisos enteros (art. 6.3), y nunca supera al edificio existente más alto.",
+   "El edificio más alto debe tener licencia o conformidad de obra; su azotea no cuenta (art. 6.1 y 6.5).",
+   "Lotes RDB en calles de 11 m o más que dan por detrás a lotes con 8 pisos normativos pueden llegar a 4 pisos; con 10 detrás, a 5; con 12 o más, a 6 (art. 6.10).",
+   "El edificio que usa esta regla no puede tener azotea (art. 6.11)."
+  ],
+  "MAG": [
+   "En toda Magdalena (sectores I a IV): con un edificio existente más alto que la norma al costado, se puede llegar al promedio entre esa altura y la normativa; entre dos más altos, al promedio de los dos (Ord. 031-MDMM, art. 8.1.2).",
+   "Lotes RDB que dan por el fondo a lotes de 8 pisos normativos: 4 pisos más azotea; a 10: 5; a 12 o más: 6. Solo en calles con sección mayor a 11 m."
+  ],
+  "ATN2": [
+   "La Ord. 1076-MML no tiene una regla general de colindancia. Revisa la ordenanza propia del distrito."
+  ],
+  "JM": [
+   "En Jesús María la colindancia compara zonificaciones, no edificios: un lote que colinda de costado con otro cuya zonificación permite más altura puede llegar al promedio de las dos alturas normativas (Ord. 586-MDJM, art. 3.6 y 10).",
+   "El promedio se calcula con 3 m por piso y se redondea hacia abajo (art. 10).",
+   "No se aplica por el fondo del lote ni en monumentos o ambientes urbano monumentales (art. 13).",
+   "El edificio que la usa no puede construir azotea techada, solo terrazas sin techo (art. 12)."
+  ]
+ },
+ "zone_names": {
+  "RDB": "Residencial de densidad baja",
+  "RDM": "Residencial de densidad media",
+  "RDA": "Residencial de densidad alta",
+  "RDMA": "Residencial de densidad muy alta",
+  "VT": "Vivienda taller",
+  "CV": "Comercio vecinal",
+  "CZ": "Comercio zonal",
+  "CM": "Comercio metropolitano",
+  "CIN": "Comercio intensivo",
+  "OU": "Otros usos",
+  "ZRP": "Zona de recreación pública",
+  "ZRE": "Zona de reglamentación especial",
+  "ZR": "Zona de recreación",
+  "E1": "Educación básica",
+  "E2": "Educación superior tecnológica",
+  "E3": "Educación superior universitaria",
+  "E4": "Educación de posgrado",
+  "H1": "Posta médica",
+  "H2": "Centro de salud",
+  "H3": "Hospital general",
+  "H4": "Hospital especializado",
+  "ZONA 1": "Zona especial 1 (San Isidro)",
+  "ZONA 2": "Zona especial 2 (San Isidro)"
+ },
+ "districts": {
+  "Jesús María": {
+   "sources": {
+    "local": "Ord. 586-MDJM (El Peruano 28/06/2019): retiros, estacionamientos, azoteas, registro visual y colindancia de alturas",
+    "repeal": "Ord. 466-MDJM (2015): deroga los dispositivos de las ordenanzas distritales de 2007–2014 (entre ellas la 241-MDJM y sus modificatorias) que contravenían las Ord. 1017 y 1076-MML; las alturas aplicables son las de la Ord. 1076-MML"
+   },
+   "setbacks": {
+    "avenida": 5,
+    "calle": 3,
+    "pasajes_caribe_punta_pacocha": 0,
+    "src": "Ord. 586-MDJM, art. 4"
+   },
+   "lot_tolerance": 0,
+   "neighbour": "normative",
+   "rooftop": "Azotea: un solo nivel de hasta 3 m, retirado 3 m del borde hacia la calle, hasta el 40% del área de la azotea; no cuenta como piso (Ord. 586-MDJM, art. 8).",
+   "min_flat": "Área mínima de 75 m² para departamentos de 3 dormitorios (Ord. 1076-MML, Cuadro 01, notas).",
+   "notes": [
+    "Lotes en esquina: pueden dejar hasta 5% menos de área libre si resuelven ventilación e iluminación (art. 4.4).",
+    "Estacionamientos: obra nueva residencial suma 5% de estacionamientos para visitas y 5% del área de estacionamiento para bicicletas (art. 19 y 22).",
+    "Zona monumental: la Ord. 1017-MML pide reglas especiales para las zonas monumentales del distrito; ahí no se aplica la colindancia (Ord. 586-MDJM, art. 13)."
+   ]
+  },
+  "Magdalena del Mar": {
+   "sources": {
+    "local": "Ord. 031-MDMM (2013), texto actualizado al 27/05/2019 (SPIJ)",
+    "tolerance": "Ord. 020-MDMM (01/11/2014), que agrega el art. 18 a la Ord. 031-MDMM",
+    "flats": "Ord. 018-2018-MDMM, que modifica el art. 17.1",
+    "hours": "Ord. 219-2024-MDMM (El Peruano 10/04/2024), que modifica el art. 5.2.1"
+   },
+   "setbacks": {
+    "avenida": 5,
+    "calle": 3,
+    "src": "Ord. 031-MDMM, art. 12.2; en zonas consolidadas vale el retiro consolidado, art. 12.3"
+   },
+   "lot_tolerance": 0.1,
+   "neighbour": "existing",
+   "rooftop": "Azotea: hasta el 45% del área utilizable; no cuenta como piso (Ord. 031-MDMM, art. 9.2).",
+   "min_flat": "Área mínima de departamento: 70 m² (3 dormitorios), 50 m² (2) y 40 m² (1), con 10% de tolerancia en 2 y 3 dormitorios (Ord. 018-2018-MDMM).",
+   "hours": "Obras permitidas de lunes a viernes de 8:00 a 17:00 y sábados de 8:00 a 12:00; domingos y feriados no (Ord. 219-2024-MDMM).",
+   "notes": [
+    "En los sectores I y II (ATN II), las alturas de la Ord. 1076-MML valen también en lotes de hasta 10% menos que el lote normativo, según la consolidación de la zona (art. 18).",
+    "En ATN II, los inmuebles con zonificación comercial y retiro cero no tienen que tener estacionamientos dentro del lote (art. 10 d)."
+   ]
+  }
+ },
+ "vis": {
+  "src": "Ord. 2361-2021-MML (El Peruano 20/06/2021)",
+  "applies": "Toda la provincia de Lima salvo el Área de Tratamiento Normativo III (San Isidro, Miraflores, San Borja, La Molina y partes de Surco y Magdalena), excepto lotes receptores de DAET o sectores que fije el distrito (art. 1 y art. 6.4, nota 1).",
+  "zones": [
+   "RDM",
+   "VT",
+   "RDA",
+   "RDMA",
+   "CV",
+   "CZ",
+   "CM",
+   "OU"
+  ],
+  "heights": {
+   "RDM": {
+    "calle": 7,
+    "avenida_o_parque": 9
+   },
+   "VT": {
+    "calle": 7,
+    "avenida_o_parque": 9
+   },
+   "RDA": "formula",
+   "RDMA": "formula",
+   "OU": "formula"
+  },
+  "conjunto_rdm": [
+   [
+    450,
+    7
+   ],
+   [
+    600,
+    9
+   ],
+   [
+    1000,
+    11
+   ]
+  ],
+  "requirements": [
+   "Al menos 50% del área vendible debe ser vivienda de interés social (art. 5.3).",
+   "El precio de cada departamento VIS no puede pasar el tope vigente de Techo Propio o del Nuevo Crédito MiVivienda (art. 2.1).",
+   "Mínimo 1 estacionamiento por cada 3 viviendas y 1 de bicicleta por vivienda (art. 5.2).",
+   "La altura VIS no sirve a los vecinos para subir por colindancia (art. 6.4).",
+   "No se aplica en zonas de alto riesgo declaradas ni, sin su norma propia, en zonas monumentales (art. 2.2 c)."
+  ],
+  "history": [
+   "2018–2020: el DS 010-2018-VIVIENDA y sus modificatorias (DS 012-2019 y DS 002-2020-VIVIENDA) dejaron que el Ministerio de Vivienda fijara alturas para proyectos VIS por encima de la zonificación municipal.",
+   "2023: el Tribunal Constitucional (Exp. 00001-2021-PCC y 00004-2021-PCC) declaró que la zonificación y la altura son competencia exclusiva de las municipalidades y anuló esas reglas. El DS 010-2018 fue derogado por el DS 006-2023-VIVIENDA (13/09/2023).",
+   "2025: la Contraloría informó licencias VIS con más pisos que los permitidos (en San Isidro, hasta 28 donde se permitían 10) y departamentos ofrecidos por encima del tope VIS, según la prensa. San Isidro y el Ministerio de Vivienda llevan procesos de nulidad y demandas contra licencias."
+  ],
+  "atn3_warning": "Aquí la Ord. 2361-2021 no se aplica (Área de Tratamiento Normativo III). Un edificio VIS más alto que la zonificación vendría de las reglas nacionales de 2018–2020, que el Tribunal Constitucional anuló en 2023. Algunas licencias aprobadas con ellas, muchas por revisores urbanos, están en procesos de nulidad o en juicio.",
+  "ask": [
+   "Número de licencia de edificación, su modalidad y quién la aprobó: la municipalidad o un revisor urbano.",
+   "Si la licencia tiene un proceso de nulidad o una demanda (pregunta a la municipalidad por la Ley 27806).",
+   "La declaración jurada VIS del proyecto (Ord. 2361, art. 5.1) y el precio de tu departamento frente al tope VIS vigente del Fondo MiVivienda."
+  ]
+ },
+ "soil": {
+  "src": "CISMID, microzonificación sísmica de Lima (2016–2018), vía SIGRID/CENEPRED",
+  "Zona I": {
+   "t": "Grava densa o roca: el suelo más firme de Lima.",
+   "risk": 0
+  },
+  "Zona II": {
+   "t": "Arenas medianamente densas o arcillas y limos de consistencia media.",
+   "risk": 1
+  },
+  "Zona III": {
+   "t": "Arenas sueltas, limos y arcillas blandas: el suelo amplifica más el sismo.",
+   "risk": 2
+  },
+  "Zona IV": {
+   "t": "Taludes inestables, acantilados o arenas profundas: suelo de alto peligro sísmico.",
+   "risk": 3
+  },
+  "Zona V": {
+   "t": "Rellenos sin control (desmonte, basura): suelo de alto peligro sísmico.",
+   "risk": 3
+  },
+  "OZ": {
+   "t": "Zona de reglamentación especial: sin clasificación de suelo en el mapa.",
+   "risk": null
+  },
+  "ZA": {
+   "t": "Zona arqueológica.",
+   "risk": null
+  },
+  "ask": "En suelo de zona III, IV o V pide el estudio de mecánica de suelos (EMS) y la memoria estructural: el diseño sísmico depende de ellos (RNE E.030 y E.050)."
+ },
+ "impact": {
+  "flat_m2": 70,
+  "saleable": 0.8,
+  "open_default": 0.3,
+  "people_per_flat": 3,
+  "cars_per_flat": 1,
+  "src": {
+   "people": "Ord. 2361-2021-MML, art. 6.2: 3 habitantes por departamento de 2 dormitorios.",
+   "water": "RNE IS.010, párrafo 2.2 a), modificado por R.M. publicada en El Peruano el 12/04/2025: 155 L por persona al día en clima templado (169 en cálido).",
+   "assume": "Supuestos: departamentos de 70 m², 80% del área techada vendible, área libre de la tabla (o 30%), 1 auto por departamento."
+  },
+  "water_lppd": 155
+ }
+}
