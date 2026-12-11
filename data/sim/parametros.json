@@ -6,8 +6,13 @@
  "default_floors": 2,
  "catch_m": 400,
  "front_m": 60,
- "peak_car_trips_per_flat": 0.35,
- "veh_per_lane_h": 900,
+ "trips_lo": 0.18,
+ "trips_hi": 0.38,
+ "lane_h": {
+  "EXPRESA METROPOLITANA": 855.0,
+  "ARTERIALES": 855.0,
+  "COLECTORA": 760.0
+ },
  "lanes_default": {
   "EXPRESA METROPOLITANA": 6,
   "ARTERIALES": 4,

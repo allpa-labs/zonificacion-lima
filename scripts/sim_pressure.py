@@ -19,7 +19,13 @@ sys.path.insert(0, 'scripts')
 from engine import load_assigned, UTM, S
 
 P = dict(open_space=0.30, saleable=0.80, flat_m2=70, floor_m=3.0, default_floors=2,
-         catch_m=400, front_m=60, peak_car_trips_per_flat=0.35, veh_per_lane_h=900,
+         catch_m=400, front_m=60,
+         # rush-hour car trips per flat, low/high: ~0.18 derived from JICA 2012 Lima survey (204 cars per 1,000
+         # households, 2.7 trips/person/day in the centre, 15.2% by car, 15.2% of trips in 7-8 am; our estimate),
+         # 0.38 = ITE Trip Generation 12th ed., land use 221 mid-rise multifamily, AM peak
+         trips_lo=0.18, trips_hi=0.38,
+         # veh/h per lane = 1,900 base saturation flow x green-time share (FHWA HPMS Appendix N defaults)
+         lane_h={'EXPRESA METROPOLITANA': 1900 * 0.45, 'ARTERIALES': 1900 * 0.45, 'COLECTORA': 1900 * 0.40},
          lanes_default={'EXPRESA METROPOLITANA': 6, 'ARTERIALES': 4, 'COLECTORA': 2})
 HOUSING = {'RDB', 'RDM', 'RDA', 'RDMA', 'CZ', 'CV', 'CM', 'VT'}
 STUDY = ['MAGDALENA DEL MAR', 'JESUS MARIA', 'SAN ISIDRO']
@@ -74,17 +80,22 @@ ln = gpd.sjoin_nearest(sec[['lanes', 'geometry']], av[['name', 'geometry']], max
 av = av.merge(ln.groupby('name').lanes.median().rename('lanes'), on='name', how='left')
 av['lanes_src'] = np.where(av.lanes.notna(), 'MML', 'default')
 av['lanes'] = av.lanes.fillna(av.CLASIF.map(P['lanes_default'])).fillna(2)
-av['cap'] = av.lanes * P['veh_per_lane_h']
+av['cap'] = av.lanes * av.CLASIF.map(P['lane_h']).fillna(760)
 
 zc = gpd.GeoDataFrame(z[['zid', 'flats_now', 'flats_more', 'current', 'allowed', 'land']], geometry=z.representative_point(), crs=UTM)
 j = gpd.sjoin_nearest(zc, av[['name', 'geometry']], max_distance=P['catch_m'], distance_col='dist')
 j = j.sort_values('dist').drop_duplicates('zid')
 agg = j.groupby('name').agg(flats_now=('flats_now', 'sum'), flats_more=('flats_more', 'sum'))
+# scenario B: only the lots facing the avenue rebuild (where zoning gives the extra height, and where the
+# Salaverry / San Felipe towers went up)
+agg = agg.join(j[j.dist <= P['front_m']].groupby('name').flats_more.sum().rename('flats_more_front'))
 front = j[j.dist <= P['front_m']].groupby('name').agg(front_current=('current', 'sum'), front_allowed=('allowed', 'sum'), front_land=('land', 'sum'))
 av = av.merge(agg, on='name', how='left').merge(front, on='name', how='left').fillna(0)
 av['km'] = av.length / 1000
-av['trips_more'] = av.flats_more * P['peak_car_trips_per_flat']
-av['load_more_pct'] = 100 * av.trips_more / av.cap
+for sc, col in [('all', 'flats_more'), ('front', 'flats_more_front')]:
+    for k in ['lo', 'hi']:
+        av[f'load_{sc}_{k}'] = 100 * av[col] * P[f'trips_{k}'] / av.cap
+av['load_more_pct'] = av.load_all_hi
 av['front_far'] = av.front_current / av.front_land.replace(0, np.nan)          # built floor area / land, facing lots
 av['front_used_pct'] = 100 * av.front_current / av.front_allowed.replace(0, np.nan)
 
@@ -99,7 +110,7 @@ av = av.merge(t.groupby('name').size().rename('towers8'), on='name', how='left')
 av['towers8_per_km'] = av.towers8 / av.km
 
 out = av[['name', 'CLASIF', 'km', 'lanes', 'lanes_src', 'cap', 'front_far', 'front_used_pct', 'towers8', 'towers8_per_km',
-          'sat_flags', 'flats_now', 'flats_more', 'trips_more', 'load_more_pct']].sort_values('load_more_pct', ascending=False)
+          'sat_flags', 'flats_now', 'flats_more', 'flats_more_front', 'load_front_lo', 'load_front_hi', 'load_all_lo', 'load_all_hi', 'load_more_pct']].sort_values('load_more_pct', ascending=False)
 import os; os.makedirs('data/sim', exist_ok=True)
 out.round(2).to_csv('data/sim/corredores.csv', index=False)
 json.dump(P, open('data/sim/parametros.json', 'w'), indent=1)
@@ -108,4 +119,5 @@ pd.set_option('display.width', 220)
 print('\nAvenues (>= 0.8 km in the study area), ranked by realised densification of facing lots (built floor area / land):')
 print(big.sort_values('front_far', ascending=False).round(2).head(15).to_string(index=False))
 print('\nRanked by added rush-hour load if the catchment builds out to zoning (% of capacity):')
-print(big.round(1).head(15)[['name', 'lanes', 'lanes_src', 'flats_now', 'flats_more', 'trips_more', 'load_more_pct']].to_string(index=False))
+print(big.round(0).head(15)[['name', 'lanes', 'lanes_src', 'flats_now', 'flats_more_front', 'load_front_lo', 'load_front_hi', 'flats_more', 'load_all_lo', 'load_all_hi']].to_string(index=False))
+print('\nRank of the motivating cases by added load (all lots, high):', {n: int((big.load_all_hi > big.set_index('name').load_all_hi.get(n, 0)).sum()) + 1 for n in ['SALAVERRY', 'SAN FELIPE']}, 'of', len(big))
