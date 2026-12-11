@@ -122,7 +122,7 @@ details{margin-top:14px;font-size:13px;color:var(--soft)}summary{cursor:pointer;
 <aside>
   <h1>¿Cuántos pisos se pueden construir aquí?</h1>
   <p class="soft">Magdalena del Mar, Jesús María y San Isidro. Zonificación vigente del IMP con las ordenanzas convertidas en reglas, y la fuente de cada cifra.</p>
-  <nav class="tabs" aria-label="Vistas"><a href="#comprar" data-v="comprar">Comprar</a><a href="#vecinos" data-v="vecinos">Vecinos</a><a href="#bordes" data-v="bordes">Bordes</a><a href="#mapear" data-v="mapear">Mapear</a></nav>
+  <nav class="tabs" aria-label="Vistas"><a href="#comprar" data-v="comprar">Comprar</a><a href="#vecinos" data-v="vecinos">Mi barrio</a><a href="#bordes" data-v="bordes">Límites</a><a href="#mapear" data-v="mapear">Colaborar</a></nav>
 
   <section class="view" id="v-comprar">
     <p>Busca la calle del proyecto o toca el mapa. Luego escribe los pisos que anuncia la constructora.</p>
@@ -457,7 +457,7 @@ function locHTML(c){
   <dt>Norma</dt><dd>${esc(B?B.name:'—')}</dd>${R.districts&&R.districts[c.d]?`<dt>Distrital</dt><dd>${esc(R.districts[c.d].sources.local.split(' (')[0])}</dd>`:''}
   ${c.plan!=null?`<dt>Plano</dt><dd>${esc(c.plan)}${/^\d+$/.test(c.plan)?' pisos':''}</dd>`:''}
   ${c.w?`<dt>Vía</dt><dd>${esc(c.road.n)}, ${esc(fmt(c.w))} m</dd>`:''}
-  ${o?`<dt>Cambio</dt><dd>${esc(o)}</dd>`:''}${bldRow(c)}${(()=>{const sf=D.soil&&at(D.soil,c.p);return sf&&/^Zona/.test(sf.properties.sz)?`<dt>Suelo</dt><dd>${esc(sf.properties.sz)} (CISMID)</dd>`:''})()}</dl>${D.whatif&&(c.d==='San Isidro'||c.d==='Magdalena del Mar')&&lineD(c.p,D.whatif.line)<150?`<p class="soft" style="margin:8px 0 0"><span class="flag">Límite en discusión.</span> Estás a ${Math.round(lineD(c.p,D.whatif.line))} m de la línea San Isidro–Magdalena, que no está fijada por ley. Confirma el distrito en el certificado de parámetros y en el catastro. Detalle en la pestaña Bordes.</p>`:''}`;
+  ${o?`<dt>Cambio</dt><dd>${esc(o)}</dd>`:''}${bldRow(c)}${(()=>{const sf=D.soil&&at(D.soil,c.p);return sf&&/^Zona/.test(sf.properties.sz)?`<dt>Suelo</dt><dd>${esc(sf.properties.sz)} (CISMID)</dd>`:''})()}</dl>${D.whatif&&(c.d==='San Isidro'||c.d==='Magdalena del Mar')&&lineD(c.p,D.whatif.line)<150?`<p class="soft" style="margin:8px 0 0"><span class="flag">Límite en discusión.</span> Estás a ${Math.round(lineD(c.p,D.whatif.line))} m de la línea San Isidro–Magdalena, que no está fijada por ley. Confirma el distrito en el certificado de parámetros y en el catastro. Detalle en la pestaña Límites.</p>`:''}`;
 }
 const stepsHTML=o=>`<ol class="steps">${o.steps.map(s=>`<li>${esc(s.t)}${s.s?`<span class="src">${esc(s.s)}</span>`:''}</li>`).join('')}</ol>`;
 function tableHTML(o){

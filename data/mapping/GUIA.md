@@ -15,7 +15,7 @@ Hoy solo 679 de 8,442 edificios (8%) tienen el número de pisos en OpenStreetMap
 |---|---|
 | `maproulette_pisos.geojson` | Una tarea por edificio sin pisos de prioridad alta o media (3,675 tareas), en GeoJSON línea por línea, listo para crear un reto en MapRoulette. Cada tarea abre el edificio ya elegido (`way/ID`). |
 | `calles_prioritarias.csv` | Las 15 calles con más edificios de prioridad alta, para planificar caminatas. |
-| `summary.json` | Avance por distrito, el mismo que muestra la pestaña Mapear. |
+| `summary.json` | Avance por distrito, el mismo que muestra la pestaña Colaborar. |
 
 La prioridad depende del tamaño del edificio, de la altura que permite la zona y de una estimación satelital de 2020 (3D-GloBFP). Esa estimación **no** está en ningún archivo: sirve solo para ordenar, y nadie debe copiarla a OSM.
 
@@ -42,7 +42,7 @@ OSM pide documentar cualquier actividad organizada ([Organised Editing Guideline
 ## Tres formas de participar
 
 1. **Caminata con StreetComplete** (Android o iPhone). En la configuración de "misiones", deja activa "¿Cuántos pisos tiene este edificio?". Recorre las calles de `calles_prioritarias.csv`.
-2. **Desde casa, con lo que ya contaste.** En el mapa, pestaña Mapear, toca un edificio y luego "Agregar pisos en OpenStreetMap". El editor iD se abre con el edificio elegido y el hashtag ya puesto.
+2. **Desde casa, con lo que ya contaste.** En el mapa, pestaña Colaborar, toca un edificio y luego "Agregar pisos en OpenStreetMap". El editor iD se abre con el edificio elegido y el hashtag ya puesto.
 3. **Reto de MapRoulette** (para quien organiza):
    - Entra con tu cuenta de OSM a maproulette.org.
    - Crea un proyecto y un reto, y sube `maproulette_pisos.geojson` como archivo de tareas.
@@ -51,5 +51,5 @@ OSM pide documentar cualquier actividad organizada ([Organised Editing Guideline
 
 ## Después
 
-- Actualiza los datos con `python scripts/osm_buildings.py`, luego `python scripts/mapping_tasks.py` y por último `python scripts/build_app_data.py`. La pestaña Mapear mostrará el avance.
+- Actualiza los datos con `python scripts/osm_buildings.py`, luego `python scripts/mapping_tasks.py` y por último `python scripts/build_app_data.py`. La pestaña Colaborar mostrará el avance.
 - Para ver qué se editó, busca el hashtag `#CuantosPisosLima` en [OSMCha](https://osmcha.org/).

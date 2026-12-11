@@ -62,7 +62,7 @@ El plano de alturas de San Isidro (`data/si_alturas_2024.geojson`) ya viene digi
 
 ## Cómo ayudar
 
-- **Contar pisos.** Solo el 8% de los edificios tiene su número de pisos en OpenStreetMap. Mira la pestaña *Mapear* del mapa y la guía [`data/mapping/GUIA.md`](data/mapping/GUIA.md).
+- **Contar pisos.** Solo el 8% de los edificios tiene su número de pisos en OpenStreetMap. Mira la pestaña *Colaborar* del mapa y la guía [`data/mapping/GUIA.md`](data/mapping/GUIA.md).
 - **Revisar reglas.** Si una regla de `data/rules.json` está mal o desactualizada, abre un *issue* con la ordenanza y el artículo.
 - **Sumar distritos.** Miraflores, Lince y San Borja son los siguientes naturales. Hay que codificar su ordenanza en `rules.json` y añadirlos a `STUDY` en los scripts.
 - **Pedir licencias.** [`solicitudes/`](solicitudes/) tiene modelos de solicitud por Ley de Transparencia para pedir las licencias de edificación de cada municipalidad. Si recibes respuesta, compártela (sin datos personales) para construir la capa de proyectos con licencia.
