@@ -1,0 +1,26 @@
+import { describe, expect, it } from 'vitest';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { bldZones, context } from '../src/domain/engine';
+import { BuyerResult } from '../src/features/comprar/BuyerResult';
+import type { Inputs, LngLat } from '../src/domain/types';
+import { fullDataset, golden, raw } from './fixtures';
+// @ts-ignore shared with the Node golden generator
+import { toText } from './text.mjs';
+
+describe('Comprar panel parity', () => {
+  const D = fullDataset(), R = raw('rules'), G = golden();
+  it('renders the same text as the old renderBuyer for every case', () => {
+    const ctxs = new Map<number, any>(), bad: string[] = [];
+    for (const c of G.cases) {
+      let cur = ctxs.get(c.pi);
+      if (!cur) { cur = context(D, R, G.points[c.pi].p as LngLat); cur.via = 'tap'; cur.zones = bldZones(D, R, cur); ctxs.set(c.pi, cur); }
+      const got = toText(renderToStaticMarkup(<BuyerResult D={D} R={R} cur={cur} inp={c.inp as Inputs} F={c.F} example={false} />));
+      const want = G.table[c.buyer];
+      if (got !== want && bad.length < 2) {
+        let i = 0; while (got[i] === want[i]) i++;
+        bad.push(`pi=${c.pi} ${JSON.stringify(c.inp)} F=${c.F} at ${i}\nWANT …${want.slice(Math.max(0, i - 80), i + 120)}\nGOT  …${got.slice(Math.max(0, i - 80), i + 120)}`);
+      } else if (got !== want) bad.push('');
+    }
+    expect(bad.length, bad.slice(0, 2).join('\n\n')).toBe(0);
+  });
+});

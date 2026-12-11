@@ -1,7 +1,7 @@
 """Shared rules engine: assigns a rulebook to each zoning polygon and estimates its height.
 Typical case = a 300 m² reference lot on a local street, no bonus. Max = the largest height the rules allow
 on that polygon (big lot, bonuses, 1.5(a+r) where the road width is known).
-The browser (web/index.html) carries the full interactive version of the same logic."""
+The browser (app/src/domain/engine.ts) carries the full interactive version of the same logic."""
 import json, re
 import geopandas as gpd, numpy as np, pandas as pd
 

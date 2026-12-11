@@ -13,8 +13,8 @@ Cada cifra muestra la ordenanza de la que sale.
 ## Cómo funciona
 
 - `data/rules.json` traduce las ordenanzas a reglas legibles por máquina: cuadros de altura, la fórmula 1.5(a+r), bonos, colindancia, VIS, retiros. Cada regla lleva su fuente (artículo y ordenanza).
-- `scripts/` descarga las capas públicas del IMP y de OpenStreetMap, une cada zona con su norma y genera `web/data.json`.
-- `web/index.html` es una página estática (MapLibre, sin servidor ni base de datos) que evalúa las reglas en el navegador.
+- `scripts/` descarga las capas públicas del IMP y de OpenStreetMap, une cada zona con su norma y genera `app/public/data/data.json`.
+- `app/` es la página: React y TypeScript con MapLibre, compilada a archivos estáticos (sin servidor ni base de datos). Evalúa las reglas en el navegador. El motor está en `app/src/domain/` y cada capa del mapa en `app/src/map/layers/`.
 
 | Norma | Dónde aplica |
 |---|---|
@@ -28,11 +28,21 @@ Lo que falta y los límites conocidos están en [`notes/data_check.md`](notes/da
 
 ## Verlo en tu computadora
 
+Necesitas Node 22 o más reciente.
+
 ```bash
-python3 -m http.server 8000 -d web
+cd app && npm install && npm run dev
 ```
 
-Abre http://localhost:8000. El repositorio ya trae los datos generados, así que no hace falta instalar nada más.
+Abre http://localhost:5173. El repositorio ya trae los datos generados.
+
+Pruebas y versión para publicar:
+
+```bash
+cd app && npm test && npm run build
+```
+
+Las pruebas comparan el motor y los paneles con los resultados de la página anterior, guardados en `app/tests/fixtures/golden.json.gz`.
 
 ## Reconstruir los datos
 
@@ -53,15 +63,15 @@ python scripts/satellite_changes.py # posibles edificios nuevos → data/mapping
 python scripts/fetch_mapillary.py   # ubicaciones de fotos de calle (necesita MAPILLARY_TOKEN) → data/raw/mapillary/
 python scripts/mapillary_coverage.py # mejor foto por edificio → data/mapping/mapillary_cobertura.json
 python scripts/mapping_tasks.py     # edificios sin pisos y calles prioritarias
-python scripts/build_app_data.py    # → web/data.json y web/rules.json
-python scripts/build_addresses.py   # números de casa de OpenStreetMap para la búsqueda → web/addresses.json
+python scripts/build_app_data.py    # → app/public/data/data.json y rules.json
+python scripts/build_addresses.py   # números de casa de OpenStreetMap para la búsqueda → app/public/data/addresses.json
 ```
 
 El plano de alturas de San Isidro (`data/si_alturas_2024.geojson`) ya viene digitalizado. Para rehacerlo, descarga el PDF del IMP indicado en [DATA.md](DATA.md) a `data/raw/planos/san_isidro_alturas_2024.pdf` y corre `scripts/digitize_si_heights.py`.
 
 ## Publicarlo
 
-`.github/workflows/pages.yml` publica `web/` en GitHub Pages en cada cambio a `main`. Actívalo una vez en *Settings → Pages → Source: GitHub Actions*.
+`.github/workflows/pages.yml` corre las pruebas, compila `app/` y publica `app/dist` en GitHub Pages en cada cambio a `main`. Actívalo una vez en *Settings → Pages → Source: GitHub Actions*.
 
 ## Cómo ayudar
 
@@ -87,4 +97,4 @@ Al abrir *issues* o enviar cambios:
 
 An open map of zoning rules in three districts of Lima, Peru: San Isidro, Jesús María and Magdalena del Mar. It helps first-time apartment buyers and neighbours check how many floors the published ordinances allow at a given lot. Buyers can compare that with a developer's advertised height, including density bonuses and the social-housing (VIS) height rule. Neighbours can see what may be built around them.
 
-All rules live in `data/rules.json`, each with its legal source. The front end is a single static page in `web/`. It is informational only and not a legal certificate. See the Spanish sections above for build steps and how to contribute; issues in English are welcome.
+All rules live in `data/rules.json`, each with its legal source. The front end is a static React + TypeScript app in `app/`. It is informational only and not a legal certificate. See the Spanish sections above for build steps and how to contribute; issues in English are welcome.

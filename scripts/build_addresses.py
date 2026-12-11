@@ -1,7 +1,7 @@
 """House numbers for the street search: OSM buildings tagged addr:street + addr:housenumber.
 
 Reads data/raw/osm/buildings.json (written by scripts/osm_buildings.py; no download here) and writes
-web/addresses.json: one point inside each building outline, so "salaverry 2431" can zoom to the block.
+app/public/data/addresses.json: one point inside each building outline, so "salaverry 2431" can zoom to the block.
 Data © OpenStreetMap contributors (ODbL).
 """
 import json
@@ -28,5 +28,5 @@ for e in B:
     items.append([streets.index(s), int(num.group(1)), round(p.x, 6), round(p.y, 6), e['id']])
 items.sort()
 json.dump({'src': '© OpenStreetMap (ODbL): addr:street y addr:housenumber de edificios',
-           'streets': streets, 'items': items}, open('web/addresses.json', 'w'), ensure_ascii=False, separators=(',', ':'))
+           'streets': streets, 'items': items}, open('app/public/data/addresses.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 print(len(items), 'addresses on', len(streets), 'streets')
