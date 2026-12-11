@@ -101,9 +101,19 @@ pd.DataFrame(streets).to_csv('data/mapping/calles_prioritarias.csv', index=False
 # app file: all untagged buildings, id + priority only
 ua = u.set_geometry('geometry').copy()
 ua['geometry'] = ua.simplify(1.2)
+# best Mapillary street photo per building (scripts/mapillary_coverage.py): mp = photo id, mt = YYYY-MM
+MP = json.load(open('data/mapping/mapillary_cobertura.json'))['edificios'] if os.path.exists('data/mapping/mapillary_cobertura.json') else {}
 fc = json.loads(ua[['id', 'pr', 'nw', 'geometry']].to_crs(4326).to_json(drop_id=True))
 for f in fc['features']:
     if f['properties'].get('nw') is None: f['properties'].pop('nw', None)
+    ph = MP.get(str(f['properties']['id']))
+    if ph:
+        f['properties']['mp'], f['properties']['mt'] = ph[:2]
+        if len(ph) > 2: f['properties']['mx'] = ph[2]
+summary['fotos'] = {'p1': int(sum(1 for f in fc['features'] if f['properties']['pr'] == 1 and 'mp' in f['properties'])),
+                    'p1_total': int((u.pr == 1).sum()),
+                    'con_foto': int(sum(1 for f in fc['features'] if 'mp' in f['properties'])), 'total': len(fc['features'])}
+json.dump(summary, open('data/mapping/summary.json', 'w'), ensure_ascii=False, indent=1)
 def rnd(o):
     if isinstance(o, float): return round(o, 5)
     if isinstance(o, list): return [rnd(v) for v in o]
@@ -117,7 +127,9 @@ with open('data/mapping/maproulette_pisos.geojson', 'w') as f:
     for _, r in mr.iterrows():
         feat = {'type': 'Feature', 'geometry': json.loads(gpd.GeoSeries([r.geometry]).to_json())['features'][0]['geometry'],
                 'properties': {'@id': f"way/{r.id}", 'osmIdentifier': f"way/{r.id}", 'prioridad': int(r.pr), 'distrito': r.d, 'calle': r.n if isinstance(r.n, str) else '',
-                               'satelite': {'s': 'posible torre nueva', 'c': 'cambio desde 2022'}.get(r.nw, '')}}
+                               'satelite': {'s': 'posible torre nueva', 'c': 'cambio desde 2022'}.get(r.nw, ''),
+                               'foto_calle': f"https://www.mapillary.com/app/?pKey={MP[str(r.id)][0]}&focus=photo" + (f"&x={MP[str(r.id)][2]}&y=0.4" if len(MP[str(r.id)]) > 2 else '') if str(r.id) in MP else '',
+                               'fecha_foto': MP[str(r.id)][1] if str(r.id) in MP else ''}}
         f.write(json.dumps({'type': 'FeatureCollection', 'features': [feat]}, ensure_ascii=False) + '\n')
 print(json.dumps(summary['districts'], ensure_ascii=False))
 print('top streets', [(s['n'], s['d'], s['p1']) for s in streets[:8]])

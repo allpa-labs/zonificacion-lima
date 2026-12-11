@@ -518,5 +518,11 @@
    "n": "Avenida República de Panamá"
   }
  ],
- "nuevos_fuente": "Sentinel-2, abril 2022 vs abril 2026"
+ "nuevos_fuente": "Sentinel-2, abril 2022 vs abril 2026",
+ "fotos": {
+  "p1": 1160,
+  "p1_total": 1186,
+  "con_foto": 7051,
+  "total": 7347
+ }
 }

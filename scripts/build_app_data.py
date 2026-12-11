@@ -1,5 +1,5 @@
 """Build web/data.json and web/rules.json for the buyer / neighbour prototype."""
-import json, sys
+import json, os, sys
 import geopandas as gpd, pandas as pd
 from shapely.geometry import LineString
 sys.path.insert(0, 'scripts')
@@ -139,6 +139,9 @@ for e in json.load(open('data/raw/osm/buildings.json'))['elements']:
     try: ob.append({'lv': int(lv), 'id': e['id'], 'all': 1, 'geometry': _P([(q['lon'], q['lat']) for q in e['geometry']])})
     except Exception: pass
 ob = gpd.GeoDataFrame(ob, crs=4326).to_crs(UTM)
+_mp = json.load(open('data/mapping/mapillary_cobertura.json'))['edificios'] if os.path.exists('data/mapping/mapillary_cobertura.json') else {}
+ob['mp'] = ob.id.map(lambda i: _mp.get(str(i), [None, None])[0]); ob['mt'] = ob.id.map(lambda i: _mp.get(str(i), [None, None])[1])
+ob['mx'] = ob.id.map(lambda i: (_mp.get(str(i), [])[2:] or [None])[0])
 ob = ob[ob.intersects(area.buffer(300))]
 allb = [e for e in json.load(open('data/raw/osm/buildings.json'))['elements'] if e['type'] == 'way' and e.get('tags', {}).get('building')]
 ab = gpd.GeoDataFrame(geometry=[_P([(q['lon'], q['lat']) for q in e['geometry']]).representative_point() for e in allb if len(e.get('geometry', [])) >= 4], crs=4326).to_crs(UTM)
@@ -159,7 +162,7 @@ out = {'zoning': zones,
        'boundary': fc(pts.to_crs(UTM), ['pair', 'street', 'zone_a', 'zone_b', 'a', 'b', 'rb_a', 'rb_b', 't_a', 't_b', 'zone_differs', 'rulebook_differs', 'width_m']),
        'conflicts': items,
        'soil': fc(so, ['sz'], tol=3),
-       'osm': fc(ob, ['lv', 'id'], tol=0.8),
+       'osm': fc(ob, ['lv', 'id', 'mp', 'mt', 'mx'], tol=0.8),
        'osm_cov': cov,
        'mapping': json.load(open('data/mapping/summary.json')),
        'tripoints': tri,

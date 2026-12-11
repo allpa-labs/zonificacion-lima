@@ -248,3 +248,10 @@ Both datasets were tested against the OSM buildings that have a floor count (679
 - Prueba: de 26 obras marcadas en OSM, 7 tienen una alarma de cambio a ≤10 m (27%), contra 4,4% de los edificios grandes al azar. Las dos torres de 28 pisos agregadas a OSM hace poco (way 1564169658 y 1298531700) aparecen como sombra nueva. Tres edificios de 11 pisos en Jesús María, también recientes en OSM, no se detectan. De 52 torres antiguas (≥25 m ya en 2020), solo 3 tienen alarma.
 
 Resultado: 12 posibles torres nuevas y 29 cambios grandes, uno por edificio; 40 apuntan a un edificio de OSM; 32 aún sin pisos, que pasan a prioridad alta (sombra) o al menos media (cambio). Se publican solo los puntos y el tipo de alarma, nunca una altura. Sirven para decir dónde ir a contar; el conteo se hace en la calle.
+
+## Fotos de calle de Mapillary (2026-12-11)
+
+- Ubicaciones descargadas con la API (token de cliente): unas 700.000 fotos dentro de los tres distritos (40 m de margen), de 2007 a noviembre de 2026, la mayoría de 2016, 2019, 2022 y 2024; 82.000 son panorámicas 360°.
+- Una foto sirve para un edificio si está a 40 m o menos y mira hacia él (60° como máximo), o si es panorámica. Con eso, 7.434 de 7.762 edificios sin pisos (96%) y 1.160 de 1.186 de prioridad alta tienen foto.
+- Elegir la más reciente daba fotos malas: la de la torre de 28 pisos (way 1564169658) estaba tapada por un estacionamiento de bicicletas. Ahora se ordena por fecha, ángulo, distancia (12–35 m) y el `quality_score` de Mapillary, pedido para los 6 mejores candidatos de cada edificio. En una muestra de 8 edificios de prioridad alta, 6 fotos muestran bien la fachada; las panorámicas abren apuntando al edificio con el parámetro `x` del visor (no se pudo comprobar sin navegador con sesión).
+- El enlace al editor ahora pone las opciones después de `#`: openstreetmap.org solo pasa a iD los parámetros del hash (`hashtags`, `comment`, `photo_overlay`, `photo`), según `app/assets/javascripts/edit/id.js.erb`. Antes, `hashtags` y `comment` iban en la consulta y probablemente se perdían.

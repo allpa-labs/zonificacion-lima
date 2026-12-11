@@ -50,6 +50,8 @@ python scripts/boundary_analysis.py # comparación de veredas en avenidas límit
 python scripts/tripoints.py         # esquinas de tres distritos y límite San Isidro–Magdalena
 python scripts/fetch_sentinel2.py   # fotos Sentinel-2 de 2022 y 2026 → data/raw/s2/
 python scripts/satellite_changes.py # posibles edificios nuevos → data/mapping/cambios_satelite.csv
+python scripts/fetch_mapillary.py   # ubicaciones de fotos de calle (necesita MAPILLARY_TOKEN) → data/raw/mapillary/
+python scripts/mapillary_coverage.py # mejor foto por edificio → data/mapping/mapillary_cobertura.json
 python scripts/mapping_tasks.py     # edificios sin pisos y calles prioritarias
 python scripts/build_app_data.py    # → web/data.json y web/rules.json
 ```

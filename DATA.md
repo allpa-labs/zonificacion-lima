@@ -12,6 +12,7 @@ El repositorio incluye solo datos **derivados**: `web/`, `data/*.json|csv|geojso
 | **3D-GloBFP** (Che et al., 2024, *ESSD* 16, 5357–5374; https://doi.org/10.5194/essd-16-5357-2024) | Estimación de altura de 2020, usada **solo** para ordenar la prioridad del mapeo | CC BY 4.0 | No; `scripts/fetch_heights.py` la descarga |
 | **Copernicus Sentinel-2 L2A** (vía Earth Search, AWS Open Data) | Fotos de abril 2022, enero, abril y junio 2026 para marcar posibles edificios nuevos (`data/mapping/cambios_satelite.csv`, lista y puntos en “Ayudar”) | Libre y abierto, con atribución: “Contiene datos modificados de Copernicus Sentinel 2022, 2026” | Solo los puntos derivados; `scripts/fetch_sentinel2.py` descarga las fotos |
 | **Open Sans Semibold** (Google; glifos de [openmaptiles/fonts](https://github.com/openmaptiles/fonts)) | Letras de los nombres de calles en el mapa (`web/fonts/`, solo caracteres latinos 0–255) | Apache 2.0 (`web/fonts/OpenSansSemibold/LICENSE.txt`) | Sí |
+| **Mapillary** (fotos de calle) | Para cada edificio, el id y la fecha de la mejor foto cercana (`data/mapping/mapillary_cobertura.json`), con enlace a la foto en Mapillary y en el editor de OpenStreetMap | **CC BY-SA 4.0**; su uso para mapear en OpenStreetMap está permitido | Solo ids y fechas; `scripts/fetch_mapillary.py` (necesita un token de Mapillary) descarga ubicaciones, no imágenes |
 | **GlobalBuildingAtlas** (Zhu et al., 2025, *ESSD* 17, 6647–6668) | Solo en la validación de `scripts/heights_validate.py` | **CC BY-NC 4.0**: no se redistribuye | No |
 
 ## Qué no hacemos

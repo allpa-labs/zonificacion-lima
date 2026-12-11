@@ -160,12 +160,14 @@ details{margin-top:14px;font-size:13px;color:var(--soft)}summary{cursor:pointer;
     <div class="card"><h3>Avance por distrito</h3><div id="mp-prog"></div><p class="soft" style="margin:8px 0 0" id="mp-date"></p></div>
     <div id="mbld" aria-live="polite"><p class="soft">Toca un edificio en el mapa para ver si ya tiene pisos.</p></div>
     <div class="card"><h3>Cómo ayudar</h3><ol class="steps">
+      <li><b>Desde tu casa, con fotos de la calle.</b> Casi todos los edificios tienen una foto cercana en Mapillary, un archivo abierto de fotos de calles. Toca un edificio en el mapa, usa “Contar los pisos en la foto de la calle”, cuenta y luego “Agregar pisos en OpenStreetMap”: el editor se abre con la misma foto al costado.</li>
       <li><b>En la calle, con StreetComplete.</b> App gratuita para Android y iPhone: al pasar junto a un edificio te pregunta “¿Cuántos pisos tiene?” y guarda la respuesta en OpenStreetMap. Necesitas una cuenta de OpenStreetMap, también gratuita. <a href="https://streetcomplete.app/" target="_blank" rel="noopener">streetcomplete.app</a></li>
       <li><b>Desde aquí, si ya contaste los pisos.</b> Toca un edificio en el mapa y usa “Agregar pisos en OpenStreetMap”: se abre el editor con ese edificio elegido. Escribe el número en “Niveles” y guarda.</li>
       <li><b>Sin editar.</b> Deja una nota en OpenStreetMap en ese punto (“Este edificio tiene 12 pisos sobre el suelo”) y un voluntario la incorpora. OpenStreetMap puede pedirte iniciar sesión.</li></ol></div>
     <div class="card"><h3>Cómo contar</h3><ol class="steps">
       <li>Cuenta los pisos sobre el suelo, incluida la planta baja. No cuentes sótanos ni el cuarto de máquinas o la caseta de la azotea.</li>
-      <li>Cuenta solo lo que ves en el lugar. No copies de Google Street View, de anuncios de inmobiliarias ni de este mapa: sus licencias no lo permiten.</li>
+      <li>Cuenta solo lo que ves en el lugar o en las fotos de Mapillary, que sí se pueden usar para OpenStreetMap. No copies de Google Street View, de anuncios de inmobiliarias ni de este mapa: sus licencias no lo permiten.</li>
+      <li>Si la foto es antigua o el edificio está tapado (árboles, otro edificio), cuéntalo mejor en el lugar.</li>
       <li>Si el edificio está en obra, anota los pisos solo cuando la estructura esté terminada.</li></ol></div>
     <div class="card"><h3>Calles con más edificios por contar</h3><p class="soft">Toca una calle para verla. En el mapa, contorno <span style="color:#d6127e;font-weight:800">magenta</span>: prioridad alta (edificio grande o probablemente alto); <span style="color:#c77d1a;font-weight:800">ámbar</span>: prioridad media; gris: el resto. Los de contorno negro ya tienen pisos.</p><ul class="list" id="mp-st"></ul>
       <p class="soft" style="margin:8px 0 0">La prioridad usa una estimación satelital de 2020 solo para ordenar. No la mostramos ni la cargamos en OpenStreetMap porque subestima los edificios altos.</p></div>
@@ -434,21 +436,29 @@ function headHTML(a,unit){const o=a.o,r=a.ref;if(o.lo==null)return'';
   return `<div class="big">${rangeTxt(o)} <small>${unit}${tagTxt(o)}</small></div>`}
 const tagTxt=o=>o.flag==='estimate'?' <span class="tag">estimado</span>':o.flag==='formula'?' <span class="tag">fórmula</span>':'';
 function bldAt(p){
-  const hit=(fc,tag)=>{if(!fc)return null;for(const f of fc.features){const b=f._b;if(p[0]<b[0]||p[0]>b[2]||p[1]<b[1]||p[1]>b[3])continue;if(inPoly(p,f.geometry))return{id:f.properties.id,lv:tag?f.properties.lv:null,pr:f.properties.pr,nw:f.properties.nw}}return null};
+  const hit=(fc,tag)=>{if(!fc)return null;for(const f of fc.features){const b=f._b;if(p[0]<b[0]||p[0]>b[2]||p[1]<b[1]||p[1]>b[3])continue;if(inPoly(p,f.geometry))return{id:f.properties.id,lv:tag?f.properties.lv:null,pr:f.properties.pr,nw:f.properties.nw,mp:f.properties.mp,mt:f.properties.mt,mx:f.properties.mx}}return null};
   return hit(D.osm,true)||hit(D.todo,false)}
-const editURL=id=>`https://www.openstreetmap.org/edit?editor=id&way=${encodeURIComponent(id)}&hashtags=CuantosPisosLima&comment=${encodeURIComponent('Número de pisos (building:levels) contado en el lugar')}`;
+// openstreetmap.org passes editor options to iD only from the part after '#'
+const editURL=(id,mp)=>`https://www.openstreetmap.org/edit?editor=id&way=${encodeURIComponent(id)}#hashtags=CuantosPisosLima&comment=${encodeURIComponent('Número de pisos (building:levels) contado en el lugar o en fotos de Mapillary')}${mp?`&photo_overlay=mapillary&photo=mapillary/${encodeURIComponent(mp)}`:''}`;
+const photoURL=(mp,mx)=>`https://www.mapillary.com/app/?pKey=${encodeURIComponent(mp)}&focus=photo${mx!=null?`&x=${mx}&y=0.4`:''}`;
+const MES=['ene.','feb.','mar.','abr.','may.','jun.','jul.','ago.','set.','oct.','nov.','dic.'];
+const mtTxt=mt=>{const[y,m]=String(mt||'').split('-');return y&&m?`${MES[+m-1]} ${y}`:''};
+function photoHTML(b,verify){if(!b.mp)return `<p class="soft" style="margin:10px 0 0">No hay foto de la calle cerca de este edificio: hay que contarlo en el lugar.</p>`;
+  const y=+String(b.mt).slice(0,4),old=y&&y<2022;
+  return `<p style="margin:10px 0 0"><a class="btn" href="${photoURL(b.mp,b.mx)}" target="_blank" rel="noopener">${verify?'Verificar con la foto de la calle':'Contar los pisos en la foto de la calle'}</a></p>
+   <p class="soft" style="margin:6px 0 0">Foto de Mapillary de ${esc(mtTxt(b.mt))}.${old?' Es antigua: si el edificio parece distinto o en obra, mejor cuéntalo en el lugar.':''} Si no ves el edificio, gira la foto o avanza por la calle dentro de ella.</p>`}
 const waybackURL=p=>`https://livingatlas.arcgis.com/wayback/#mapCenter=${p[0].toFixed(5)}%2C${p[1].toFixed(5)}%2C18`;
 const NWT={s:'Las fotos satelitales muestran una sombra nueva desde 2022: probablemente es una torre nueva.',c:'Las fotos satelitales muestran un cambio grande aquí desde 2022 (obra, demolición o techo nuevo).'};
 const noteURL=p=>`https://www.openstreetmap.org/note/new#map=19/${p[1].toFixed(6)}/${p[0].toFixed(6)}`;
 function bldRow(c){const b=c.bld;if(!b)return'';
   return b.lv?`<dt>Edificio</dt><dd>${esc(b.lv)} pisos según <a href="https://www.openstreetmap.org/way/${esc(b.id)}" target="_blank" rel="noopener">OpenStreetMap</a> (sin verificar)</dd>`
-   :`<dt>Edificio</dt><dd>Sin pisos en OpenStreetMap. ¿Sabes cuántos tiene? <a href="${editURL(b.id)}" target="_blank" rel="noopener">Agrégalo</a></dd>`}
+   :`<dt>Edificio</dt><dd>Sin pisos en OpenStreetMap. ¿Sabes cuántos tiene? <a href="${editURL(b.id,b.mp)}" target="_blank" rel="noopener">Agrégalo</a>${b.mp?` · <a href="${photoURL(b.mp,b.mx)}" target="_blank" rel="noopener">Ver foto de la calle</a>`:''}</dd>`}
 function bldHTML(c){const b=c.bld,st=c.street?` · ${esc(c.street)}`:'';
   if(!b)return `<div class="card"><h3>No hay un edificio de OpenStreetMap en este punto</h3><p style="margin:0">Toca dentro del contorno de un edificio. Si falta uno en el mapa, puedes <a href="${noteURL(c.p)}" target="_blank" rel="noopener">dejar una nota en OpenStreetMap</a>.</p></div>`;
-  if(b.lv)return `<div class="card"><h3>${esc(b.lv)} pisos en OpenStreetMap</h3><p style="margin:0">${esc(c.d||'')}${st}. Si el número está mal, corrígelo en el <a href="${editURL(b.id)}" target="_blank" rel="noopener">editor de OpenStreetMap</a> o deja una <a href="${noteURL(c.p)}" target="_blank" rel="noopener">nota</a>.</p></div>`;
-  return `<div class="card verdict ${b.pr===1?'bad':b.pr===2?'warn':''}"><h3>Este edificio no tiene pisos en OpenStreetMap</h3><p style="margin:0">${esc(c.d||'')}${st}${b.pr===1?'. Prioridad alta: es grande o probablemente alto.':b.pr===2?'. Prioridad media.':'.'}${b.nw?' '+NWT[b.nw]:''}</p>
-   <p style="margin:10px 0 0"><a class="btn" href="${editURL(b.id)}" target="_blank" rel="noopener">Agregar pisos en OpenStreetMap</a></p>
-   <p class="soft" style="margin:8px 0 0">Se abre el editor con este edificio elegido: escribe los pisos en “Niveles” y guarda (necesitas una cuenta gratuita). ¿Sin cuenta? <a href="${noteURL(c.p)}" target="_blank" rel="noopener">Deja una nota</a>.</p>
+  if(b.lv)return `<div class="card"><h3>${esc(b.lv)} pisos en OpenStreetMap</h3><p style="margin:0">${esc(c.d||'')}${st}. Si el número está mal, corrígelo en el <a href="${editURL(b.id,b.mp)}" target="_blank" rel="noopener">editor de OpenStreetMap</a> o deja una <a href="${noteURL(c.p)}" target="_blank" rel="noopener">nota</a>.</p>${photoHTML(b,true)}</div>`;
+  return `<div class="card verdict ${b.pr===1?'bad':b.pr===2?'warn':''}"><h3>Este edificio no tiene pisos en OpenStreetMap</h3><p style="margin:0">${esc(c.d||'')}${st}${b.pr===1?'. Prioridad alta: es grande o probablemente alto.':b.pr===2?'. Prioridad media.':'.'}${b.nw?' '+NWT[b.nw]:''}</p>${photoHTML(b,false)}
+   <p style="margin:10px 0 0"><a class="btn" href="${editURL(b.id,b.mp)}" target="_blank" rel="noopener">Agregar pisos en OpenStreetMap</a></p>
+   <p class="soft" style="margin:8px 0 0">Se abre el editor con este edificio elegido${b.mp?' y la misma foto al costado':''}: escribe los pisos en “Niveles” y guarda (necesitas una cuenta gratuita). ¿Sin cuenta? <a href="${noteURL(c.p)}" target="_blank" rel="noopener">Deja una nota</a>.</p>
    <p class="soft" style="margin:6px 0 0"><a href="${waybackURL(c.p)}" target="_blank" rel="noopener">Ver fotos satelitales de años anteriores</a> (Esri Wayback) para saber desde cuándo está. Sirven para mirar, no para contar pisos.</p></div>`}
 function locHTML(c){
   const B=R.rulebooks[c.rb],o=c.zf&&c.zf.properties.o;
@@ -608,7 +618,7 @@ function mapPanel(){const M=D.mapping;if(!M)return;
   const ds=Object.entries(M.districts);let T=0,G=0;for(const[,v]of ds){T+=v.total;G+=v.tagged}
   $('mp-pc').textContent=Math.round(100*G/T)+'%';
   $('mp-prog').innerHTML=`<div class="bars">${ds.map(([n,v])=>`<span>${esc(n)}</span><div class="bar" style="width:${Math.max(2,100*v.tagged/v.total)}%;background:#13242e"></div><span class="r">${esc(v.tagged)} de ${esc(v.total)}</span>`).join('')}</div>
-   <p style="margin:8px 0 0">Faltan <b>${ds.reduce((a,[,v])=>a+v.p1,0)}</b> edificios de prioridad alta y ${ds.reduce((a,[,v])=>a+v.p2,0)} de prioridad media.</p>`;
+   <p style="margin:8px 0 0">Faltan <b>${ds.reduce((a,[,v])=>a+v.p1,0)}</b> edificios de prioridad alta y ${ds.reduce((a,[,v])=>a+v.p2,0)} de prioridad media.${M.fotos?` ${M.fotos.p1} de los ${M.fotos.p1_total} de prioridad alta tienen foto de la calle: puedes contarlos desde tu casa.`:''}</p>`;
   $('mp-date').textContent=`Datos de OpenStreetMap al ${M.snapshot.split('-').reverse().join('/')}. Lo que agregues aparecerá aquí cuando actualicemos los datos.`;
   $('mp-st').innerHTML=M.streets.map((s,i)=>`<li class="b"><button data-i="${i}"><span class="n">${esc(s.n)}</span><span class="pc">${esc(s.p1)}</span><span class="s">${esc(s.d)}: ${esc(s.p1)} de prioridad alta y ${esc(s.p2)} de prioridad media</span></button></li>`).join('');
   $('mp-st').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const s=M.streets[+b.dataset.i];map.flyTo({center:[s.lon,s.lat],zoom:16.4});hideSheet();showMap()});
