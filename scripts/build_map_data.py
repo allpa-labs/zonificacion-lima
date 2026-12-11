@@ -1,4 +1,4 @@
-"""Clip and simplify layers for the data-check map (web/data.js)."""
+"""Clip and simplify layers for the data-check map (app/public/data/data.json)."""
 import geopandas as gpd, json
 S, UTM = 'data/study/', 32718
 STUDY = ['MAGDALENA DEL MAR', 'JESUS MARIA', 'SAN ISIDRO']
@@ -41,5 +41,5 @@ for _, r in summ.iterrows():
                       pair=r.pair, street=r.street, km=r.km, pct=int(r.pct_zone_differs), atn=r.atn,
                       pairs=r.zone_pairs, lon=round(c.x, 6), lat=round(c.y, 6)))
 out['streets'] = items
-json.dump(out, open('web/data.json', 'w'), ensure_ascii=False, separators=(',', ':'))
+json.dump(out, open('app/public/data/data.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 print(len(items), 'streets')

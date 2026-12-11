@@ -225,7 +225,7 @@ Both datasets were tested against the OSM buildings that have a floor count (679
   - Result: 1,180 priority 1, 2,495 priority 2, 3,672 priority 3.
   - The satellite estimate is used only for ranking and is not written to any output.
 - Outputs:
-  - `web/osm_todo.json`: 1.7 MB, about 230 KB gzipped; lazy-loaded by the app.
+  - `app/public/data/osm_todo.json`: 1.7 MB, about 230 KB gzipped; lazy-loaded by the app.
   - `data/mapping/summary.json`: merged into data.json as `mapping`.
   - `data/mapping/maproulette_pisos.geojson`: 3,675 line-delimited tasks.
   - `data/mapping/calles_prioritarias.csv`.

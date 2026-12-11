@@ -1,4 +1,4 @@
-// Shapes of web/data.json and web/rules.json, as written by scripts/build_app_data.py.
+// Shapes of public/data/data.json and rules.json, as written by scripts/build_app_data.py.
 export type LngLat = [number, number];
 export type BBox = [number, number, number, number];
 

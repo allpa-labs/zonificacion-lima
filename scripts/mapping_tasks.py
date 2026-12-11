@@ -1,8 +1,8 @@
 """Rank OSM buildings that lack a floor count so volunteers know where to look first.
 
 Writes:
-  web/osm_todo.json              buildings without a floor count, with priority (lazy-loaded by the app)
-  data/mapping/summary.json      per-district progress and priority streets (merged into web/data.json)
+  app/public/data/osm_todo.json            buildings without a floor count, with priority (lazy-loaded by the app)
+  data/mapping/summary.json      per-district progress and priority streets (merged into app/public/data/data.json)
   data/mapping/maproulette_pisos.geojson   one task per priority-1/2 building, for a MapRoulette challenge
   data/mapping/calles_prioritarias.csv
 
@@ -119,7 +119,7 @@ def rnd(o):
     if isinstance(o, list): return [rnd(v) for v in o]
     if isinstance(o, dict): return {k: rnd(v) for k, v in o.items()}
     return o
-json.dump(rnd(fc), open('web/osm_todo.json', 'w'), separators=(',', ':'))
+json.dump(rnd(fc), open('app/public/data/osm_todo.json', 'w'), separators=(',', ':'))
 
 # MapRoulette: priority 1 and 2, one task per building, OSM id so the editor opens it selected
 mr = u[u.pr <= 2].set_geometry('geometry').to_crs(4326)
@@ -133,4 +133,4 @@ with open('data/mapping/maproulette_pisos.geojson', 'w') as f:
         f.write(json.dumps({'type': 'FeatureCollection', 'features': [feat]}, ensure_ascii=False) + '\n')
 print(json.dumps(summary['districts'], ensure_ascii=False))
 print('top streets', [(s['n'], s['d'], s['p1']) for s in streets[:8]])
-import os; print('osm_todo.json', os.path.getsize('web/osm_todo.json') // 1024, 'KB; maproulette tasks', len(mr))
+import os; print('osm_todo.json', os.path.getsize('app/public/data/osm_todo.json') // 1024, 'KB; maproulette tasks', len(mr))

@@ -1,6 +1,8 @@
+import { execSync } from 'node:child_process';
 // Runs the OLD engine and panel code from web/index.html in Node, on the pinned data in tests/fixtures,
 // and writes tests/fixtures/golden.json.gz. The new TypeScript code must reproduce these outputs exactly.
-// Run once from app/: node scripts/make-goldens.mjs (needs ../web/index.html, i.e. before the cutover).
+// Run once from app/: node scripts/make-goldens.mjs. web/ was retired at the cutover, so the old page is read from
+// git history (commit 940f480, the last one that has it).
 import { readFileSync, writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import vm from 'node:vm';
@@ -9,7 +11,7 @@ import { serializeEngine } from '../tests/serialize.mjs';
 
 const here = (p) => new URL(p, import.meta.url);
 const fx = (n) => JSON.parse(readFileSync(here(`../tests/fixtures/${n}.json`), 'utf8'));
-const html = readFileSync(here('../../web/index.html'), 'utf8');
+const html = execSync('git show 940f480:web/index.html', { cwd: here('..'), encoding: 'utf8', maxBuffer: 1 << 26 });
 const body = html.slice(html.indexOf('const $=id=>'), html.indexOf('/* ---------- boot'));
 
 // --- DOM stubs: enough for the render functions to read the form and write innerHTML

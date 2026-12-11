@@ -1,4 +1,4 @@
-# Publishes web/ (the static map) to GitHub Pages on every push to main.
+# Tests and builds app/ (the static map), then publishes app/dist to GitHub Pages on every push to main.
 # One-time setup: Settings → Pages → Build and deployment → Source: "GitHub Actions".
 name: Publicar mapa
 on:
@@ -18,11 +18,22 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    defaults:
+      run:
+        working-directory: app
     steps:
       - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: web
+          path: app/dist
       - id: deployment
         uses: actions/deploy-pages@v5

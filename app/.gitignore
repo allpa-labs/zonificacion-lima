@@ -1,5 +1,3 @@
 node_modules/
 dist/
-# synced from ../web until the cutover (scripts/sync-data.mjs)
-public/data/
-public/fonts/
+*.tsbuildinfo

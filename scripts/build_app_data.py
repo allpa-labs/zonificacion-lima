@@ -1,4 +1,4 @@
-"""Build web/data.json and web/rules.json for the buyer / neighbour prototype."""
+"""Build app/public/data/data.json and rules.json for the buyer / neighbour prototype."""
 import json, os, sys
 import geopandas as gpd, pandas as pd
 from shapely.geometry import LineString
@@ -168,8 +168,8 @@ out = {'zoning': zones,
        'tripoints': tri,
        'whatif': wi,
        'built': '2026-12-08'}
-json.dump(out, open('web/data.json', 'w'), ensure_ascii=False, separators=(',', ':'))
-json.dump(json.load(open('data/rules.json')), open('web/rules.json', 'w'), ensure_ascii=False, indent=1)
+json.dump(out, open('app/public/data/data.json', 'w'), ensure_ascii=False, separators=(',', ':'))
+json.dump(json.load(open('data/rules.json')), open('app/public/data/rules.json', 'w'), ensure_ascii=False, indent=1)
 for k, v in out.items():
     if isinstance(v, dict) and 'features' in v: print(k, len(v['features']), len(json.dumps(v, ensure_ascii=False)) // 1024, 'KB')
 print(z.groupby(['rb', 'tf']).size())
