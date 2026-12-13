@@ -688,9 +688,21 @@
   "src": {
    "people": "Ord. 2361-2021-MML, art. 6.2: 3 habitantes por departamento de 2 dormitorios.",
    "water": "RNE IS.010, párrafo 2.2 a), modificado por R.M. publicada en El Peruano el 12/04/2025: 155 L por persona al día en clima templado (169 en cálido).",
-   "assume": "Supuestos: departamentos de 70 m², 80% del área techada vendible, área libre de la tabla (o 30%), 1 auto por departamento."
+   "assume": "Supuestos: departamentos de 70 m², 80% del área techada vendible, área libre de la tabla (o 30%), 1 auto por departamento.",
+   "crowd": "Densidad: pisos × huella × 80% vendible / 70 m² por departamento × 3 habitantes. En zonas comerciales (CV, CZ, CM) se cuenta la mitad como vivienda (supuesto). El total de hoy se escala al censo 2025 de los tres distritos; el mismo factor se aplica a lo permitido y al tráfico."
   },
-  "water_lppd": 155
+  "water_lppd": 155,
+  "mixed_share": 0.5,
+  "census": {
+   "year": 2025,
+   "n": 261323,
+   "by": {
+    "Jesús María": 105776,
+    "Magdalena del Mar": 82146,
+    "San Isidro": 73401
+   },
+   "src": "INEI, Censos Nacionales 2025 (4/8/2025), población por distrito, vía citypopulation.de. Los habitantes estimados de hoy se escalan para sumar este total."
+  }
  },
  "traffic": {
   "peak_trips_per_car": 0.4,

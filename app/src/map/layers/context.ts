@@ -1,4 +1,5 @@
 // Streets, zoning changes, district lines and the 250 m ring around the selected point.
+import { T } from '../theme';
 import type { MapLayerModule } from '../types';
 import { EMPTY, show, strip } from './util';
 
@@ -16,14 +17,14 @@ export const changes: MapLayerModule = {
   id: 'changes', group: 'context', layerIds: ['ch-line'],
   add(map, D) {
     map.addSource('ch', { type: 'geojson', data: strip(D.changes) });
-    map.addLayer({ id: 'ch-line', type: 'line', source: 'ch', paint: { 'line-color': '#13242e', 'line-width': 1.4, 'line-dasharray': [1, 1] } });
+    map.addLayer({ id: 'ch-line', type: 'line', source: 'ch', paint: { 'line-color': T.ink, 'line-width': 1.4, 'line-dasharray': [1, 1] } });
   },
 };
 export const districts: MapLayerModule = {
   id: 'districts', group: 'context', layerIds: ['d-line'],
   add(map, D) {
     map.addSource('d', { type: 'geojson', data: strip(D.districts) });
-    map.addLayer({ id: 'd-line', type: 'line', source: 'd', paint: { 'line-color': '#13242e', 'line-width': 2.2, 'line-dasharray': [3, 1.5] } });
+    map.addLayer({ id: 'd-line', type: 'line', source: 'd', paint: { 'line-color': T.ink, 'line-width': 2.2, 'line-dasharray': [3, 1.5] } });
   },
 };
 export const ring: MapLayerModule = {
@@ -39,6 +40,6 @@ export const streetLabels: MapLayerModule = {
   add(map) {
     map.addLayer({ id: 'st-lab', type: 'symbol', source: 'st', minzoom: 15,
       layout: { 'symbol-placement': 'line', 'text-field': ['get', 'l'], 'text-font': ['OpenSansSemibold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 15, 11, 18, 14], 'text-max-angle': 35, 'symbol-spacing': 320, 'text-padding': 6, 'text-letter-spacing': 0.02 },
-      paint: { 'text-color': '#13242e', 'text-halo-color': 'rgba(255,254,248,.95)', 'text-halo-width': 2, 'text-halo-blur': 0.5 } });
+      paint: { 'text-color': T.ink, 'text-halo-color': T.halo, 'text-halo-width': 2, 'text-halo-blur': 0.5 } });
   },
 };

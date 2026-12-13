@@ -1,10 +1,11 @@
 // 3D buildings with the zoning ghost, the selected building, and the three analysis layers (daylight, crowding,
 // traffic). All of them read the Model built in src/domain/analysis.ts.
+import { T } from '../theme';
 import type { GeoJSONSource, Map as MLMap } from 'maplibre-gl';
 import type { Model } from '../../domain/analysis';
 import type { Building } from '../../domain/buildings';
 import { perHa } from '../../domain/crowding';
-import { shadows, sunAt } from '../../domain/daylight';
+import { shadowsAsync } from '../../state/compute';
 import { inPoly } from '../../domain/geometry';
 import type { LngLat } from '../../domain/types';
 import type { MapLayerModule } from '../types';
@@ -41,6 +42,8 @@ export function buildingAt(M: Model | null | undefined, p: LngLat): Building | n
 
 const src = (map: MLMap, id: string) => map.getSource(id) as GeoJSONSource | undefined;
 let lastModel: Model | null = null, lastShadow = '';
+/** blob URLs of the shadows on the map, freed when replaced */
+const urls: string[] = [];
 
 export const buildings3d: MapLayerModule = {
   id: 'buildings-3d', group: 'analysis', layerIds: ['b3-osm', 'b3-est', 'b3-ghost'],
@@ -65,7 +68,7 @@ export const sunLayer: MapLayerModule = {
     map.addSource('sh-max', { type: 'geojson', data: EMPTY });
     map.addSource('sh-hoy', { type: 'geojson', data: EMPTY });
     map.addLayer({ id: 'sh-max', type: 'fill', source: 'sh-max', layout: { visibility: 'none' }, paint: { 'fill-color': C.ghost, 'fill-opacity': 0.28, 'fill-antialias': false } });
-    map.addLayer({ id: 'sh-hoy', type: 'fill', source: 'sh-hoy', layout: { visibility: 'none' }, paint: { 'fill-color': C.shadow, 'fill-opacity': 0.42, 'fill-antialias': false } });
+    map.addLayer({ id: 'sh-hoy', type: 'fill', source: 'sh-hoy', layout: { visibility: 'none' }, paint: { 'fill-color': T.dark ? '#000' : C.shadow, 'fill-opacity': T.dark ? 0.6 : 0.42, 'fill-antialias': false } });
   },
   update(map, s) {
     const on = s.analysis === 'sol' && !!s.model;
@@ -74,11 +77,14 @@ export const sunLayer: MapLayerModule = {
     const key = [s.day, s.hour, s.scenario, s.model!.B.length, s.model!.count.estimado].join();
     if (key === lastShadow) return;
     lastShadow = key;
-    const sun = sunAt(s.day ?? 'jun', s.hour ?? 9, [-77.045, -12.095]);
-    // shadows merge visually: draw each as its own polygon, without outlines
-    const fc = (sc: 'hoy' | 'max') => ({ type: 'FeatureCollection', features: shadows(s.model!.B, sc, sun).map((x) => ({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [x.ring] }, properties: {} })) });
-    src(map, 'sh-hoy')?.setData(fc('hoy') as any);
-    if (s.scenario !== 'hoy') src(map, 'sh-max')?.setData(fc('max') as any);
+    // computed in the worker; a newer request (slider still moving) supersedes this one
+    shadowsAsync(s.day ?? 'jun', s.hour ?? 9, s.scenario !== 'hoy').then((r) => {
+      if (!r || lastShadow !== key) return;
+      for (const u of urls.splice(0)) URL.revokeObjectURL(u);
+      for (const v of [r.hoy, r.max]) if (typeof v === 'string') urls.push(v);
+      src(map, 'sh-hoy')?.setData(r.hoy);
+      if (r.max) src(map, 'sh-max')?.setData(r.max);
+    });
   },
 };
 
@@ -108,7 +114,7 @@ export const trafficLayer: MapLayerModule = {
     map.addLayer({ id: 'tr-line', type: 'line', source: 'tr', layout: { visibility: 'none', 'line-cap': 'round', 'line-join': 'round' },
       paint: { 'line-color': step(['get', 'hoy'], C.traffic), 'line-width': ['interpolate', ['linear'], ['get', 'hoy'], 0, 1.2, 100, 3, 500, 6, 1500, 10] } });
     map.addLayer({ id: 'tr-exit', type: 'circle', source: 'tr-x', layout: { visibility: 'none' },
-      paint: { 'circle-color': '#13242e', 'circle-opacity': 0.75, 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.2, 'circle-radius': ['interpolate', ['linear'], ['sqrt', ['get', 'hoy']], 0, 2, 40, 16] } });
+      paint: { 'circle-color': T.ink, 'circle-opacity': 0.75, 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.2, 'circle-radius': ['interpolate', ['linear'], ['sqrt', ['get', 'hoy']], 0, 2, 40, 16] } });
   },
   update(map, s) {
     const on = s.analysis === 'trafico' && !!s.model;
@@ -128,7 +134,7 @@ export const selection: MapLayerModule = {
   add(map) {
     map.addSource('sel', { type: 'geojson', data: EMPTY });
     map.addSource('hov', { type: 'geojson', data: EMPTY });
-    map.addLayer({ id: 'hov-line', type: 'line', source: 'hov', minzoom: 15, paint: { 'line-color': '#13242e', 'line-width': 1.6, 'line-opacity': 0.8 } });
+    map.addLayer({ id: 'hov-line', type: 'line', source: 'hov', minzoom: 15, paint: { 'line-color': T.ink, 'line-width': 1.6, 'line-opacity': 0.8 } });
     map.addLayer({ id: 'sel-fill', type: 'fill', source: 'sel', paint: { 'fill-color': C.sel, 'fill-opacity': 0.18 } });
     map.addLayer({ id: 'sel-line', type: 'line', source: 'sel', paint: { 'line-color': C.sel, 'line-width': 2.6 } });
   },

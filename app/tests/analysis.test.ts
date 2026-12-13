@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildModel } from '../src/domain/analysis';
 import { heightIn, polyArea } from '../src/domain/buildings';
 import { limaTime, shadowOf, shadowStep, sunAt, sunHours, sunPosition, shadedShare } from '../src/domain/daylight';
-import { perHa, residents } from '../src/domain/crowding';
+import { flats, perHa, residents } from '../src/domain/crowding';
 import { fullDataset, raw } from './fixtures';
 
 const D = fullDataset(), R = raw('rules');
@@ -81,11 +81,18 @@ describe('crowding and traffic', () => {
   it('counts more residents at what zoning allows', () => {
     const hoy = M.grid.cells.reduce((a, c) => a + c.hoy, 0), max = M.grid.cells.reduce((a, c) => a + c.max, 0);
     expect(hoy).toBeGreaterThan(1000); expect(max).toBeGreaterThan(hoy);
-    expect(M.B.reduce((a, b) => a + residents(b, 'hoy', M.K), 0)).toBe(hoy);
+    expect(M.B.reduce((a, b) => a + residents(b, 'hoy', M.K), 0)).toBeCloseTo(hoy, 3);
     expect(perHa(100, 100)).toBe(100);
   });
+  it("scales today's residents to the census, and counts half of commercial floor area as housing", () => {
+    const Rc = { ...R, impact: { ...R.impact, mixed_share: 0.5, census: { n: 261323 } } };
+    const Mc = buildModel(D, Rc, null);
+    expect(Mc.grid.cells.reduce((a, c) => a + c.hoy, 0)).toBeCloseTo(261323, 0);
+    const cz = Mc.B.find((b) => b.zone === 'CZ' && b.floors)!, rd = { ...cz, zone: 'RDM' };
+    expect(flats(rd, 'hoy', Mc.K)).toBeCloseTo(2 * flats(cz, 'hoy', Mc.K), 6);
+  });
   it('sends every generated trip to an avenue', () => {
-    const gen = M.B.reduce((a, b) => a + Math.floor((b.res ? (b.floors ?? 0) * b.area * 0.8 : 0) / 70) * 0.4, 0);
+    const gen = M.B.reduce((a, b) => a + flats(b, 'hoy', M.K) * 0.4, 0);
     const out = M.flows.exitHoy.reduce((a, x) => a + x, 0);
     expect(out).toBeGreaterThan(gen * 0.97); expect(out).toBeLessThanOrEqual(gen + 1e-6);
     expect(M.flows.max.reduce((a, x) => a + x, 0)).toBeGreaterThan(M.flows.hoy.reduce((a, x) => a + x, 0));

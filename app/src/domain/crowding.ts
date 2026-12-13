@@ -3,14 +3,34 @@ import { floorsIn, type Building, type Scenario } from './buildings';
 import { KX, KY } from './geometry';
 import type { LngLat, Rules } from './types';
 
-export interface ImpactK { flat_m2: number; saleable: number; people_per_flat: number; cars_per_flat: number }
-export const DEFAULT_K: ImpactK = { flat_m2: 70, saleable: 0.8, people_per_flat: 3, cars_per_flat: 1 };
-export const impactK = (R?: Rules): ImpactK => ({ ...DEFAULT_K, ...(R?.impact ?? {}) });
+export interface ImpactK {
+  flat_m2: number; saleable: number; people_per_flat: number; cars_per_flat: number;
+  /** share of floor area that is housing in commercial zones (CV, CZ, CM) */
+  mixed_share: number;
+  /** scale that makes today's residents add up to the census (1 when there is none) */
+  calib: number;
+}
+export const DEFAULT_K: ImpactK = { flat_m2: 70, saleable: 0.8, people_per_flat: 3, cars_per_flat: 1, mixed_share: 1, calib: 1 };
+export const impactK = (R?: Rules): ImpactK => {
+  const I = R?.impact ?? {};
+  const pick = (k: keyof ImpactK) => (typeof I[k] === 'number' ? I[k] : DEFAULT_K[k]);
+  return { flat_m2: pick('flat_m2'), saleable: pick('saleable'), people_per_flat: pick('people_per_flat'), cars_per_flat: pick('cars_per_flat'), mixed_share: pick('mixed_share'), calib: 1 };
+};
+const COMMERCIAL = /^C/;
 
-/** Flats in a building: floors × footprint × saleable share / flat size. Only where people can live. */
+/** Flats in a building: floors × footprint × saleable share / flat size, times the housing share of its zone and the
+ *  census calibration. Only where people can live. Fractional: summed over many buildings. */
 export function flats(b: Building, s: Scenario, K: ImpactK = DEFAULT_K): number {
   if (!b.res) return 0;
-  return Math.floor((floorsIn(b, s) * b.area * K.saleable) / K.flat_m2);
+  const share = b.zone && COMMERCIAL.test(b.zone) ? K.mixed_share : 1;
+  return ((floorsIn(b, s) * b.area * K.saleable) / K.flat_m2) * share * K.calib;
+}
+
+/** The scale that makes today's residents add up to `census` people. */
+export function calibrate(B: Building[], K: ImpactK, census: number | null | undefined): number {
+  if (!census) return 1;
+  const raw = B.reduce((a, b) => a + flats(b, 'hoy', { ...K, calib: 1 }) * K.people_per_flat, 0);
+  return raw > 0 ? census / raw : 1;
 }
 export const residents = (b: Building, s: Scenario, K: ImpactK = DEFAULT_K) => flats(b, s, K) * K.people_per_flat;
 

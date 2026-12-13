@@ -1,4 +1,5 @@
 // Zoning and allowed-height fills: the two base layers the "Zonas / Altura permitida" toggle switches between.
+import { T } from '../theme';
 import type { ExpressionSpecification } from 'maplibre-gl';
 import { FORMULA_COLOR, HB, NO_DATA_COLOR, ZC, ZLEG } from '../../ui/palette';
 import type { MapLayerModule } from '../types';
@@ -7,7 +8,7 @@ import { ensureSource, show, strip } from './util';
 const zoneMatch = (): ExpressionSpecification => {
   const zm: any[] = ['match', ['get', 'z']];
   for (const k in ZC) zm.push(k, ZC[k]);
-  zm.push('#e3e1d6');
+  zm.push(T.dark ? '#2b3b44' : '#e3e1d6');
   return zm as ExpressionSpecification;
 };
 const ramp = (v: any): ExpressionSpecification => ['step', v, HB[0][1], 4, HB[1][1], 6, HB[2][1], 9, HB[3][1], 13, HB[4][1], 21, HB[5][1]];
@@ -30,7 +31,7 @@ export const heights: MapLayerModule = {
   add(map, D) {
     ensureSource(map, 'z', () => ({ type: 'geojson', data: strip(D.zoning) }));
     ensureSource(map, 'pl', () => ({ type: 'geojson', data: strip(D.plan) }));
-    map.addLayer({ id: 'h-fill', type: 'fill', source: 'z', paint: { 'fill-color': ['case', ['has', 'tb'], ramp(['get', 'tb']), ['==', ['get', 'tf'], 'formula'], FORMULA_COLOR, NO_DATA_COLOR], 'fill-opacity': EST_OPACITY } });
+    map.addLayer({ id: 'h-fill', type: 'fill', source: 'z', paint: { 'fill-color': ['case', ['has', 'tb'], ramp(['get', 'tb']), ['==', ['get', 'tf'], 'formula'], FORMULA_COLOR, T.dark ? '#2b3b44' : NO_DATA_COLOR], 'fill-opacity': EST_OPACITY } });
     // heights-plan strips: tb is the plan height for a 300 m² lot in the zone under it (scripts/build_app_data.py)
     map.addLayer({ id: 'p-fill', type: 'fill', source: 'pl', filter: ['has', 'tb'], paint: { 'fill-color': ramp(['get', 'tb']), 'fill-opacity': 0.95 } });
   },
@@ -54,5 +55,5 @@ export const heights: MapLayerModule = {
 
 export const zoneLines: MapLayerModule = {
   id: 'zone-lines', group: 'context', layerIds: ['z-line'],
-  add(map) { map.addLayer({ id: 'z-line', type: 'line', source: 'z', paint: { 'line-color': '#fbfbf2', 'line-width': 0.5 } }); },
+  add(map) { map.addLayer({ id: 'z-line', type: 'line', source: 'z', paint: { 'line-color': T.land, 'line-width': 0.5 } }); },
 };

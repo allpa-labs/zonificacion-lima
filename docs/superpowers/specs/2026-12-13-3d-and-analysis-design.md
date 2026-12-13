@@ -54,13 +54,21 @@ taller than today.
   steps), and the share of the 250 m ring in shadow at the chosen hour, today versus allowed.
 - **Crowding.** Residents per building = floors × footprint × 0.8 saleable / 70 m² per flat × 3 people per
   flat (the `impact` constants already in rules.json). Only residential and commercial zones (R*, C*, VT)
-  count. Summed on a 100 m grid and shown as residents per hectare. The switch shows today, allowed, or the
-  increase.
+  count, and commercial zones (CV, CZ, CM) count half their floor area as housing (`impact.mixed_share`,
+  an assumption). Today's total is then scaled to the 2025 census of the three districts (261,323,
+  `impact.census`). The same factor applies to the allowed scenario and to traffic. Uncalibrated, the model
+  gave about 288k. Summed on a 100 m grid and shown as residents per hectare. The switch shows today,
+  allowed, or the increase.
 - **Traffic (simulated).** Morning peak car trips = flats × 1 car × 0.4 trips per car in the peak hour (a
   stated assumption, in `rules.json` `traffic`). Each cell's trips start at the nearest street node and follow
   the shortest path over the OSM street network to the nearest avenue that has an IMP width. Flows are summed
   per street segment and coloured by cars per hour. The tapped point shows its nearest street, today versus
   allowed.
+
+## Performance
+The model build (about 250 ms), the shadows (about 50 ms for each slider step) and the sun hours at the
+tapped point run in a Web Worker (`src/workers/`). Shadow requests are coalesced, so the latest one wins,
+and they reach MapLibre as blob URLs so that it parses them off the main thread.
 
 ## Left to the builder
 Exact colours and breaks, the performance tactics (spatial bins), and how the URL keeps the layer state.

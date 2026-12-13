@@ -66,7 +66,11 @@ export function MapView({ events, children }: { events: MapEvents; children?: Re
       if (s.cur) {
         pin.setLngLat(s.cur.p).addTo(map);
         (map.getSource('ring') as maplibregl.GeoJSONSource).setData(ringPolygon(s.cur.p));
-      } else pin.remove();
+      } else {
+        pin.remove();
+        // the 250 m ring goes with the place
+        (map.getSource('ring') as maplibregl.GeoJSONSource).setData({ type: 'FeatureCollection', features: [] });
+      }
       pinEl.style.display = s.view === 'bordes' ? 'none' : '';
       callout();
     };

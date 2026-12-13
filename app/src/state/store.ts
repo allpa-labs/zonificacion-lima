@@ -1,10 +1,11 @@
 // App state shared by the map and the panels.
 import { create } from 'zustand';
-import { buildModel, type Model } from '../domain/analysis';
+import type { Model } from '../domain/analysis';
 import type { HeightEstimates } from '../domain/buildings';
 import type { Day } from '../domain/daylight';
 import { bldZones, context, type Ctx } from '../domain/engine';
 import type { Addresses, Dataset, FC, Inputs, LngLat, OsmProps, PolyGeometry, Rules } from '../domain/types';
+import { buildModelAsync } from './compute';
 import { parseHash, type View } from './url';
 
 /** The Comprar form, as typed. */
@@ -86,5 +87,6 @@ export const useApp = create<AppState>((set, get) => ({
 function rebuild(get: () => AppState, set: (p: Partial<AppState>) => void) {
   const { D, R, est } = get();
   if (!D || !R) return;
-  try { set({ model: buildModel(D, R, est) }); } catch (e) { console.error(e); }
+  // off the main thread; a newer build (more data arrived) supersedes this one
+  buildModelAsync(D, R, est).then((model) => { if (model) set({ model }); }, (e) => console.error(e));
 }

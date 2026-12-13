@@ -1,4 +1,5 @@
 // OpenStreetMap buildings: outlines with floors, the "no floors yet" list, and satellite-flagged new buildings.
+import { T } from '../theme';
 import type { MapLayerModule } from '../types';
 import { EMPTY, show, strip } from './util';
 
@@ -6,7 +7,7 @@ export const osm: MapLayerModule = {
   id: 'osm', group: 'context', layerIds: ['osm-l'],
   add(map, D) {
     map.addSource('osm', { type: 'geojson', data: strip(D.osm) });
-    map.addLayer({ id: 'osm-l', type: 'line', source: 'osm', minzoom: 15, paint: { 'line-color': '#13242e', 'line-width': ['interpolate', ['linear'], ['get', 'lv'], 1, 0.4, 10, 1, 25, 2], 'line-opacity': 0.55 } });
+    map.addLayer({ id: 'osm-l', type: 'line', source: 'osm', minzoom: 15, paint: { 'line-color': T.ink, 'line-width': ['interpolate', ['linear'], ['get', 'lv'], 1, 0.4, 10, 1, 25, 2], 'line-opacity': 0.55 } });
   },
   update(map, s) { map.setPaintProperty('osm-l', 'line-opacity', s.view === 'mapear' ? 0.9 : 0.55); },
 };

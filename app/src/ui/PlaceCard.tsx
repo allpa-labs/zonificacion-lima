@@ -1,14 +1,15 @@
 // The selected place, Apple-Maps style: what and where it is, then a row of metrics that each open their map layer.
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Model } from '../domain/analysis';
 import { allowedAt } from '../domain/buildings';
 import { cellAt, perHa } from '../domain/crowding';
-import { sunHours, type Day } from '../domain/daylight';
+import type { Day } from '../domain/daylight';
 import type { Ctx } from '../domain/engine';
 import { fmt } from '../domain/geometry';
 import { edgeNear, exitNear } from '../domain/traffic';
 import type { Dataset, Rules } from '../domain/types';
 import { buildingAt } from '../map/layers/analysis';
+import { sunAsync } from '../state/compute';
 import { useApp, type Analysis } from '../state/store';
 import { ZC } from './palette';
 
@@ -20,14 +21,14 @@ export interface PlaceMetrics {
   cars: { hoy: number; max: number } | null;
 }
 
-export function placeMetrics(D: Dataset, M: Model | null, c: Ctx, day: Day): PlaceMetrics {
+export function placeMetrics(D: Dataset, M: Model | null, c: Ctx): PlaceMetrics {
   const a = allowedAt(D, c.p), b = buildingAt(M, c.p);
   if (!M) return { allowed: a.floors, zone: a.zone, today: null, sun: null, crowd: null, cars: null };
   const cell = cellAt(M.grid, c.p), e = edgeNear(M.G, M.flows, c.p, 80) ?? exitNear(M.G, M.flows, c.p);
   return {
     allowed: a.floors, zone: a.zone,
     today: b ? { floors: b.floors, src: b.src } : null,
-    sun: { hoy: sunHours(c.p, M.bins, 'hoy', day), max: sunHours(c.p, M.bins, 'max', day) },
+    sun: null,
     crowd: cell ? { hoy: perHa(cell.hoy, M.grid.size), max: perHa(cell.max, M.grid.size) } : null,
     cars: e ? { hoy: e.hoy, max: e.max } : null,
   };
@@ -50,7 +51,17 @@ function Metric({ k, label, hoy, max, fmtv, unit, on, worse }: { k: Analysis; la
 
 export function PlaceCard({ D, R, cur }: { D: Dataset; R: Rules; cur: Ctx }) {
   const model = useApp((s) => s.model), day = useApp((s) => s.day), analysis = useApp((s) => s.analysis), clear = useApp((s) => s.clearSelection);
-  const m = useMemo(() => placeMetrics(D, model, cur, day), [D, model, cur, day]);
+  const m0 = useMemo(() => placeMetrics(D, model, cur), [D, model, cur]);
+  // sun hours come from the worker, a moment later
+  const [sun, setSun] = useState<PlaceMetrics['sun']>(null);
+  useEffect(() => {
+    setSun(null);
+    if (!model) return;
+    let live = true;
+    sunAsync(cur.p, day).then((r) => { if (live && r) setSun(r); });
+    return () => { live = false; };
+  }, [model, cur, day]);
+  const m = { ...m0, sun };
   const zname = cur.z ? R.zone_names?.[cur.z] ?? cur.z : 'Sin zona';
   const src = m.today?.src === 'osm' ? 'OpenStreetMap' : m.today?.src === 'estimado' ? 'estimado' : null;
   return (
@@ -73,7 +84,8 @@ export function PlaceCard({ D, R, cur }: { D: Dataset; R: Rules; cur: Ctx }) {
       </div>
       {model ? (
         <div className="metrics">
-          {m.sun ? <Metric k="sol" label={`Sol directo · 21 ${day}`} hoy={m.sun.hoy} max={m.sun.max} fmtv={hrs} unit="" on={analysis === 'sol'} worse="down" /> : null}
+          {m.sun ? <Metric k="sol" label={`Sol directo · 21 ${day}`} hoy={m.sun.hoy} max={m.sun.max} fmtv={hrs} unit="" on={analysis === 'sol'} worse="down" />
+            : <div className="metric wait" aria-busy="true"><span className="ml">Sol directo · 21 {day}</span><span className="mv">…</span></div>}
           {m.crowd ? <Metric k="densidad" label="Habitantes / ha" hoy={m.crowd.hoy} max={m.crowd.max} fmtv={r0} unit="" on={analysis === 'densidad'} worse="up" /> : null}
           {m.cars ? <Metric k="trafico" label="Autos / hora punta" hoy={m.cars.hoy} max={m.cars.max} fmtv={r0} unit="" on={analysis === 'trafico'} worse="up" /> : null}
         </div>
