@@ -45,7 +45,7 @@ export function MapearView() {
         <li>Si el edificio está en obra, anota los pisos solo cuando la estructura esté terminada.</li></ol></div>
       <div className="card"><h3>Calles con más edificios por contar</h3><p className="soft">Toca una calle para verla. En el mapa, contorno <span style={MAGENTA}>magenta</span>: prioridad alta (edificio grande o probablemente alto); <span style={AMBER}>ámbar</span>: prioridad media; gris: el resto. Los de contorno negro ya tienen pisos.</p>
         <ul className="list" id="mp-st">{D ? <StreetsToMap D={D} onPick={pickStreet} /> : null}</ul>
-        <p className="soft" style={{ margin: '8px 0 0' }}>La prioridad usa una estimación satelital de 2020 solo para ordenar. No la mostramos ni la cargamos en OpenStreetMap porque subestima los edificios altos.</p></div>
+        <p className="soft" style={{ margin: '8px 0 0' }}>La prioridad usa una estimación satelital de 2020 (3D-GloBFP). En la vista 3D la mostramos en tono pálido, como “estimada”, mientras falte el conteo; no la cargamos en OpenStreetMap porque subestima los edificios altos.</p></div>
       {M && (M.nuevos || []).length ? (
         <div className="card" id="mp-nw-card"><h3>Posibles edificios nuevos</h3><p className="soft">Comparamos fotos satelitales de abril de 2022 y abril de 2026. <span style={MAGENTA}>●</span> Apareció una sombra nueva: probablemente una torre alta. <span style={MAGENTA}>○</span> Algo cambió mucho: una obra, una demolición o un techo nuevo, de cualquier altura. Toca uno para verlo y, si pasas por ahí, cuenta sus pisos.</p>
           <ul className="list" id="mp-nw"><NewBuildings D={D!} onPick={pickNew} /></ul>

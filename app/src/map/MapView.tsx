@@ -6,8 +6,14 @@ import { useEffect, useRef } from 'react';
 import { cen, inPoly, ringPolygon } from '../domain/geometry';
 import { useApp } from '../state/store';
 import { mapRef } from './mapRef';
+import { allowedAt } from '../domain/buildings';
+import { buildingAt, hoverAt } from './layers/analysis';
 import { addAll, updateAll } from './registry';
 import { ATTRIBUTION, baseStyle, MAP_LOCALE } from './style';
+
+/** Store fields the map layers follow. */
+const KEYS = ['view', 'mode', 'cur', 'threeD', 'analysis', 'scenario', 'day', 'hour', 'model'] as const;
+const viewState = (s: ReturnType<typeof useApp.getState>) => ({ view: s.view, mode: s.mode, threeD: s.threeD, analysis: s.analysis, scenario: s.scenario, day: s.day, hour: s.hour, model: s.model, cur: s.cur });
 
 const HERE = () => location.href.replace(/[?#].*$/, '').replace(/[^/]*$/, '');
 
@@ -27,10 +33,10 @@ export function MapView({ events, children }: { events: MapEvents; children?: Re
   useEffect(() => {
     const map = new maplibregl.Map({ container: el.current!, center: [-77.045, -12.095], zoom: 13.4, attributionControl: false, locale: MAP_LOCALE, style: baseStyle(HERE()) });
     mapRef.current = map;
-    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+    map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
     const geo = new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, fitBoundsOptions: { maxZoom: 17 }, showAccuracyCircle: false });
     mapRef.geo = geo;
-    map.addControl(geo, 'top-right');
+    map.addControl(geo, 'bottom-right');
     map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: ATTRIBUTION }));
     // start the attribution folded: on phones the open box covers the map
     map.once('load', () => { const a = document.querySelector('.maplibregl-ctrl-attrib'); if (a) { a.classList.remove('maplibregl-compact-show'); a.removeAttribute('open'); } });
@@ -39,22 +45,36 @@ export function MapView({ events, children }: { events: MapEvents; children?: Re
     pinEl.className = 'pin';
     const pin = new maplibregl.Marker({ element: pinEl, anchor: 'bottom' });
     let ready = false, styleLoaded = false;
+    // the short answer at the pin; the panel holds the detail
+    const call = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: [0, -34], className: 'callout', maxWidth: '240px' });
+    const callout = () => {
+      const s = useApp.getState();
+      if (!s.cur || !s.D || s.view === 'bordes') { call.remove(); return; }
+      const a = allowedAt(s.D, s.cur.p), b = buildingAt(s.model, s.cur.p);
+      const today = b && b.floors ? `${b.floors} hoy${b.src === 'estimado' ? ' (est.)' : ''}` : b ? 'altura sin dato' : 'sin edificio';
+      const el = document.createElement('div');
+      const big = document.createElement('b'); big.textContent = a.floors ? `${a.floors} pisos` : 'Sin altura fijada';
+      const sm = document.createElement('span'); sm.textContent = a.floors ? `permitidos · ${today}` : today;
+      el.append(big, sm);
+      call.setLngLat(s.cur.p).setDOMContent(el).addTo(map);
+    };
 
     const sync = () => {
       if (!ready) return;
       const s = useApp.getState();
-      updateAll(map, { view: s.view, mode: s.mode });
+      updateAll(map, viewState(s));
       if (s.cur) {
         pin.setLngLat(s.cur.p).addTo(map);
         (map.getSource('ring') as maplibregl.GeoJSONSource).setData(ringPolygon(s.cur.p));
       } else pin.remove();
       pinEl.style.display = s.view === 'bordes' ? 'none' : '';
+      callout();
     };
 
     const start = () => {
       const s = useApp.getState();
       if (!s.D || ready || !styleLoaded) return;
-      addAll(map, s.D, { view: s.view, mode: s.mode });
+      addAll(map, s.D, viewState(s));
       for (const f of s.D.districts.features) {
         const c = cen(f);
         if (!inPoly(c, f.geometry)) continue;
@@ -73,9 +93,18 @@ export function MapView({ events, children }: { events: MapEvents; children?: Re
     map.on('load', () => { styleLoaded = true; start(); });
     const unsub = useApp.subscribe((s, prev) => {
       if (!ready && s.D) start();
-      if (s.view !== prev.view || s.mode !== prev.mode || s.cur !== prev.cur) sync();
+      if (KEYS.some((k) => s[k] !== prev[k])) sync();
+      if (s.threeD !== prev.threeD) map.easeTo({ pitch: s.threeD ? 58 : 0, bearing: s.threeD ? -18 : 0, zoom: s.threeD ? Math.max(map.getZoom(), 15.6) : map.getZoom(), duration: 900 });
       if (s.D?.todo && s.D.todo !== prev.D?.todo) (map.getSource('todo') as maplibregl.GeoJSONSource | undefined)?.setData(s.D.todo as any);
     });
+
+    // hover outline on buildings (mouse only)
+    map.on('mousemove', (e) => {
+      if (!ready || map.getZoom() < 15 || matchMedia('(hover: none)').matches) return;
+      const b = hoverAt(map, useApp.getState().model, [e.lngLat.lng, e.lngLat.lat]);
+      map.getCanvas().style.cursor = b ? 'pointer' : '';
+    });
+    map.on('mouseout', () => { if (ready) hoverAt(map, null, null); });
 
     map.on('click', (e) => {
       const s = useApp.getState();

@@ -12,7 +12,8 @@ const zoneMatch = (): ExpressionSpecification => {
 };
 const ramp = (v: any): ExpressionSpecification => ['step', v, HB[0][1], 4, HB[1][1], 6, HB[2][1], 9, HB[3][1], 13, HB[4][1], 21, HB[5][1]];
 const EST_OPACITY: ExpressionSpecification = ['case', ['==', ['get', 'tf'], 'estimate'], 0.45, 0.9];
-const fo = (view: string) => (view === 'mapear' ? 0.22 : null);
+/** Base fills fade behind the Colaborar outlines and behind an analysis layer. */
+const fo = (view: string, a?: string) => (view === 'mapear' ? 0.22 : a && a !== 'none' ? 0.18 : null);
 
 export const zoning: MapLayerModule = {
   id: 'zoning', label: 'Zonas', group: 'base', layerIds: ['z-fill'],
@@ -20,7 +21,7 @@ export const zoning: MapLayerModule = {
     ensureSource(map, 'z', () => ({ type: 'geojson', data: strip(D.zoning) }));
     map.addLayer({ id: 'z-fill', type: 'fill', source: 'z', layout: { visibility: 'none' }, paint: { 'fill-color': zoneMatch(), 'fill-opacity': 0.88 } });
   },
-  update(map, s) { show(map, 'z-fill', s.mode === 'z'); map.setPaintProperty('z-fill', 'fill-opacity', fo(s.view) ?? 0.88); },
+  update(map, s) { show(map, 'z-fill', s.mode === 'z'); map.setPaintProperty('z-fill', 'fill-opacity', fo(s.view, s.analysis) ?? 0.88); },
   legend: () => <div className="g">{ZLEG.map(([c, n]) => <div key={c}><span className="sw" style={{ background: ZC[c] }}></span>{n}</div>)}</div>,
 };
 
@@ -35,8 +36,8 @@ export const heights: MapLayerModule = {
   },
   update(map, s) {
     show(map, 'h-fill', s.mode === 'h'); show(map, 'p-fill', s.mode === 'h');
-    map.setPaintProperty('p-fill', 'fill-opacity', fo(s.view) ?? 0.95);
-    map.setPaintProperty('h-fill', 'fill-opacity', fo(s.view) ?? EST_OPACITY);
+    map.setPaintProperty('p-fill', 'fill-opacity', fo(s.view, s.analysis) ?? 0.95);
+    map.setPaintProperty('h-fill', 'fill-opacity', fo(s.view, s.analysis) ?? EST_OPACITY);
   },
   legend: (s) => (
     <>

@@ -117,3 +117,13 @@ export function edgeNear(G: Graph, F: Flows, p: LngLat, m = 60): { e: number; ho
   });
   return best < 0 ? null : { e: best, hoy: F.hoy[best], max: F.max[best] };
 }
+
+/** Cars per hour where the streets near p meet an avenue: the busiest avenue entry within `m` metres. */
+export function exitNear(G: Graph, F: Flows, p: LngLat, m = 200): { hoy: number; max: number } | null {
+  let best: { hoy: number; max: number } | null = null;
+  G.nodes.forEach((q, i) => {
+    if (F.exitMax[i] <= 0 || dist(p, q) > m) return;
+    if (!best || F.exitMax[i] > best.max) best = { hoy: F.exitHoy[i], max: F.exitMax[i] };
+  });
+  return best;
+}
