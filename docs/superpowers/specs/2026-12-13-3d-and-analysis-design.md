@@ -67,8 +67,7 @@ taller than today.
 
 ## Performance
 The model build (about 250 ms), the shadows (about 50 ms for each slider step) and the sun hours at the
-tapped point run in a Web Worker (`src/workers/`). Shadow requests are coalesced, so the latest one wins,
-and they reach MapLibre as blob URLs so that it parses them off the main thread.
+tapped point run in a Web Worker (`src/workers/`). Shadow requests are coalesced, so the latest one wins.
 
 ## Left to the builder
 Exact colours and breaks, the performance tactics (spatial bins), and how the URL keeps the layer state.

@@ -42,8 +42,6 @@ export function buildingAt(M: Model | null | undefined, p: LngLat): Building | n
 
 const src = (map: MLMap, id: string) => map.getSource(id) as GeoJSONSource | undefined;
 let lastModel: Model | null = null, lastShadow = '';
-/** blob URLs of the shadows on the map, freed when replaced */
-const urls: string[] = [];
 
 export const buildings3d: MapLayerModule = {
   id: 'buildings-3d', group: 'analysis', layerIds: ['b3-osm', 'b3-est', 'b3-ghost'],
@@ -80,8 +78,6 @@ export const sunLayer: MapLayerModule = {
     // computed in the worker; a newer request (slider still moving) supersedes this one
     shadowsAsync(s.day ?? 'jun', s.hour ?? 9, s.scenario !== 'hoy').then((r) => {
       if (!r || lastShadow !== key) return;
-      for (const u of urls.splice(0)) URL.revokeObjectURL(u);
-      for (const v of [r.hoy, r.max]) if (typeof v === 'string') urls.push(v);
       src(map, 'sh-hoy')?.setData(r.hoy);
       if (r.max) src(map, 'sh-max')?.setData(r.max);
     });

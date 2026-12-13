@@ -12,7 +12,6 @@ export type Req =
 
 /** A model without its bins (a class, rebuilt where it is received). */
 export type ModelData = Omit<Model, 'bins'>;
-/** GeoJSON for the map: blob URLs in the browser (MapLibre parses them off the main thread), objects elsewhere. */
 export interface ShadowFCs { hoy: any; max: any | null }
 
 let M: Model | null = null;
@@ -28,10 +27,6 @@ export function run(q: Req): ModelData | ShadowFCs | { hoy: number; max: number 
     return rest;
   }
   if (!M) return null;
-  if (q.k === 'shadows') {
-    const out = (x: object) => (typeof Blob !== 'undefined' && typeof URL.createObjectURL === 'function' && typeof window === 'undefined'
-      ? URL.createObjectURL(new Blob([JSON.stringify(x)], { type: 'application/json' })) : x);
-    return { hoy: out(fc('hoy', q.day, q.hour)), max: q.max ? out(fc('max', q.day, q.hour)) : null };
-  }
+  if (q.k === 'shadows') return { hoy: fc('hoy', q.day, q.hour), max: q.max ? fc('max', q.day, q.hour) : null };
   return { hoy: sunHours(q.p, M.bins, 'hoy', q.day), max: sunHours(q.p, M.bins, 'max', q.day) };
 }
