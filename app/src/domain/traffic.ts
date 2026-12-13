@@ -78,7 +78,22 @@ export function snapper(G: Graph, T: Tree, cell = 0.002) {
   };
 }
 
-export interface TrafficK { peak_trips_per_car: number }
+export interface TrafficK {
+  peak_trips_per_car: number;
+  /** share of trips by Lima clock hour (any scale): the model's flows are for the busiest hour */
+  by_hour?: Record<string, number>;
+}
+export const TRAFFIC_HOURS: [number, number] = [6, 22];
+
+/** Flows at a clock hour as a share of the busiest hour, interpolated between whole hours (1 without a profile). */
+export function hourFactor(T: TrafficK, hour: number): number {
+  const P = T.by_hour;
+  if (!P) return 1;
+  const v = (h: number) => P[String(h)] ?? 0, peak = Math.max(...Object.values(P));
+  if (!(peak > 0)) return 1;
+  const a = Math.floor(hour), t = hour - a;
+  return ((1 - t) * v(a) + t * v(a + 1)) / peak;
+}
 export const peakTrips = (b: Building, s: Scenario, K: ImpactK = DEFAULT_K, T: TrafficK = { peak_trips_per_car: 0.4 }) => flats(b, s, K) * K.cars_per_flat * T.peak_trips_per_car;
 
 export interface Flows { hoy: Float64Array; max: Float64Array; /** trips arriving at each avenue node */ exitHoy: Float64Array; exitMax: Float64Array }

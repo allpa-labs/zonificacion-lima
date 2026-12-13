@@ -198,3 +198,12 @@ aside[data-place] :is(#v-comprar,#v-vecinos)>p:first-child{display:none}
  .app[data-detent=half] .maplibregl-ctrl-bottom-right,.app[data-detent=full] .maplibregl-ctrl-bottom-right{display:none}
  .hn{font-size:40px}
 }
+
+/* traffic: the day's profile, one bar per hour (tap to jump) */
+.day{display:flex;align-items:flex-end;gap:2px;height:46px;margin:2px 0 14px}
+.day button{all:unset;cursor:pointer;flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;position:relative}
+.day button span{display:block;border-radius:3px 3px 0 0;background:var(--line);min-height:2px}
+.day button[aria-pressed=true] span{background:var(--mag)}
+.day button:hover:not([aria-pressed=true]) span{background:var(--soft)}
+.day button:focus-visible{outline:2px solid var(--mag)}
+.day em{position:absolute;top:100%;left:0;font-style:normal;font-size:10.5px;color:var(--soft)}

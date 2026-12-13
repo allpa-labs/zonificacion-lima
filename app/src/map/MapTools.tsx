@@ -1,6 +1,7 @@
 // Floating map controls: the 3D switch, the layer picker ("Capas"), and the dock of the active analysis layer.
 import { useEffect, useRef, useState } from 'react';
 import { DAYS } from '../domain/daylight';
+import { hourFactor, TRAFFIC_HOURS } from '../domain/traffic';
 import { useApp, type Analysis } from '../state/store';
 import { totals, C } from './layers/analysis';
 import { baseFor } from './registry';
@@ -8,7 +9,7 @@ import { baseFor } from './registry';
 const ANALYSES: { k: Exclude<Analysis, 'none'>; t: string; d: string; icon: string }[] = [
   { k: 'sol', t: 'Sol y sombra', d: 'Sombras por hora, hoy y con lo permitido', icon: '☀' },
   { k: 'densidad', t: 'Densidad', d: 'Habitantes por hectárea', icon: '◼' },
-  { k: 'trafico', t: 'Tráfico simulado', d: 'Autos en hora punta hacia las avenidas', icon: '↗' },
+  { k: 'trafico', t: 'Tráfico simulado', d: 'Autos por hora hacia las avenidas, de 6:00 a 22:00', icon: '↗' },
 ];
 
 export function MapTools() {
@@ -68,7 +69,8 @@ export function Dock() {
   const s = useApp();
   const R = s.R;
   if (s.analysis === 'none' && !s.threeD) return null;
-  const T = s.model ? totals(s.model) : null;
+  const TK = s.model?.TK, f = TK ? hourFactor(TK, s.hour) : 1;
+  const T = s.model ? totals(s.model, f) : null;
   const sc = (opts: [typeof s.scenario, string][]) => (
     <div className="seg" role="group" aria-label="Escenario">
       {opts.map(([k, l]) => <button key={k} aria-pressed={s.scenario === k} onClick={() => s.setScenario(k)}>{l}</button>)}
@@ -83,7 +85,7 @@ export function Dock() {
       <div className="seg" role="group" aria-label="Día">
         {(Object.keys(DAYS) as (keyof typeof DAYS)[]).map((d) => <button key={d} aria-pressed={s.day === d} onClick={() => s.setSun(d, s.hour)}>{d === 'jun' ? '21 jun · invierno' : '21 dic · verano'}</button>)}
       </div>
-      <label className="slider"><span>{hh(s.hour)}</span><input type="range" min={7} max={17} step={0.5} value={s.hour} onChange={(e) => s.setSun(s.day, +e.target.value)} aria-label="Hora" /></label>
+      <label className="slider"><span>{hh(s.hour)}</span><input type="range" min={7} max={17} step={0.5} value={Math.min(17, Math.max(7, s.hour))} onChange={(e) => s.setSun(s.day, +e.target.value)} aria-label="Hora" /></label>
       <div className="keys"><span><i style={{ background: C.shadow, opacity: 0.6 }} />Sombra hoy</span>{s.scenario !== 'hoy' ? <span><i style={{ background: C.ghost, opacity: 0.5 }} />Sombra nueva con lo permitido</span> : null}</div>
     </>);
     note = R?.daylight?.src ?? '';
@@ -97,12 +99,23 @@ export function Dock() {
     </>);
     note = R?.impact?.src?.assume ?? '';
   } else if (s.analysis === 'trafico') {
-    title = 'Tráfico simulado · hora punta de la mañana';
+    title = `Tráfico simulado · ${hh(s.hour)}`;
+    const P = TK?.by_hour, hours = Array.from({ length: TRAFFIC_HOURS[1] - TRAFFIC_HOURS[0] + 1 }, (_, i) => TRAFFIC_HOURS[0] + i);
     body = (<>
       {sc([['hoy', 'Hoy'], ['max', 'Con lo permitido']])}
+      {P ? (
+        <div className="day" role="group" aria-label="Hora del día">
+          {hours.map((h) => (
+            <button key={h} aria-pressed={Math.floor(s.hour) === h} title={`${h}:00`} onClick={() => s.setSun(s.day, h)}>
+              <span style={{ height: `${Math.round(100 * hourFactor(TK!, h))}%` }} /><em>{h % 3 === 0 ? h : ''}</em>
+            </button>
+          ))}
+        </div>
+      ) : null}
+      <label className="slider"><span>{hh(s.hour)}</span><input type="range" min={TRAFFIC_HOURS[0]} max={TRAFFIC_HOURS[1]} step={0.5} value={Math.min(TRAFFIC_HOURS[1], Math.max(TRAFFIC_HOURS[0], s.hour))} onChange={(e) => s.setSun(s.day, +e.target.value)} aria-label="Hora" /></label>
       <Ramp R={C.traffic} labels={['<50', '150', '400', '800', '+']} />
-      <p className="unit">autos por hora en cada tramo · ● autos que llegan a cada avenida</p>
-      {T ? <p className="tot"><b>{n0(T.ch)}</b> autos/hora hacia las avenidas hoy → <b className="m">{n0(T.cm)}</b> con lo permitido</p> : null}
+      <p className="unit">autos por hora en cada tramo a las {hh(s.hour)} · ● autos que llegan a cada avenida</p>
+      {T ? <p className="tot"><b>{n0(T.ch)}</b> autos/hora hacia las avenidas a las {hh(s.hour)} hoy → <b className="m">{n0(T.cm)}</b> con lo permitido</p> : null}
     </>);
     note = R?.traffic?.src ?? '';
   } else {

@@ -98,3 +98,20 @@ describe('crowding and traffic', () => {
     expect(M.flows.max.reduce((a, x) => a + x, 0)).toBeGreaterThan(M.flows.hoy.reduce((a, x) => a + x, 0));
   });
 });
+
+describe('traffic by hour', async () => {
+  const { hourFactor } = await import('../src/domain/traffic');
+  const P = { by_hour: { '7': 0.9, '8': 1, '9': 0.7, '22': 0.25 }, peak_trips_per_car: 0.4 };
+  it('is 1 at the busiest hour and scales the others, interpolating between hours', () => {
+    expect(hourFactor(P, 8)).toBe(1);
+    expect(hourFactor(P, 7)).toBeCloseTo(0.9);
+    expect(hourFactor(P, 8.5)).toBeCloseTo(0.85);
+    expect(hourFactor({ peak_trips_per_car: 0.4 }, 15)).toBe(1);
+    expect(hourFactor(P, 3)).toBe(0);
+  });
+  it('the published profile peaks in the morning and the evening', () => {
+    const T = raw('rules').traffic ?? {};
+    const pub = JSON.parse(require('node:fs').readFileSync('public/data/rules.json', 'utf8')).traffic;
+    expect(hourFactor(pub, 8)).toBe(1); expect(hourFactor(pub, 18)).toBeGreaterThan(hourFactor(pub, 12)); expect(T).toBeDefined();
+  });
+});

@@ -6,7 +6,7 @@ import { cellAt, perHa } from '../domain/crowding';
 import type { Day } from '../domain/daylight';
 import type { Ctx } from '../domain/engine';
 import { fmt } from '../domain/geometry';
-import { edgeNear, exitNear } from '../domain/traffic';
+import { edgeNear, exitNear, hourFactor } from '../domain/traffic';
 import type { Dataset, Rules } from '../domain/types';
 import { buildingAt } from '../map/layers/analysis';
 import { sunAsync } from '../state/compute';
@@ -50,7 +50,7 @@ function Metric({ k, label, hoy, max, fmtv, unit, on, worse }: { k: Analysis; la
 }
 
 export function PlaceCard({ D, R, cur }: { D: Dataset; R: Rules; cur: Ctx }) {
-  const model = useApp((s) => s.model), day = useApp((s) => s.day), analysis = useApp((s) => s.analysis), clear = useApp((s) => s.clearSelection);
+  const model = useApp((s) => s.model), day = useApp((s) => s.day), hour = useApp((s) => s.hour), analysis = useApp((s) => s.analysis), clear = useApp((s) => s.clearSelection);
   const m0 = useMemo(() => placeMetrics(D, model, cur), [D, model, cur]);
   // sun hours come from the worker, a moment later
   const [sun, setSun] = useState<PlaceMetrics['sun']>(null);
@@ -87,7 +87,7 @@ export function PlaceCard({ D, R, cur }: { D: Dataset; R: Rules; cur: Ctx }) {
           {m.sun ? <Metric k="sol" label={`Sol directo · 21 ${day}`} hoy={m.sun.hoy} max={m.sun.max} fmtv={hrs} unit="" on={analysis === 'sol'} worse="down" />
             : <div className="metric wait" aria-busy="true"><span className="ml">Sol directo · 21 {day}</span><span className="mv">…</span></div>}
           {m.crowd ? <Metric k="densidad" label="Habitantes / ha" hoy={m.crowd.hoy} max={m.crowd.max} fmtv={r0} unit="" on={analysis === 'densidad'} worse="up" /> : null}
-          {m.cars ? <Metric k="trafico" label="Autos / hora punta" hoy={m.cars.hoy} max={m.cars.max} fmtv={r0} unit="" on={analysis === 'trafico'} worse="up" /> : null}
+          {m.cars ? <Metric k="trafico" label={`Autos / hora · ${Math.floor(hour)}:${hour % 1 ? '30' : '00'}`} hoy={m.cars.hoy * hourFactor(model.TK, hour)} max={m.cars.max * hourFactor(model.TK, hour)} fmtv={r0} unit="" on={analysis === 'trafico'} worse="up" /> : null}
         </div>
       ) : <p className="soft">Calculando sol, densidad y tráfico…</p>}
     </section>

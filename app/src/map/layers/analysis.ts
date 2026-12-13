@@ -5,6 +5,7 @@ import type { GeoJSONSource, Map as MLMap } from 'maplibre-gl';
 import type { Model } from '../../domain/analysis';
 import type { Building } from '../../domain/buildings';
 import { perHa } from '../../domain/crowding';
+import { hourFactor } from '../../domain/traffic';
 import { shadowsAsync } from '../../state/compute';
 import { inPoly } from '../../domain/geometry';
 import type { LngLat } from '../../domain/types';
@@ -117,10 +118,11 @@ export const trafficLayer: MapLayerModule = {
     show(map, 'tr-line', on); show(map, 'tr-exit', on);
     if (!on) return;
     if (s.model !== lastFlows) { lastFlows = s.model!; const f = fcs(s.model!); src(map, 'tr')?.setData(f.edges); src(map, 'tr-x')?.setData(f.exits); }
-    const k = s.scenario === 'hoy' ? 'hoy' : 'max';
-    map.setPaintProperty('tr-line', 'line-color', step(['get', k], C.traffic));
-    map.setPaintProperty('tr-line', 'line-width', ['interpolate', ['linear'], ['get', k], 0, 1.2, 100, 3, 500, 6, 1500, 10]);
-    map.setPaintProperty('tr-exit', 'circle-radius', ['interpolate', ['linear'], ['sqrt', ['get', k]], 0, 2, 40, 16]);
+    // flows are for the busiest hour; other hours scale them by the daily profile
+    const f = hourFactor(s.model!.TK, s.hour ?? 8), v: any = ['*', ['get', s.scenario === 'hoy' ? 'hoy' : 'max'], f];
+    map.setPaintProperty('tr-line', 'line-color', step(v, C.traffic));
+    map.setPaintProperty('tr-line', 'line-width', ['interpolate', ['linear'], v, 0, 1.2, 100, 3, 500, 6, 1500, 10]);
+    map.setPaintProperty('tr-exit', 'circle-radius', ['interpolate', ['linear'], ['sqrt', v], 0, 2, 40, 16]);
   },
 };
 
@@ -149,9 +151,9 @@ export function hoverAt(map: MLMap, M: Model | null, p: LngLat | null) {
 }
 
 /** Totals for the dock: residents today and allowed, and cars per hour reaching the avenues. */
-export function totals(M: Model) {
+export function totals(M: Model, f = 1) {
   let hoy = 0, max = 0, ch = 0, cm = 0;
   for (const c of M.grid.cells) { hoy += c.hoy; max += c.max; }
   for (let i = 0; i < M.flows.exitHoy.length; i++) { ch += M.flows.exitHoy[i]; cm += M.flows.exitMax[i]; }
-  return { hoy, max, ch, cm };
+  return { hoy, max, ch: ch * f, cm: cm * f };
 }
