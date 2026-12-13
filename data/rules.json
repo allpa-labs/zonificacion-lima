@@ -691,5 +691,16 @@
    "assume": "Supuestos: departamentos de 70 m², 80% del área techada vendible, área libre de la tabla (o 30%), 1 auto por departamento."
   },
   "water_lppd": 155
+ },
+ "traffic": {
+  "peak_trips_per_car": 0.4,
+  "src": "Supuesto (no calibrado): 0.4 viajes en auto por auto en la hora punta de la mañana, cada viaje sale hacia la avenida más cercana con ancho del IMP por el camino más corto. Tráfico simulado: no hay conteos."
+ },
+ "daylight": {
+  "days": {
+   "jun": "06-21",
+   "dic": "12-21"
+  },
+  "src": "Posición del sol con las fórmulas de la NOAA. Sombra de cada edificio como volumen recto a su altura; no cuenta árboles ni relieve."
  }
 }
