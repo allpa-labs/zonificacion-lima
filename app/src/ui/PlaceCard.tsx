@@ -67,8 +67,9 @@ export function PlaceCard({ D, R, cur }: { D: Dataset; R: Rules; cur: Ctx }) {
         {cur.w ? <span className="chip">Vía de {fmt(cur.w)} m</span> : null}
       </div>
       <div className="hero">
-        <div><span className="hn">{m.allowed ?? '—'}</span><span className="hl">pisos permitidos<br /><small>lote típico de 300 m², sin bonos</small></span></div>
-        <div className="today"><span className="hn s">{m.today?.floors ?? '—'}</span><span className="hl">{m.today ? 'pisos hoy' : 'sin edificio aquí'}{src ? <><br /><small className={m.today?.src === 'estimado' ? 'est' : ''}>{src}</small></> : null}</span></div>
+        {m.allowed ? <div><span className="hn">{m.allowed}</span><span className="hl">pisos permitidos<br /><small>lote típico de 300 m², sin bonos</small></span></div>
+          : <div><span className="hl">Sin altura fijada<br /><small>la zonificación no da pisos aquí (parque, equipamiento o regla especial)</small></span></div>}
+        <div className="today">{m.today?.floors ? <span className="hn s">{m.today.floors}</span> : null}<span className="hl">{m.today ? 'pisos hoy' : 'sin edificio aquí'}{src ? <><br /><small className={m.today?.src === 'estimado' ? 'est' : ''}>{src}</small></> : null}</span></div>
       </div>
       {model ? (
         <div className="metrics">
