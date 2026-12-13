@@ -1,5 +1,7 @@
 # Front-end foundation Implementation Plan
 
+**Status: done.** Every task below was completed and merged in #1 on 2026-12-11. Kept as history; the unticked boxes were not updated as the work went.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Rebuild `web/index.html` as a React + TypeScript + Vite app in `app/` that shows exactly the same numbers and text, with the map organised as a registry of layer modules.

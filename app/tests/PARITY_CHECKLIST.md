@@ -1,5 +1,7 @@
 # Side-by-side check: old `web/` (:8000) vs new `app/` (:5173)
 
+> **Historical record.** `web/` was retired in 6bed9a1, so this check can no longer be rerun. The goldens in `fixtures/golden.json.gz` carry the same guarantee in `npm test`.
+
 Checked 2026-12-11 in the in-app browser (Chromium). "Same text" = the active tab's visible text
 (`.view.on` innerText, whitespace collapsed) has the same length and SHA-1 in both.
 

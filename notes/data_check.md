@@ -2,6 +2,8 @@
 
 Run on 2026-12-07. Scripts are in `scripts/`; downloaded data is in `data/`.
 
+> **This is a dated log, newest sections last.** Read the later updates before acting on the early ones. In particular, the 2026-12-07 verdict and source table are superseded on two points: the ATN II heights now come from Ord. 1076-MML (Anexo 03, Cuadros 01–02), which replaces the Ord. 1015-MML tables, and San Isidro's heights plan has since been digitised (`data/si_alturas_2024.geojson`). The current limits are listed in the app under *Fuentes, método y límites*.
+
 ## Verdict
 
 The prototype is feasible on real data. Zoning polygons come from the IMP's public ArcGIS service, so nothing needs tracing from PDFs. The gap is **building parameters (height, minimum lot)**:

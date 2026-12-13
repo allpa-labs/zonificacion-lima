@@ -1,6 +1,8 @@
 # Front-end foundation: React + TypeScript + Vite
 
-Date: 2026-12-11 · Status: approved approach (A), design for project 1 of 3
+Date: 2026-12-11 · Status: built and merged in #1 (2026-12-11). Kept as history.
+
+> **Since then:** `web/` is retired and `pages.yml` now builds and publishes `app/dist`. The 3D and analysis design (branch `3d-and-analysis`, `docs/superpowers/specs/2026-12-13-3d-and-analysis-design.md`) draws the 3D buildings and analysis layers with MapLibre alone, so deck.gl was not added. It remains an option for later layers.
 
 ## Why
 
