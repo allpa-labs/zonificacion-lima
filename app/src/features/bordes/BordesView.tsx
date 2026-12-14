@@ -34,7 +34,7 @@ export function BordesView() {
   };
   return (
     <>
-      <p>En muchas avenidas límite, cada vereda se rige por otra ordenanza. Toca un punto del borde para comparar ambos lados, o un círculo blanco para ver una esquina de tres distritos.</p>
+      <p className="intro">En muchas avenidas límite, cada vereda se rige por otra ordenanza. Toca un punto del borde para comparar ambos lados.</p>
       <div className="kpis">
         <div className="kpi m"><b id="k1">{k[0]}</b><span>de los puntos del borde cambian de zona</span></div>
         <div className="kpi"><b id="k2">{k[1]}</b><span>se rigen por otra ordenanza</span></div>

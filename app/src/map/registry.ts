@@ -4,11 +4,12 @@ import type { Dataset } from '../domain/types';
 import { heights, zoneLines, zoning } from './layers/base';
 import { boundary, dispute, tripoints } from './layers/borders';
 import { newBuildings, osm, todo } from './layers/buildings';
+import { buildings3d, crowdLayer, selection, sunLayer, trafficLayer } from './layers/analysis';
 import { changes, districts, ring, streetHighlight, streetLabels } from './layers/context';
 import type { MapLayerModule, MapViewState } from './types';
 
 export const layers: MapLayerModule[] = [
-  zoning, heights, zoneLines, osm, todo, newBuildings, streetHighlight, changes, districts, ring, boundary, dispute, tripoints, streetLabels,
+  zoning, heights, crowdLayer, zoneLines, osm, todo, sunLayer, trafficLayer, newBuildings, streetHighlight, changes, districts, ring, selection, buildings3d, boundary, dispute, tripoints, streetLabels,
 ];
 /** The base layers the toggle switches between, by mode. */
 export const baseFor = (mode: 'z' | 'h') => (mode === 'z' ? zoning : heights);
