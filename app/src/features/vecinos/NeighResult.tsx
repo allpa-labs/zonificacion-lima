@@ -7,7 +7,7 @@ import { cen, dist, inPoly } from '../../domain/geometry';
 import type { Dataset, Rules } from '../../domain/types';
 import { Ext } from '../../ui/Ext';
 import { osmWayURL } from '../../ui/links';
-import { HB } from '../../ui/palette';
+import { FORMULA_COLOR, HB, NO_DATA_COLOR } from '../../ui/palette';
 import { Headline, LocationList, ZonesNote } from '../../ui/results';
 
 const RAD = 250;
@@ -74,7 +74,7 @@ export function NeighResult({ D, R, cur }: { D: Dataset; R: Rules; cur: Ctx }) {
       <div className="card"><LocationList D={D} R={R} c={c} /></div>
       <div className="card">
         <h3>Alturas permitidas alrededor</h3><p className="soft">Zonas a menos de {RAD} m, por pisos en un lote de 300 m² sin bonos.</p>
-        <div className="bars">{buck.map((x) => <Fragment key={x.b[2]}>{bar(x.b[2], x.n, x.b[1])}</Fragment>)}{bar('1.5(a+r)', nf, '#b9a7c9')}{bar('Sin dato', nn, '#d6d3c8')}</div>
+        <div className="bars">{buck.map((x) => <Fragment key={x.b[2]}>{bar(x.b[2], x.n, x.b[1])}</Fragment>)}{bar('1.5(a+r)', nf, FORMULA_COLOR)}{bar('Sin dato', nn, NO_DATA_COLOR)}</div>
       </div>
       <div className="card">
         <h3>Si construyen al lado: {R.neighbour_rule.title.toLowerCase()}</h3>

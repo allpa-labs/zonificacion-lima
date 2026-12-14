@@ -13,10 +13,10 @@ import type { MapLayerModule } from '../types';
 import { EMPTY, show } from './util';
 
 export const C = {
-  osm: '#b8ad97', est: '#e6dfcd', ghost: '#d6127e', shadow: '#1d2c45', sel: '#d6127e',
+  get osm() { return T.dark ? '#5A5F66' : '#C4C9D0'; }, get est() { return T.dark ? '#3A3D42' : '#E2E5E9'; }, get ghost() { return T.allowed; }, shadow: '#1d2c45', get sel() { return T.here; },
   crowd: [[100, '#eef0f7'], [250, '#c9d3ec'], [500, '#8ea6da'], [1000, '#4d6dc0'], [2000, '#283f95'], [1e9, '#121d55']] as [number, string][],
-  inc: [[50, '#fbe6f0'], [200, '#f5b3d2'], [500, '#e8679f'], [1000, '#c51b6f'], [1e9, '#7a0b42']] as [number, string][],
-  traffic: [[50, '#8cc5a3'], [150, '#e7c04f'], [400, '#e17f36'], [800, '#c7303a'], [1e9, '#6b0f2f']] as [number, string][],
+  inc: [[50, '#EEEAFC'], [200, '#D2C8F5'], [500, '#A796E6'], [1000, '#6E56CF'], [1e9, '#3F2D8A']] as [number, string][],
+  traffic: [[50, '#AFBDCB'], [150, '#e7c04f'], [400, '#e17f36'], [800, '#c7303a'], [1e9, '#6b0f2f']] as [number, string][],
 };
 const step = (get: any, R: [number, string][]): any => { const e: any[] = ['step', get, R[0][1]]; for (let i = 0; i < R.length - 1; i++) e.push(R[i][0], R[i + 1][1]); return e; };
 

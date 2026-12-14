@@ -16,9 +16,13 @@ import { feedback, hideSheet, phone, showMap, useToast } from './ui/feedback';
 import { PlaceCard } from './ui/PlaceCard';
 import { Sources } from './ui/Sources';
 import { Tabs } from './ui/Tabs';
+import { IconLocate } from './ui/icons';
 
 const GEO_HELP = 'Si estás en tu edificio, el mapa te lleva directo a él.';
+const GEO_BUSY = 'Buscando tu ubicación…';
+const GEO_ERR = 'No pudimos obtener tu ubicación. Revisa que el navegador tenga permiso, o toca tu edificio en el mapa.';
 const DATA = 'data/';
+const LOAD_ERR = 'No se pudieron cargar los datos.';
 
 /** The card that sums up the current result, per tab (old viewCard). */
 function viewCard(view: View): HTMLElement | null {
@@ -64,7 +68,7 @@ export function App() {
       loadAddresses(DATA).then((a) => s.setAddr(a)).catch((e) => console.error(e));
       // the estimated heights wait for the outlines, so the model is rebuilt once with both
       loadTodo(DATA).then((t) => { s.setTodo(t); return loadEst(DATA); }).then((e) => { if (e) s.setEst(e); }).catch((e) => console.error(e));
-    }).catch((err) => { s.setLoading('No se pudieron cargar los datos.'); console.error(err); });
+    }).catch((err) => { s.setLoading(LOAD_ERR); console.error(err); });
   }, []);
 
   const events: MapEvents = {
@@ -76,14 +80,14 @@ export function App() {
       const b = useApp.getState().border;
       if (b?.kind === 'tri') showTri(b.i); else afterRender(() => feedback(document.getElementById('binfo')));
     },
-    onGeoError: () => { geoAsked.current = false; setGeoHelp('No pudimos obtener tu ubicación. Revisa que el navegador tenga permiso, o toca tu edificio en el mapa.'); },
+    onGeoError: () => { geoAsked.current = false; setGeoHelp(GEO_ERR); },
   };
   const useMyLocation = () => {
     // as on the old page, the button only works once the data and the map are ready
     const st = useApp.getState();
     if (!st.D || !st.mapReady) return;
     if (st.view === 'bordes') location.hash = 'comprar';
-    geoAsked.current = true; setGeoHelp('Buscando tu ubicación…');
+    geoAsked.current = true; setGeoHelp(GEO_BUSY);
     mapRef.geo?.trigger();
   };
 
@@ -105,7 +109,12 @@ export function App() {
   return (
     <div className="app" data-detent={detent}>
       <MapView events={events}>
-        {loading ? <div className="loading" id="loading">{loading}</div> : null}
+        {loading ? (
+          <div className={`loading${loading === LOAD_ERR ? ' err' : ''}`} id="loading" role={loading === LOAD_ERR ? 'alert' : 'status'}>
+            <span>{loading}</span>
+            {loading === LOAD_ERR ? <button type="button" className="pri" onClick={() => location.reload()}>Reintentar</button> : null}
+          </div>
+        ) : null}
         <MapTools />
         {showDock ? <Dock /> : <Legend />}
         {toast ? <div className="toast" role="status" onClick={hideSheet}>{toast}</div> : null}
@@ -114,17 +123,17 @@ export function App() {
         <div className="grab" onPointerDown={onDown} onPointerUp={onUp} role="button" tabIndex={0} aria-label="Mover el panel"
           onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setDetent(ORDER[(ORDER.indexOf(detent) + 1) % 3]); }}><span /></div>
         <div className="brand">
-          <h1>¿Cuántos pisos se pueden construir aquí?</h1>
-          <button className="pri" id="geo-btn" type="button" onClick={useMyLocation} title="Usar mi ubicación">Usar mi ubicación</button>
+          <h1>Cuántos pisos</h1>
+          <button id="geo-btn" type="button" onClick={useMyLocation} aria-busy={geoHelp === GEO_BUSY} title="Usar mi ubicación"><IconLocate />Mi ubicación</button>
         </div>
-        <p className="soft geohelp" id="geo-help">{geoHelp}</p>
+        <p className={`geohelp${geoHelp === GEO_ERR ? ' err' : ''}`} id="geo-help" role="status" hidden={geoHelp === GEO_HELP}>{geoHelp}</p>
         <Tabs view={view} />
         {D && R && cur && view !== 'bordes' ? <PlaceCard D={D} R={R} cur={cur} /> : null}
         <section className={`view${view === 'comprar' ? ' on' : ''}`} id="v-comprar"><ComprarView onPicked={() => afterRender(() => feedback(viewCard('comprar'), true))} /></section>
         <section className={`view${view === 'vecinos' ? ' on' : ''}`} id="v-vecinos"><VecinosView /></section>
         <section className={`view${view === 'mapear' ? ' on' : ''}`} id="v-mapear"><MapearView /></section>
         <section className={`view${view === 'bordes' ? ' on' : ''}`} id="v-bordes"><BordesView /></section>
-        <p className="soft about">Magdalena del Mar, Jesús María y San Isidro. Zonificación vigente del IMP con las ordenanzas convertidas en reglas, y la fuente de cada cifra.</p>
+        <p className="about">Magdalena del Mar, Jesús María y San Isidro. Zonificación vigente del IMP con las ordenanzas convertidas en reglas, y la fuente de cada cifra.</p>
         <Sources />
       </aside>
     </div>

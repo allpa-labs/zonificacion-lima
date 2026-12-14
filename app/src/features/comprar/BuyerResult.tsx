@@ -75,7 +75,7 @@ function ImpactCard({ D, R, c, o, F, inp, a }: { D: Dataset; R: Rules; c: Ctx; o
   const m = impact(D, R, c, o, F, inp, a), I = R.impact;
   if (!m) return null;
   const tr = (lab: string, k: 'x' | 'p' | 'car' | 'w', unit: string) => (
-    <tr><td>{lab}</td><td className="r">{num(m.a[k])}{unit}</td>{m.b ? <><td className="r">{num(m.b[k])}{unit}</td><td className="d">+{num(m.b[k] - m.a[k])}</td></> : null}</tr>
+    <tr><td>{lab}</td><td className="r">{num(m.a[k])}{unit}</td>{m.b ? <><td className="r">{num(m.b[k])}{unit}</td><td className="d"><span className="delta">+{num(m.b[k] - m.a[k])}</span></td></> : null}</tr>
   );
   return (
     <div className="card">

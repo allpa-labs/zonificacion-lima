@@ -65,7 +65,7 @@ describe('layer registry', () => {
         expect(vis('ring-l')).toBe(on(view === 'vecinos'));
         expect(vis('nw-pt')).toBe(on(view === 'mapear'));
         expect(vis('todo-l')).toBe(on(view === 'mapear'));
-        expect(state.get('z-fill:fill-opacity')).toEqual(view === 'mapear' ? 0.22 : 0.88);
+        expect(state.get('z-fill:fill-opacity')).toEqual(view === 'mapear' ? 0.22 : 0.8);
         expect(state.get('p-fill:fill-opacity')).toEqual(view === 'mapear' ? 0.22 : 0.95);
         expect(state.get('h-fill:fill-opacity')).toEqual(view === 'mapear' ? 0.22 : EST);
         expect(state.get('osm-l:line-opacity')).toBe(view === 'mapear' ? 0.9 : 0.55);

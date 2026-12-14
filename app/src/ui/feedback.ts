@@ -22,6 +22,9 @@ export function feedback(el: HTMLElement | null, fromList = false) {
     document.querySelector('aside')?.scrollTo({ top: 0, behavior: 'smooth' });
     return;
   }
+  // desktop: the place card at the top of the panel sums up the result, so keep it in view
+  const aside = document.querySelector('aside');
+  if (aside?.hasAttribute('data-place')) { aside.scrollTo({ top: 0, behavior: 'smooth' }); return; }
   el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 export function sheetMsg(msg: string) { if (phone()) useToast.setState({ msg }); }

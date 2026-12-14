@@ -40,7 +40,7 @@ export function StreetSearch({ onPicked }: { onPicked: () => void }) {
   return (
     <>
       <div className="qwrap">
-        <input type="search" id="q" placeholder="p. ej. av. Salaverry" autoComplete="off" autoCapitalize="off" spellCheck={false} role="combobox" aria-autocomplete="list"
+        <input type="search" id="q" placeholder="Busca una calle, p. ej. av. Salaverry" autoComplete="off" autoCapitalize="off" spellCheck={false} role="combobox" aria-autocomplete="list"
           aria-expanded={open} aria-controls="sugg" aria-activedescendant={sel >= 0 ? 'sg' + sel : undefined} value={q}
           onChange={(e) => { setQ(e.target.value); show(e.target.value); }}
           onFocus={(e) => { if (phone()) setTimeout(() => e.target.scrollIntoView({ block: 'start', behavior: 'smooth' }), 50); if (q && !/ — /.test(q)) show(q); }}

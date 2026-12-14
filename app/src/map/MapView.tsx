@@ -6,6 +6,7 @@ import { useEffect, useRef } from 'react';
 import { cen, inPoly, ringPolygon } from '../domain/geometry';
 import { useApp } from '../state/store';
 import { mapRef } from './mapRef';
+import { phone } from '../ui/feedback';
 import { allowedAt } from '../domain/buildings';
 import { buildingAt, hoverAt } from './layers/analysis';
 import { addAll, updateAll } from './registry';
@@ -49,12 +50,13 @@ export function MapView({ events, children }: { events: MapEvents; children?: Re
     const call = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: [0, -34], className: 'callout', maxWidth: '240px' });
     const callout = () => {
       const s = useApp.getState();
-      if (!s.cur || !s.D || s.view === 'bordes') { call.remove(); return; }
+      // the panel states the answer; the callout is for phones, when the sheet is lowered and hides it
+      if (!s.cur || !s.D || s.view === 'bordes' || !phone() || s.detent !== 'peek') { call.remove(); return; }
       const a = allowedAt(s.D, s.cur.p), b = buildingAt(s.model, s.cur.p);
-      const today = b && b.floors ? `${b.floors} hoy${b.src === 'estimado' ? ' (est.)' : ''}` : b ? 'altura sin dato' : 'sin edificio';
+      const today = b && b.floors ? `${b.floors} hoy${b.src === 'estimado' ? ' (est.)' : ''}` : b ? 'altura sin dato' : 'sin contorno';
       const el = document.createElement('div');
       const big = document.createElement('b'); big.textContent = a.floors ? `${a.floors} pisos` : 'Sin altura fijada';
-      const sm = document.createElement('span'); sm.textContent = a.floors ? `permitidos · ${today}` : today;
+      const sm = document.createElement('span'); sm.textContent = a.floors ? `permitidos, ${today}` : today;
       el.append(big, sm);
       call.setLngLat(s.cur.p).setDOMContent(el).addTo(map);
     };
@@ -98,6 +100,7 @@ export function MapView({ events, children }: { events: MapEvents; children?: Re
     const unsub = useApp.subscribe((s, prev) => {
       if (!ready && s.D) start();
       if (KEYS.some((k) => s[k] !== prev[k])) sync();
+      else if (s.detent !== prev.detent) callout();
       if (s.threeD !== prev.threeD) map.easeTo({ pitch: s.threeD ? 58 : 0, bearing: s.threeD ? -18 : 0, zoom: s.threeD ? Math.max(map.getZoom(), 15.6) : map.getZoom(), duration: 900 });
       if (s.D?.todo && s.D.todo !== prev.D?.todo) (map.getSource('todo') as maplibregl.GeoJSONSource | undefined)?.setData(s.D.todo as any);
     });

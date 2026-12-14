@@ -5,11 +5,12 @@ import { hourFactor, TRAFFIC_HOURS } from '../domain/traffic';
 import { useApp, type Analysis } from '../state/store';
 import { totals, C } from './layers/analysis';
 import { baseFor } from './registry';
+import { IconClose, IconCube, IconDensity, IconFlow, IconLayers, IconSun } from '../ui/icons';
 
-const ANALYSES: { k: Exclude<Analysis, 'none'>; t: string; d: string; icon: string }[] = [
-  { k: 'sol', t: 'Sol y sombra', d: 'Sombras por hora, hoy y con lo permitido', icon: '☀' },
-  { k: 'densidad', t: 'Densidad', d: 'Habitantes por hectárea', icon: '◼' },
-  { k: 'trafico', t: 'Tráfico simulado', d: 'Autos por hora hacia las avenidas, de 6:00 a 22:00', icon: '↗' },
+const ANALYSES: { k: Exclude<Analysis, 'none'>; t: string; d: string; icon: React.ReactNode }[] = [
+  { k: 'sol', t: 'Sol y sombra', d: 'Sombras por hora, hoy y con lo permitido', icon: <IconSun /> },
+  { k: 'densidad', t: 'Densidad', d: 'Habitantes por hectárea', icon: <IconDensity /> },
+  { k: 'trafico', t: 'Tráfico simulado', d: 'Autos por hora hacia las avenidas', icon: <IconFlow /> },
 ];
 
 export function MapTools() {
@@ -26,11 +27,8 @@ export function MapTools() {
   return (
     <div className="tools" ref={ref}>
       <div className="tgroup">
-        <button className={`tbtn${open ? ' on' : ''}`} aria-expanded={open} aria-controls="layers" onClick={() => setOpen(!open)} title="Capas">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 8l10 5 10-5-10-5Zm-7.6 8.2L2 12.4l10 5 10-5-2.4-1.2L12 15l-7.6-3.8Zm0 4.4L2 16.8l10 5 10-5-2.4-1.2L12 19.4l-7.6-3.8Z" fill="currentColor" /></svg>
-          <span>Capas</span>
-        </button>
-        <button className={`tbtn${s.threeD ? ' on' : ''}`} aria-pressed={s.threeD} onClick={() => s.set3D(!s.threeD)} title="Vista 3D"><b>3D</b></button>
+        <button className={`tbtn${open ? ' on' : ''}`} aria-expanded={open} aria-controls="layers" aria-label="Capas" onClick={() => setOpen(!open)} title="Capas"><IconLayers /></button>
+        <button className={`tbtn${s.threeD ? ' on' : ''}`} aria-pressed={s.threeD} aria-label="Vista 3D" onClick={() => s.set3D(!s.threeD)} title="Vista 3D"><IconCube /></button>
       </div>
       {open ? (
         <div className="pop" id="layers" role="dialog" aria-label="Capas del mapa">
@@ -38,13 +36,13 @@ export function MapTools() {
           <div className="seg two">
             {(['z', 'h'] as const).map((m) => <button key={m} id={`m-${m}`} aria-pressed={s.mode === m} onClick={() => s.setMode(m)}>{baseFor(m).label}</button>)}
           </div>
-          <label className="sw-row"><span><b>Edificios en 3D</b><small>Con un fantasma a la altura permitida</small></span>
+          <label className="sw-row"><span>Edificios en 3D</span>
             <input type="checkbox" role="switch" checked={s.threeD} onChange={(e) => s.set3D(e.target.checked)} /></label>
-          <h3>Análisis</h3>
+          <h3 className="sec-h">Análisis</h3>
           <div className="alist">
             {ANALYSES.map((a) => (
-              <button key={a.k} aria-pressed={s.analysis === a.k} onClick={() => { s.setAnalysis(s.analysis === a.k ? 'none' : a.k); setOpen(false); }}>
-                <span className="ai" aria-hidden="true">{a.icon}</span><span><b>{a.t}</b><small>{a.d}</small></span>
+              <button key={a.k} title={a.d} aria-pressed={s.analysis === a.k} onClick={() => { s.setAnalysis(s.analysis === a.k ? 'none' : a.k); setOpen(false); }}>
+                <span className="ai" aria-hidden="true">{a.icon}</span><span><b>{a.t}</b></span>
               </button>
             ))}
           </div>
@@ -133,7 +131,7 @@ export function Dock() {
   }
   return (
     <div className="dock" role="region" aria-label={title}>
-      <header><b>{title}</b><button className="x" aria-label="Cerrar capa" onClick={close}>×</button></header>
+      <header><b>{title}</b><button className="x" aria-label="Cerrar capa" onClick={close}><IconClose /></button></header>
       {body}
       {note ? <details className="how"><summary>Cómo se calcula</summary><p>{note}</p></details> : null}
     </div>
