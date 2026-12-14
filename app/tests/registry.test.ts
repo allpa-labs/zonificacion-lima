@@ -29,9 +29,26 @@ describe('layer registry', () => {
   it('adds layers in the old order', () => {
     const { m, added } = fakeMap();
     addAll(m, fullDataset(), { view: 'comprar', mode: 'h' });
-    expect(added.map(([id]) => id)).toEqual(['z-fill', 'h-fill', 'p-fill', 'z-line', 'osm-l', 'todo-l', 'nw-pt', 'st-hl', 'ch-line', 'd-line', 'ring-l', 'b-pt', 'disp-l', 'tri-ring-l', 'tri-pt', 'st-lab']);
+    expect(added.map(([id]) => id)).toEqual(['z-fill', 'h-fill', 'p-fill', 'crowd-fill', 'z-line', 'osm-l', 'todo-l', 'sh-max', 'sh-hoy', 'tr-line', 'tr-exit', 'nw-pt', 'st-hl', 'ch-line', 'd-line', 'ring-l',
+      'hov-line', 'sel-fill', 'sel-line', 'b3-osm', 'b3-est', 'b3-ghost', 'b-pt', 'disp-l', 'tri-ring-l', 'tri-pt', 'st-lab']);
     expect(added.find(([id]) => id === 'disp-l')![1]).toBe('d-line');
     expect(layers.length).toBeGreaterThan(0);
+  });
+  it('shows one analysis at a time, and the 3D buildings with their ghost', async () => {
+    const { buildModel } = await import('../src/domain/analysis');
+    const { raw } = await import('./fixtures');
+    const D = fullDataset(), model = buildModel(D, raw('rules'), null);
+    const { m, state } = fakeMap();
+    addAll(m, D, { view: 'comprar', mode: 'h' });
+    const vis = (id: string) => state.get(id + ':visibility');
+    updateAll(m, { view: 'comprar', mode: 'h', model, analysis: 'densidad', scenario: 'inc', threeD: true });
+    expect(vis('crowd-fill')).toBe('visible'); expect(vis('sh-hoy')).toBe('none'); expect(vis('tr-line')).toBe('none');
+    expect(vis('b3-osm')).toBe('visible'); expect(vis('b3-ghost')).toBe('visible');
+    expect(state.get('h-fill:fill-opacity')).toBe(0.18);
+    updateAll(m, { view: 'comprar', mode: 'h', model, analysis: 'sol', scenario: 'hoy', day: 'jun', hour: 9, threeD: false });
+    expect(vis('crowd-fill')).toBe('none'); expect(vis('sh-hoy')).toBe('visible'); expect(vis('sh-max')).toBe('none'); expect(vis('b3-osm')).toBe('none');
+    updateAll(m, { view: 'comprar', mode: 'h', model, analysis: 'trafico', scenario: 'max' });
+    expect(vis('tr-line')).toBe('visible'); expect(vis('sh-hoy')).toBe('none');
   });
   for (const view of ['comprar', 'vecinos', 'bordes', 'mapear'] as View[])
     for (const mode of ['z', 'h'] as const)

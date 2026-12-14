@@ -41,7 +41,8 @@ design doc next to this file, run the builder check, get the owner's approval, t
    - (b) one box per city block (manzana, IMP).
    - (c) only around the tapped point (≈250 m).
 
-   The owner has not answered yet.
+   **Decided 2026-12-12:** option (a), at the typical-lot height (300 m², no bonus). See
+   `2026-12-13-3d-and-analysis-design.md`, which supersedes these notes.
 2. Phase 3 specifics:
    - the sun dates and hours for daylight;
    - the crowding measure (people per block today versus at full build-out);

@@ -1,19 +1,19 @@
 // Page shell: side panel with the four tabs, the map, and the phone summary sheet. Boot: load the data, then open
 // the shared point (?p=) or the example.
 import { useEffect, useRef, useState } from 'react';
-import { loadAddresses, loadDataset, loadTodo } from './data/load';
+import { loadAddresses, loadDataset, loadEst, loadTodo } from './data/load';
 import { BordesView, showTri } from './features/bordes/BordesView';
 import { ComprarView } from './features/comprar/ComprarView';
 import { MapearView } from './features/mapear/MapearView';
 import { VecinosView } from './features/vecinos/VecinosView';
-import { LayerControl } from './map/LayerControl';
 import { Legend } from './map/Legend';
 import { mapRef } from './map/mapRef';
 import { MapView, type MapEvents } from './map/MapView';
+import { Dock, MapTools } from './map/MapTools';
 import { useApp } from './state/store';
 import { parseHash, parseQuery, type View } from './state/url';
-import { feedback, hideSheet, showMap } from './ui/feedback';
-import { Sheet } from './ui/Sheet';
+import { feedback, hideSheet, phone, showMap, useToast } from './ui/feedback';
+import { PlaceCard } from './ui/PlaceCard';
 import { Sources } from './ui/Sources';
 import { Tabs } from './ui/Tabs';
 
@@ -62,7 +62,8 @@ export function App() {
       if (useApp.getState().mapReady) go();
       else { const un = useApp.subscribe((st) => { if (st.mapReady) { un(); go(); } }); }
       loadAddresses(DATA).then((a) => s.setAddr(a)).catch((e) => console.error(e));
-      loadTodo(DATA).then((t) => s.setTodo(t)).catch((e) => console.error(e));
+      // the estimated heights wait for the outlines, so the model is rebuilt once with both
+      loadTodo(DATA).then((t) => { s.setTodo(t); return loadEst(DATA); }).then((e) => { if (e) s.setEst(e); }).catch((e) => console.error(e));
     }).catch((err) => { s.setLoading('No se pudieron cargar los datos.'); console.error(err); });
   }, []);
 
@@ -86,29 +87,47 @@ export function App() {
     mapRef.geo?.trigger();
   };
 
+  const D = useApp((s) => s.D), R = useApp((s) => s.R), cur = useApp((s) => s.cur), detent = useApp((s) => s.detent), setDetent = useApp((s) => s.setDetent);
+  const showDock = useApp((s) => s.analysis !== 'none' || s.threeD);
+  const toast = useToast((t) => t.msg);
+  // phones: drag the handle (or tap it) to move the sheet between its three heights
+  const drag = useRef<{ y: number } | null>(null);
+  const ORDER = ['peek', 'half', 'full'] as const;
+  const onDown = (e: React.PointerEvent) => { drag.current = { y: e.clientY }; };
+  const onUp = (e: React.PointerEvent) => {
+    if (!drag.current) return;
+    const dy = e.clientY - drag.current.y, i = ORDER.indexOf(detent);
+    drag.current = null;
+    if (Math.abs(dy) < 8) setDetent(ORDER[(i + 1) % 3]);
+    else setDetent(ORDER[Math.max(0, Math.min(2, i + (dy < 0 ? 1 : -1) * (Math.abs(dy) > 220 ? 2 : 1)))]);
+  };
+
   return (
-    <>
-      <div className="app">
-        <aside>
+    <div className="app" data-detent={detent}>
+      <MapView events={events}>
+        {loading ? <div className="loading" id="loading">{loading}</div> : null}
+        <MapTools />
+        {showDock ? <Dock /> : <Legend />}
+        {toast ? <div className="toast" role="status" onClick={hideSheet}>{toast}</div> : null}
+      </MapView>
+      <aside aria-label="Panel" data-place={cur && view !== 'bordes' ? '' : undefined}>
+        <div className="grab" onPointerDown={onDown} onPointerUp={onUp} role="button" tabIndex={0} aria-label="Mover el panel"
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setDetent(ORDER[(ORDER.indexOf(detent) + 1) % 3]); }}><span /></div>
+        <div className="brand">
           <h1>¿Cuántos pisos se pueden construir aquí?</h1>
-          <button className="pri" id="geo-btn" type="button" onClick={useMyLocation}>Usar mi ubicación</button>
-          <p className="soft geohelp" id="geo-help">{geoHelp}</p>
-          <p className="soft">Magdalena del Mar, Jesús María y San Isidro. Zonificación vigente del IMP con las ordenanzas convertidas en reglas, y la fuente de cada cifra.</p>
-          <Tabs view={view} />
-          <section className={`view${view === 'comprar' ? ' on' : ''}`} id="v-comprar"><ComprarView onPicked={() => afterRender(() => feedback(viewCard('comprar'), true))} /></section>
-          <section className={`view${view === 'vecinos' ? ' on' : ''}`} id="v-vecinos"><VecinosView /></section>
-          <section className={`view${view === 'mapear' ? ' on' : ''}`} id="v-mapear"><MapearView /></section>
-          <section className={`view${view === 'bordes' ? ' on' : ''}`} id="v-bordes"><BordesView /></section>
-          <Sources />
-        </aside>
-        <MapView events={events}>
-          {loading ? <div className="loading" id="loading">{loading}</div> : null}
-          <LayerControl />
-          <Legend />
-        </MapView>
-      </div>
-      <Sheet />
-    </>
+          <button className="pri" id="geo-btn" type="button" onClick={useMyLocation} title="Usar mi ubicación">Usar mi ubicación</button>
+        </div>
+        <p className="soft geohelp" id="geo-help">{geoHelp}</p>
+        <Tabs view={view} />
+        {D && R && cur && view !== 'bordes' ? <PlaceCard D={D} R={R} cur={cur} /> : null}
+        <section className={`view${view === 'comprar' ? ' on' : ''}`} id="v-comprar"><ComprarView onPicked={() => afterRender(() => feedback(viewCard('comprar'), true))} /></section>
+        <section className={`view${view === 'vecinos' ? ' on' : ''}`} id="v-vecinos"><VecinosView /></section>
+        <section className={`view${view === 'mapear' ? ' on' : ''}`} id="v-mapear"><MapearView /></section>
+        <section className={`view${view === 'bordes' ? ' on' : ''}`} id="v-bordes"><BordesView /></section>
+        <p className="soft about">Magdalena del Mar, Jesús María y San Isidro. Zonificación vigente del IMP con las ordenanzas convertidas en reglas, y la fuente de cada cifra.</p>
+        <Sources />
+      </aside>
+    </div>
   );
 }
-export { showMap };
+export { phone, showMap };

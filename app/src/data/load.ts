@@ -29,3 +29,5 @@ export async function loadDataset(base: string, onProgress: (msg: string) => voi
 /** Buildings without floors, loaded after the map is up. */
 export const loadTodo = (base: string) => getJSON<FC<OsmProps, PolyGeometry>>(base + 'osm_todo.json', 'edificios', () => {}).then(indexFC);
 export const loadAddresses = (base: string) => fetch(base + 'addresses.json').then((r) => (r.ok ? (r.json() as Promise<Addresses>) : null));
+/** Estimated heights from 3D-GloBFP for the buildings without floors (scripts/build_heights.py). */
+export const loadEst = (base: string) => fetch(base + 'heights_est.json').then((r) => (r.ok ? (r.json() as Promise<Record<string, number>>) : null));
