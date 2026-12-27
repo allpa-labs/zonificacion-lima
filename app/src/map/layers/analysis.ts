@@ -47,7 +47,7 @@ let lastModel: Model | null = null, lastShadow = '';
 export const buildings3d: MapLayerModule = {
   id: 'buildings-3d', group: 'analysis', layerIds: ['b3-osm', 'b3-est', 'b3-ghost'],
   add(map) {
-    map.addSource('b3', { type: 'geojson', data: EMPTY, attribution: 'Alturas estimadas: 3D-GloBFP (Che et al. 2024, CC BY 4.0)' });
+    map.addSource('b3', { type: 'geojson', data: EMPTY, attribution: 'Alturas estimadas: Google Open Buildings 2.5D Temporal y 3D-GloBFP (CC BY 4.0)' });
     const L = (id: string, filter: any, paint: any) => map.addLayer({ id, type: 'fill-extrusion', source: 'b3', minzoom: 13, filter, layout: { visibility: 'none' }, paint } as any);
     L('b3-osm', ['==', ['get', 'src'], 'osm'], { 'fill-extrusion-color': C.osm, 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.95, 'fill-extrusion-vertical-gradient': true });
     L('b3-est', ['==', ['get', 'src'], 'estimado'], { 'fill-extrusion-color': C.est, 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.9 });

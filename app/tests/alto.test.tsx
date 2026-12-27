@@ -16,7 +16,7 @@ const b: Building = { r: [0, 0, 20, 0, 20, 20, 0, 20], how: 0, h: 6, allowed: 24
 const tile: Tile = { x: 0, y: 0, buildings: [b], streets: [{ c: 'residential', n: 'Calle Uno', p: [0, 0, 50, 0], today: [20], added: [60] }], greens: [], zones: [], trees: [], facts: null };
 const a = lookAround([tile], 0, 0), text = (html: string) => html.replace(/<[^>]+>/g, ' ');
 const panel = (lens: Lens, allowed: boolean) => text(renderToStaticMarkup(<LensPanel lens={lens} allowed={allowed} look={LOOKS[2]} a={a} at={null} kept={null} onPoint={() => {}} onKeep={() => {}} onStreet={() => {}} />));
-const place = (allowed: boolean) => text(renderToStaticMarkup(<PlacePanel b={b} rule={{ z: 'RDM', d: '', tb: 8 }} allowed={allowed} onTry={() => {}} onClose={() => {}} />));
+const place = (allowed: boolean) => text(renderToStaticMarkup(<PlacePanel b={b} rule={{ z: 'RDM', d: '', tb: 8 }} allowed={allowed} shades={allowed ? [{ b, lost: 2, metres: 12, angle: 0 }] : null} point={{ point: null, say: () => {} } as any} onRule={() => {}} onNext={() => {}} onCount={() => {}} papers="./" onTry={() => {}} onClose={() => {}} />));
 /** Words that tell a future: perdería, llenarían, cabrían, creciera, nuevas. */
 const FUTURE = /[a-z](ría|rían)\b|creciera|nuevas|con lo permitido/i;
 

@@ -4,7 +4,7 @@ import { FLOOR, type Building, type CityIndex, type RawFacts, type RawTile, type
 export type Key = `${number}_${number}`;
 export const keyOf = (x: number, y: number): Key => `${x}_${y}`;
 /** Sheds and guard huts keep their height even where zoning allows more. */
-const SMALLEST_LOT = 40;
+export const SMALLEST_LOT = 40;
 
 export function ringArea(r: number[]): number {
   let a = 0;
@@ -12,6 +12,9 @@ export function ringArea(r: number[]): number {
   return Math.abs(a) / 2;
 }
 
+/** The height a rule of so many floors leaves a building at. Nobody comes down, and an estimate a few decimetres under
+ *  the rule is already at it: growth is whole floors. */
+export const grownTo = (h: number, floors: number) => (Math.round(h / FLOOR) >= floors ? h : floors * FLOOR);
 /** File units to metres on the city grid. */
 export function decode(x: number, y: number, size: number, raw: RawTile, facts: RawFacts | null): Tile {
   const ox = x * size, oy = y * size;
@@ -25,8 +28,8 @@ export function decode(x: number, y: number, size: number, raw: RawTile, facts: 
       const { r, i } = shape(b), h = b.h / 10, f = known?.b[k];
       const area = ringArea(r) - (i ?? []).reduce((a, q) => a + ringArea(q), 0);
       return {
-        r, i, h, area, how: b.s, zone: b.z, floorsAllowed: b.tb, floorsMost: b.tm ?? b.tb,
-        allowed: b.tb && area > SMALLEST_LOT ? Math.max(h, b.tb * FLOOR) : h,
+        r, i, h, area, how: b.s, ...(b.o ? { osm: b.o } : {}), ...(b.p ? { photo: b.p } : {}), ...(b.q ? { first: true } : {}), zone: b.z, floorsAllowed: b.tb, floorsMost: b.tm ?? b.tb,
+        allowed: b.tb && area > SMALLEST_LOT ? grownTo(h, b.tb) : h,
         sun: f && { now: f[0] / 10, then: f[1] / 10, lost: f[2] / 10 },
       };
     }),

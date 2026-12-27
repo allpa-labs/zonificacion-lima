@@ -47,3 +47,15 @@ export function Switch<T extends string>({ label, value, options, onChange }: { 
     {options.map(({ id, name, icon: Icon }) => <button key={id} aria-pressed={id === value} onClick={() => onChange(id)}><Icon />{name}</button>)}
   </div>;
 }
+
+/** What can be done from here, one per line, quieter than the answer above. */
+export interface Act { name: string; icon: ComponentType; onClick?: () => void; href?: string }
+export function Actions({ items }: { items: (Act | false | null | undefined)[] }) {
+  return <ul className="actions">{items.map((a) => a && <li key={a.name}>{a.href ? <a href={a.href}><a.icon />{a.name}</a> : <button onClick={a.onClick}><a.icon />{a.name}</button>}</li>)}</ul>;
+}
+/** What each colour of the model stands for, on one line or two. */
+export function Key({ items }: { items: [string, string][] }) { return <ul className="key">{items.map(([colour, name]) => <li key={name}><i style={{ background: colour }} />{name}</li>)}</ul>; }
+/** Two situations side by side, row by row. */
+export function Compare({ heads, rows }: { heads: [string, string]; rows: [string, string, string][] }) {
+  return <table className="compare"><thead><tr><td /><th scope="col">{heads[0]}</th><th scope="col">{heads[1]}</th></tr></thead><tbody>{rows.map(([k, a, b]) => <tr key={k}><th scope="row">{k}</th><td>{a}</td><td>{b}</td></tr>)}</tbody></table>;
+}

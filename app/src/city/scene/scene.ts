@@ -2,9 +2,10 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { around, type Key } from '../grid.ts';
-import { BESIDE, effectOf, type Effect, type Proposal } from '../facts.ts';
+import { BESIDE, effectOf, under as beneath, volumes, type Effect, type Proposal } from '../facts.ts';
 import { CLASSES, classOf, FAMILY_HUE } from '../figures.ts';
 import { routeFrom, waysOut, type Route, type Ways } from '../flow.ts';
+import { ruleOf } from '../block.ts';
 import { cellAt, inShape as inside, raster, sunDir, type Raster } from '../light.ts';
 import { FAMILIES, LOOKS, type Family, type Look } from '../looks.ts';
 import { chains, type Box } from '../names.ts';
@@ -16,7 +17,7 @@ import * as S from './shaders.ts';
 
 export type Lens = 'none' | 'sun' | 'height' | 'streets';
 /** What a reader points at, in the panel or in the model. */
-export type Focus = { kind: 'family'; id: Family } | { kind: 'class'; id: number } | { kind: 'street'; id: string };
+export type Focus = { kind: 'family'; id: Family } | { kind: 'class'; id: number } | { kind: 'street'; id: string } | /** nothing of the city: only what is marked */ { kind: 'marked' };
 interface Loaded { tile: Tile; group: THREE.Group; city: THREE.Mesh; edges: THREE.LineSegments; /** which building stands on each cell */ roofs: Raster }
 
 const colour = (hex: string) => new THREE.Color().setStyle(hex, THREE.LinearSRGBColorSpace);   // the page works in screen values
@@ -28,6 +29,8 @@ const geometry = (o: Record<string, number[]>, sizes: Record<string, number>, in
 };
 const solidGeometry = (s: Solids) => geometry(s as any, { position: 3, aN: 3, aH: 2, aB: 4 }, s.index);
 const lineGeometry = (l: Lines) => geometry(l as any, { position: 3, aH: 2, aW: 1 });
+/** What a new rule would add to today's: warmer than what is allowed, and not the red of a broken limit. */
+const ADDED = '#c9702f';
 const LENS_FOV = 8;   // a long lens: close to the parallel lines of an architect's axonometric
 
 export class CityScene {
@@ -120,7 +123,7 @@ export class CityScene {
   }
   setLook(id: Look['id']) {
     const l = (this.look = LOOKS.find((q) => q.id === id)!), U = this.U;
-    U.uPaper.value = colour(l.paper); U.uInk.value = colour(l.ink); U.uShade.value = colour(l.shade); U.uAdded.value = colour(l.added); U.uLost.value = colour(l.lost); U.uOver.value = colour(l.over); U.uWall.value = colour(l.wall); U.uRoof.value = colour(l.roof);
+    U.uPaper.value = colour(l.paper); U.uInk.value = colour(l.ink); U.uShade.value = colour(l.shade); U.uAdded.value = colour(l.added); U.uLost.value = colour(l.lost); U.uOver.value = colour(this.proposal?.block ? ADDED : l.over); U.uWall.value = colour(l.wall); U.uRoof.value = colour(l.roof);
     U.uAo.value = l.ao; U.uShadow.value = l.shadow; U.uHatch.value = l.hatch; U.uFloors.value = l.floors; U.uEdges.value = l.edges; U.uProfile.value = l.profile;
     this.renderer.setClearColor(U.uPaper.value, 1);
     for (const t of this.tiles.values()) if (t) this.dress(t);
@@ -152,7 +155,8 @@ export class CityScene {
     this.picked = f ? 1 : 0; this.pointed = f?.kind === 'street' ? f.id : null; this.dirty = true; if (!f) return;
     const U = this.U, P = U.uPick.value as THREE.Vector4;
     for (const m of [...this.road.children]) { (m as THREE.Mesh).geometry.dispose(); this.road.remove(m); }
-    if (f.kind === 'family') { P.x = 1; P.y = FAMILIES.indexOf(f.id); U.uPickHue.value = colour(FAMILY_HUE[f.id]); U.uPickRaw.value = colour(this.look.blocks[f.id]); }
+    if (f.kind === 'marked') { P.x = 1; P.y = -1; }
+    else if (f.kind === 'family') { P.x = 1; P.y = FAMILIES.indexOf(f.id); U.uPickHue.value = colour(FAMILY_HUE[f.id]); U.uPickRaw.value = colour(this.look.blocks[f.id]); }
     else if (f.kind === 'class') { P.x = 2; P.y = f.id; U.uPickHue.value = colour(CLASSES[f.id].c); }
     else {
       P.x = 3; U.uPickHue.value = colour(this.look.added);
@@ -284,10 +288,35 @@ export class CityScene {
   private raise() {
     for (const o of [...this.mine.children]) { (o as THREE.Mesh).geometry.dispose(); this.mine.remove(o); }
     const p = this.proposal; if (!p) return;
-    const h = p.floors * FLOOR, s = emptySolids(), l = emptyLines(); addPrism(s, l, p, h, h, [0, 0, 0, 1]);
+    const s = emptySolids(), l = emptyLines();
+    for (const v of volumes(p)) { const old = p.block && v.h > p.floors * FLOOR + 0.1; addPrism(s, l, v, v.h, v.h, [0, 0, 0, old ? 0.3 : 1]); }   // what already stands taller keeps its own colour
     const m = new THREE.Mesh(solidGeometry(s), this.M.solid), e = new THREE.LineSegments(lineGeometry(l), this.M.line);
     m.name = 'solid'; m.renderOrder = 2; e.renderOrder = 3; m.frustumCulled = e.frustumCulled = false; this.mine.add(m, e);
-    this.U.uLimit.value = (this.ruleAt(p.x, p.y)?.tm ?? 0) * FLOOR;
+    this.U.uOver.value = colour(p.block ? ADDED : this.look.over);
+    // above this height a volume shows in the second colour: over the zone's limit, or what a new rule adds to today's
+    this.U.uLimit.value = (p.block ? ruleOf(p.block) ?? 0 : p.parts ? 0 : this.ruleAt(p.x, p.y)?.tm ?? 0) * FLOOR;
+  }
+  /** Redraw one building after its height changed: somebody counted its floors. */
+  refresh(b: Building) {
+    for (const t of this.tiles.values()) if (t?.tile.buildings.includes(b)) {
+      const { solids, lines } = buildingArrays(t.tile.buildings), S = this.index.size; t.city.geometry.dispose(); t.edges.geometry.dispose(); t.city.geometry = solidGeometry(solids); t.edges.geometry = lineGeometry(lines);
+      t.roofs = raster({ x0: t.tile.x * S, y0: t.tile.y * S, w: S, h: S }, t.tile.buildings, (k) => Math.max(k.h, k.allowed)); this.relabel = this.relight = this.dirty = true;
+    }
+    this.onChange();
+  }
+  /** Where the reader stands: distance in metres, tilt from straight down and turn, in degrees. */
+  get stand() { const c = this.controls; return { x: c.target.x, y: c.target.y, distance: this.plan ? this.home.x : c.getDistance(), tilt: ((this.plan ? this.home.y : c.getPolarAngle()) * 180) / Math.PI, turn: ((this.plan ? this.home.z : c.getAzimuthalAngle()) * 180) / Math.PI }; }
+  /** Go straight to a stand: a link opens where it was made. */
+  standAt(x: number, y: number, distance: number, tilt: number, turn: number) {
+    const off = new THREE.Vector3().setFromSphericalCoords(distance, Math.max(0.0005, (tilt * Math.PI) / 180), (turn * Math.PI) / 180);
+    this.controls.target.set(x, y, 0); this.camera.position.set(x + off.x, y - off.z, off.y); this.controls.update(); this.stream(); this.dirty = this.relight = true;
+  }
+  /** The picture on the screen, names included, without what the panel covers. */
+  picture(names: HTMLCanvasElement | null, wide = 1400): string {
+    this.dirty = true; this.frame();   // read back in the same task it is drawn, before the browser clears it
+    const c = this.renderer.domElement, w = Math.round(c.width * (1 - this.inset / (c.clientWidth || 1))), o = document.createElement('canvas'), k = Math.min(1, wide / w), g = o.getContext('2d')!;
+    o.width = Math.round(w * k); o.height = Math.round(c.height * k); g.drawImage(c, 0, 0, w, c.height, 0, 0, o.width, o.height); if (names) g.drawImage(names, 0, 0, Math.round((names.width * w) / c.width), names.height, 0, 0, o.width, o.height);
+    return o.toDataURL('image/jpeg', 0.9);
   }
   ruleAt(x: number, y: number) { for (const t of this.tiles.values()) if (t) for (const z of t.tile.zones) if (inside(z, x, y)) return { z: z.z, d: z.d, tb: z.tb, tm: Math.max(z.tm ?? 0, z.tb ?? 0) || undefined }; return null; }
 
@@ -315,7 +344,7 @@ export class CityScene {
       const s = size / CELLS;
       T.facts.c.forEach(([f0, f1, , s0, s1], q) => {
         const x = (T.x * CELLS + (q % CELLS) + 0.5) * s, y = (T.y * CELLS + Math.floor(q / CELLS) + 0.5) * s;
-        if (this.lens === 'height') { if (!f0 || (P && (Math.hypot(x - P.x, y - P.y) > BESIDE || inside(P, x, y)))) return; const z = ((this.target ? Math.max(f0, f1) : f0) / 10) * FLOOR + 9; if (this.target && f1 > f0 + 5) put(x, y, z, Math.sqrt(f1 / 10) * 2.1, classes[classOf(f1 / 10)], 0.5, 1); put(x, y, z, Math.sqrt(f0 / 10) * 2.1, classes[classOf(f0 / 10)], 0.96, 1); }
+        if (this.lens === 'height') { if (!f0 || (P && (Math.hypot(x - P.x, y - P.y) > BESIDE || beneath(P, x, y)))) return; const z = ((this.target ? Math.max(f0, f1) : f0) / 10) * FLOOR + 9; if (this.target && f1 > f0 + 5) put(x, y, z, Math.sqrt(f1 / 10) * 2.1, classes[classOf(f1 / 10)], 0.5, 1); put(x, y, z, Math.sqrt(f0 / 10) * 2.1, classes[classOf(f0 / 10)], 0.96, 1); }
         else if (!this.target && !this.proposal) { if (s0 >= 0) { put(x, y, 0.4, 1 + (s0 / 120) * 6.5, sunny, 0.4); put(x, y, 0.5, 1.1, sunny, 0.95); } }
         else if (this.target && s0 >= 0 && !this.proposal) { const d = Math.max(0, s0 - s1) / 10; if (d > 0.2) put(x, y, 0.4, 2 + Math.min(6, d) * 1.7, lost, 0.36); put(x, y, 0.5, 1.1, lost, 0.9); }
       });
@@ -340,7 +369,7 @@ export class CityScene {
     const c = this.camera.position, dx = c.x - x, dy = c.y - y, flat = Math.hypot(dx, dy), S = this.index.size, g = this.U.uGrow.value as number, p = this.proposal, most = 110, rise = c.z / (flat || 1e-6);
     for (let d = 0; ; d += 3) {
       const z = 1 + d * rise, u = x + (dx / flat) * d, v = y + (dy / flat) * d; if (z > most) return true;
-      if (p && p.floors * FLOOR > z && inside(p, u, v)) return false;
+      if (p && p.floors * FLOOR > z && beneath(p, u, v)) return false;
       const t = this.tiles.get(`${Math.floor(u / S)}_${Math.floor(v / S)}` as Key), k = t ? cellAt(t.roofs, u, v) : -1, b = k < 0 ? null : t!.tile.buildings[t!.roofs.id[k]];
       if (b && b.h + (b.allowed - b.h) * g > z) return false;
     }

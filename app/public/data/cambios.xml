@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xml:lang="es">
+  <title>Alto: cambios de zonificación</title>
+  <subtitle>San Isidro, Jesús María, Magdalena del Mar y sus bordes</subtitle>
+  <id>https://allpa-labs.github.io/zonificacion-lima/cambios.html</id>
+  <link href="https://allpa-labs.github.io/zonificacion-lima/cambios.html"/>
+  <link rel="self" href="https://allpa-labs.github.io/zonificacion-lima/data/cambios.xml"/>
+  <author><name>Cuántos pisos</name></author>
+  <updated>2026-12-27T12:00:00Z</updated>
+  <entry>
+    <title>Ca. José Choquehuanca, San Isidro: Camino Real suma viviendas</title>
+    <id>https://allpa-labs.github.io/zonificacion-lima/modelo.html?cambio=2670-san-isidro</id>
+    <link href="https://allpa-labs.github.io/zonificacion-lima/modelo.html?cambio=2670-san-isidro"/>
+    <updated>2026-12-27T12:00:00Z</updated>
+    <summary>Ordenanza 2670-MML, 2024. Permite vivienda y uso mixto en 1.68 hectáreas entre Choquehuanca, Camino Real y Lizardo Alzamora Este. Pide estudios de impacto ambiental y vial antes de construir. La altura está en un anexo que no hemos podido leer. La prensa habla de cuatro edificios de 55 metros, unos 18 pisos.</summary>
+  </entry>
+  <entry>
+    <title>Ca. Las Moreras, San Isidro: cambio de zonificación específico</title>
+    <id>https://allpa-labs.github.io/zonificacion-lima/modelo.html?cambio=2663-san-isidro</id>
+    <link href="https://allpa-labs.github.io/zonificacion-lima/modelo.html?cambio=2663-san-isidro"/>
+    <updated>2026-12-27T12:00:00Z</updated>
+    <summary>Ordenanza 2663-MML, 2024.</summary>
+  </entry>
+  <entry>
+    <title>Jr. Juan Pablo Fernandini, Pueblo Libre: cambio de zonificación específico</title>
+    <id>https://allpa-labs.github.io/zonificacion-lima/modelo.html?cambio=2659-pueblo-libre</id>
+    <link href="https://allpa-labs.github.io/zonificacion-lima/modelo.html?cambio=2659-pueblo-libre"/>
+    <updated>2026-12-27T12:00:00Z</updated>
+    <summary>Ordenanza 2659-MML, 2024.</summary>
+  </entry>
+  <entry>
+    <title>Av. Ricardo Rivera Navarrete, San Isidro: plan específico</title>
+    <id>https://allpa-labs.github.io/zonificacion-lima/modelo.html?cambio=2638-san-isidro</id>
+    <link href="https://allpa-labs.github.io/zonificacion-lima/modelo.html?cambio=2638-san-isidro"/>
+    <updated>2026-12-27T12:00:00Z</updated>
+    <summary>Ordenanza 2638-MML, 2024.</summary>
+  </entry>
+  <entry>
+    <title>Av. Cuba, Jesús María: cambio de zonificación específico</title>
+    <id>https://allpa-labs.github.io/zonificacion-lima/modelo.html?cambio=2601-jesus-maria</id>
+    <link href="https://allpa-labs.github.io/zonificacion-lima/modelo.html?cambio=2601-jesus-maria"/>
+    <updated>2026-12-27T12:00:00Z</updated>
+    <summary>Ordenanza 2601-MML, 2024.</summary>
+  </entry>
+  <entry>
+    <title>Jr. Junín, Magdalena del Mar: de residencial de densidad media a comercio vecinal</title>
+    <id>https://allpa-labs.github.io/zonificacion-lima/modelo.html?cambio=2295-rdm-cv-magdalena-del-mar</id>
+    <link href="https://allpa-labs.github.io/zonificacion-lima/modelo.html?cambio=2295-rdm-cv-magdalena-del-mar"/>
+    <updated>2026-12-27T12:00:00Z</updated>
+    <summary>Ordenanza 2295-MML, 2021. Cambia 5 manzanas o partes de manzana.</summary>
+  </entry>
+  <entry>
+    <title>Jr. Amazonas, Pueblo Libre: de comercio vecinal a residencial de densidad alta</title>
+    <id>https://allpa-labs.github.io/zonificacion-lima/modelo.html?cambio=2240-cv-rda-pueblo-libre</id>
+    <link href="https://allpa-labs.github.io/zonificacion-lima/modelo.html?cambio=2240-cv-rda-pueblo-libre"/>
+    <updated>2026-12-27T12:00:00Z</updated>
+    <summary>Ordenanza 2240-MML, 2020.</summary>
+  </entry>
+  <entry>
+    <title>Av. Brasil, Jesús María: de residencial de densidad alta a comercio zonal</title>
+    <id>https://allpa-labs.github.io/zonificacion-lima/modelo.html?cambio=2213-rda-cz-jesus-maria</id>
+    <link href="https://allpa-labs.github.io/zonificacion-lima/modelo.html?cambio=2213-rda-cz-jesus-maria"/>
+    <updated>2026-12-27T12:00:00Z</updated>
+    <summary>Ordenanza 2213-MML, 2019. Cambia 12 manzanas o partes de manzana.</summary>
+  </entry>
+  <entry>
+    <title>Av. Ricardo Tizón y Bueno, Jesús María: de residencial de densidad media a residencial de densidad alta</title>
+    <id>https://allpa-labs.github.io/zonificacion-lima/modelo.html?cambio=2213-rdm-rda-jesus-maria</id>
+    <link href="https://allpa-labs.github.io/zonificacion-lima/modelo.html?cambio=2213-rdm-rda-jesus-maria"/>
+    <updated>2026-12-27T12:00:00Z</updated>
+    <summary>Ordenanza 2213-MML, 2019. Cambia 10 manzanas o partes de manzana.</summary>
+  </entry>
+  <entry>
+    <title>Av. General Santa Cruz, Jesús María: de residencial de densidad alta a comercio vecinal</title>
+    <id>https://allpa-labs.github.io/zonificacion-lima/modelo.html?cambio=2213-rda-cv-jesus-maria</id>
+    <link href="https://allpa-labs.github.io/zonificacion-lima/modelo.html?cambio=2213-rda-cv-jesus-maria"/>
+    <updated>2026-12-27T12:00:00Z</updated>
+    <summary>Ordenanza 2213-MML, 2019. Cambia 5 manzanas o partes de manzana.</summary>
+  </entry>
+  <entry>
+    <title>Jr. Huiracocha, Jesús María: de residencial de densidad media a comercio vecinal</title>
+    <id>https://allpa-labs.github.io/zonificacion-lima/modelo.html?cambio=2213-rdm-cv-jesus-maria</id>
+    <link href="https://allpa-labs.github.io/zonificacion-lima/modelo.html?cambio=2213-rdm-cv-jesus-maria"/>
+    <updated>2026-12-27T12:00:00Z</updated>
+    <summary>Ordenanza 2213-MML, 2019. Cambia 4 manzanas o partes de manzana.</summary>
+  </entry>
+  <entry>
+    <title>Av. Arnaldo Márquez, Jesús María: de residencial de densidad alta a otros usos</title>
+    <id>https://allpa-labs.github.io/zonificacion-lima/modelo.html?cambio=2213-rda-ou-jesus-maria</id>
+    <link href="https://allpa-labs.github.io/zonificacion-lima/modelo.html?cambio=2213-rda-ou-jesus-maria"/>
+    <updated>2026-12-27T12:00:00Z</updated>
+    <summary>Ordenanza 2213-MML, 2019. Cambia 2 manzanas o partes de manzana.</summary>
+  </entry>
+  <entry>
+    <title>Jr. Pablo Bermúdez, Jesús María: de comercio zonal a centro de salud</title>
+    <id>https://allpa-labs.github.io/zonificacion-lima/modelo.html?cambio=2213-cz-h2-jesus-maria</id>
+    <link href="https://allpa-labs.github.io/zonificacion-lima/modelo.html?cambio=2213-cz-h2-jesus-maria"/>
+    <updated>2026-12-27T12:00:00Z</updated>
+    <summary>Ordenanza 2213-MML, 2019.</summary>
+  </entry>
+  <entry>
+    <title>Jr. Talara, Jesús María: de educación a residencial de densidad alta</title>
+    <id>https://allpa-labs.github.io/zonificacion-lima/modelo.html?cambio=2213-e-rda-jesus-maria</id>
+    <link href="https://allpa-labs.github.io/zonificacion-lima/modelo.html?cambio=2213-e-rda-jesus-maria"/>
+    <updated>2026-12-27T12:00:00Z</updated>
+    <summary>Ordenanza 2213-MML, 2019.</summary>
+  </entry>
+  <entry>
+    <title>Av. San Felipe, Jesús María: de residencial de densidad alta a educación superior universitaria</title>
+    <id>https://allpa-labs.github.io/zonificacion-lima/modelo.html?cambio=2213-rda-e3-jesus-maria</id>
+    <link href="https://allpa-labs.github.io/zonificacion-lima/modelo.html?cambio=2213-rda-e3-jesus-maria"/>
+    <updated>2026-12-27T12:00:00Z</updated>
+    <summary>Ordenanza 2213-MML, 2019.</summary>
+  </entry>
+  <entry>
+    <title>Jr. Estados Unidos, Jesús María: de residencial de densidad media a educación básica</title>
+    <id>https://allpa-labs.github.io/zonificacion-lima/modelo.html?cambio=2213-rdm-e1-jesus-maria</id>
+    <link href="https://allpa-labs.github.io/zonificacion-lima/modelo.html?cambio=2213-rdm-e1-jesus-maria"/>
+    <updated>2026-12-27T12:00:00Z</updated>
+    <summary>Ordenanza 2213-MML, 2019.</summary>
+  </entry>
+  <entry>
+    <title>Av. Arnaldo Márquez, Jesús María: de residencial de densidad media a centro de salud</title>
+    <id>https://allpa-labs.github.io/zonificacion-lima/modelo.html?cambio=2213-rdm-h2-jesus-maria</id>
+    <link href="https://allpa-labs.github.io/zonificacion-lima/modelo.html?cambio=2213-rdm-h2-jesus-maria"/>
+    <updated>2026-12-27T12:00:00Z</updated>
+    <summary>Ordenanza 2213-MML, 2019.</summary>
+  </entry>
+  <entry>
+    <title>Jr. Costa Rica, Jesús María: de residencial de densidad media a hospital general</title>
+    <id>https://allpa-labs.github.io/zonificacion-lima/modelo.html?cambio=2213-rdm-h3-jesus-maria</id>
+    <link href="https://allpa-labs.github.io/zonificacion-lima/modelo.html?cambio=2213-rdm-h3-jesus-maria"/>
+    <updated>2026-12-27T12:00:00Z</updated>
+    <summary>Ordenanza 2213-MML, 2019.</summary>
+  </entry>
+  <entry>
+    <title>Jr. José Manuel Ugarteche, Pueblo Libre: de otros usos a residencial de densidad media</title>
+    <id>https://allpa-labs.github.io/zonificacion-lima/modelo.html?cambio=2125-ou-rdm-pueblo-libre</id>
+    <link href="https://allpa-labs.github.io/zonificacion-lima/modelo.html?cambio=2125-ou-rdm-pueblo-libre"/>
+    <updated>2026-12-27T12:00:00Z</updated>
+    <summary>Ordenanza 2125-MML, 2018.</summary>
+  </entry>
+  <entry>
+    <title>Ca. Luis M. Sánchez Cerro, Jesús María: de residencial de densidad media a comercio vecinal</title>
+    <id>https://allpa-labs.github.io/zonificacion-lima/modelo.html?cambio=2099-rdm-cv-jesus-maria</id>
+    <link href="https://allpa-labs.github.io/zonificacion-lima/modelo.html?cambio=2099-rdm-cv-jesus-maria"/>
+    <updated>2026-12-27T12:00:00Z</updated>
+    <summary>Ordenanza 2099-MML, 2018.</summary>
+  </entry>
+</feed>

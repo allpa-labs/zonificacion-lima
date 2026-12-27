@@ -1,0 +1,13 @@
+/* The list of changes: the same paper, ink and type as the model, set as a page to read. */
+:root{--paper:#fdfdfb;--ink:#24352d;--soft:#5b6a62;--line:#24352d1c;--fill:#24352d0a;--gold:#e3b13a}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:400 14px/1.45 'Geist Variable',Geist,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:600px;margin:0 auto;padding:20px 20px 56px}h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}p{color:var(--soft);text-wrap:pretty}button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.home{display:inline-grid;place-items:center;height:36px;padding:0 12px 1px;border-radius:11px;background:var(--ink);color:#fffffd;font-size:17px;font-weight:600;letter-spacing:-.04em;text-decoration:none}
+h1{margin-top:44px;font-size:30px;font-weight:500;letter-spacing:-.035em;line-height:1.15;text-wrap:balance}.lead{margin-top:6px;font-size:15px}
+nav{display:flex;flex-wrap:wrap;gap:4px;margin:22px -10px 0}nav button{height:34px;padding:0 10px;border-radius:99px;font-size:13px;color:var(--soft)}nav button:hover{background:var(--fill);color:var(--ink)}nav button[aria-pressed=true]{background:var(--ink);color:#fffffd}
+section{margin-top:28px}h2{font-size:13px;font-weight:500;color:var(--soft)}section ul{margin-top:4px;border-top:1px solid var(--line)}
+li a{display:flex;align-items:center;gap:16px;margin:0 -10px;padding:11px 10px;border-radius:12px;color:inherit;text-decoration:none;transition:background .15s}li a:hover{background:var(--fill)}li+li{border-top:1px solid var(--line)}li b{display:block;font-size:15px;font-weight:500;letter-spacing:-.005em}li small{display:block;margin-top:1px;font-size:13px;color:var(--soft)}
+li svg{flex:none;width:40px;height:40px}li path{fill:var(--gold);fill-opacity:.55;stroke:var(--ink);stroke-width:1;stroke-linejoin:round;transition:fill-opacity .2s}li a:hover path{fill-opacity:1}
+aside{margin-top:44px;padding:18px 20px;border-radius:15px;background:var(--fill)}aside h2{font-size:15px;color:var(--ink)}aside p{margin-top:3px;font-size:13px}.feed{min-height:34px;margin-top:8px;padding:0;font-size:13px;font-weight:500;text-decoration:underline;text-underline-offset:3px}
+footer{margin-top:24px;font-size:12px}
+@media(max-width:600px){h1{margin-top:32px}nav button{height:40px;padding:0 12px}}@media(prefers-reduced-motion:reduce){*{transition:none!important}}

@@ -16,3 +16,12 @@ export const DrawIcon = icon(<><path d="M4.5 15.5 6 5.5l9.5 2-2 8z" /><g fill="c
 export const UndoIcon = icon(<path d="M7 4 3.8 7.2 7 10.4M4 7.2h7.2a4.4 4.4 0 0 1 0 8.8H8" />);
 export const BalanceIcon = icon(<><path d="m10 2.8 7 5.1-2.7 8.3H5.7L3 7.9z" /><path d="m10 6.6 3.8 2.5-2.2 4.2-3.8-.6-1.1-3.4z" fill="currentColor" stroke="none" /></>);
 export const InfoIcon = icon(<><circle cx="10" cy="10" r="7.6" /><path d="M10 9.4v4.6M10 6.1v.2" /></>);
+export const RuleIcon = icon(<><path d="M3.5 16.5v-5h4v5M8 16.5V7.5h4v9M12.5 16.5v-6h4v6M2.5 16.5h15" /><path d="M10 5V2.5M8.6 3.8 10 2.4l1.4 1.4" /></>);
+export const CountIcon = icon(<><path d="M3 6.5h3l1.2-2h5.6l1.2 2h3v9H3z" /><circle cx="10" cy="10.8" r="2.6" /></>);
+export const NextDoorIcon = icon(<><path d="M2.5 16.5h15M4 16.5v-5h4.5v5M11.5 16.5V4H16v12.5" /><path d="M11 6.5 7 9.4" strokeDasharray="1.5 2" /></>);
+export const ShareIcon = icon(<><path d="M10 12.5V3M6.8 5.9 10 2.8l3.2 3.1" /><path d="M6 9H4.5v8h11V9H14" /></>);
+export const LinkIcon = icon(<path d="M8.4 11.6a3 3 0 0 0 4.3 0l2.6-2.6a3 3 0 0 0-4.3-4.3l-.9.9M11.6 8.4a3 3 0 0 0-4.3 0L4.7 11A3 3 0 0 0 9 15.3l.9-.9" />);
+export const SheetIcon = icon(<><path d="M5 2.8h7l3 3v11.4H5z" /><path d="M7.5 9h5M7.5 11.6h5M7.5 14.2h3" /></>);
+export const PaperIcon = icon(<><path d="M4 10.4 8 14l8-8.4" /></>);
+export const MinusIcon = icon(<path d="M5 10h10" />);
+export const PlusIcon = icon(<path d="M5 10h10M10 5v10" />);
