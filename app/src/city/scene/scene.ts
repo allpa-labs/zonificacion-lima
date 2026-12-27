@@ -2,13 +2,14 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { around, type Key } from '../grid.ts';
-import { effectOf, footprint, type Effect, type Proposal } from '../facts.ts';
+import { BESIDE, effectOf, type Effect, type Proposal } from '../facts.ts';
 import { CLASSES, classOf } from '../figures.ts';
+import { routeFrom, waysOut, type Route, type Ways } from '../flow.ts';
 import { inShape as inside, sunDir } from '../light.ts';
 import { LOOKS, type Look } from '../looks.ts';
 import type { CitySource } from '../source.ts';
 import { CELLS, FLOOR, How, type Building, type CityIndex, type Tile } from '../types.ts';
-import { addPrism, buildingArrays, emptyLines, emptySolids, groundArrays, nameSpots, planLines, streamArrays, type Lines, type Solids } from './mesh.ts';
+import { addPrism, buildingArrays, emptyLines, emptySolids, groundArrays, nameSpots, planLines, streamArrays, wayArrays, type Flat, type Lines, type Solids } from './mesh.ts';
 import * as S from './shaders.ts';
 
 export type Lens = 'none' | 'sun' | 'height' | 'streets';
@@ -79,7 +80,7 @@ export class CityScene {
     this.U = {
       uGrow: v(0), uSunView: v(new THREE.Matrix4()), uFocus: v(new THREE.Vector2()), uFade: v(new THREE.Vector2(this.radius * 0.8, this.radius * 0.98)), uOwn: v(0), uPlan: v(0), uTall: v(400), uDigits: v(null),
       uSun: v(new THREE.Vector3(0, 0, 1)), uShadowMap: v(depth), uTexel: v(1 / px), uHeights: v(this.heightRT.texture), uArea: v(new THREE.Vector4()),
-      uLens: v(0), uLoss: v(0), uLimit: v(0), uMask: v(this.maskRT.texture), uPx: v(new THREE.Vector2()),
+      uRing: v(new THREE.Vector4(0, 0, 0, 0)), uLens: v(0), uLoss: v(0), uLimit: v(0), uMask: v(this.maskRT.texture), uPx: v(new THREE.Vector2()),
       ...Object.fromEntries(['uPaper', 'uInk', 'uShade', 'uAdded', 'uLost', 'uOver', 'uWall', 'uRoof'].map((k) => [k, v(new THREE.Color())])),
       ...Object.fromEntries(['uAo', 'uShadow', 'uHatch', 'uFloors', 'uEdges', 'uProfile'].map((k) => [k, v(0)])),
     };
@@ -147,10 +148,28 @@ export class CityScene {
   private marked = new THREE.Group();
   setLens(l: Lens) { this.lens = l; this.aim(); this.redot(); this.dirty = true; }
   /** The lens is a comparison, so it only tints when there is something to compare with. */
-  private aim() { this.lensTarget = (this.lens === 'sun' && (this.target || this.proposal)) || (this.lens === 'streets' && this.target) || this.lens === 'height' ? 1 : 0; this.U.uLoss.value = this.lens === 'sun' ? 1 : 0; }
+  private aim() { this.lensTarget = (this.lens === 'sun' && (this.target || this.proposal)) || (this.lens === 'streets' && (this.target || this.proposal)) || this.lens === 'height' ? 1 : 0; this.U.uLoss.value = this.lens === 'sun' ? 1 : 0; this.encircle(); }
+  /** How far the proposal reaches under each lens: the farthest wall that loses an hour of sun, the neighbours its height is compared with, or the way out to an avenue. */
+  private encircle() {
+    const p = this.proposal, R = this.U.uRing.value as THREE.Vector4; if (p) { if (R.w < 0.01) R.z = 0; R.x = p.x; R.y = p.y; }
+    const way = p && this.lens === 'streets' ? this.route : null;
+    const r = !p ? 0 : this.lens === 'sun' ? this.effect?.reach ?? 0 : this.lens === 'height' ? BESIDE : way ? Math.max(40, ...way.p.map(([x, y]) => Math.hypot(x - p.x, y - p.y) + 8)) : 0;
+    this.circle = { r: r || R.z, on: r ? 1 : 0 }; this.dirty = true;
+  }
+  private circle = { r: 0, on: 0 };
+  /** A point of the circle around the proposal, `turn` radians from the side closest to the reader. Null while there is none. */
+  ringAt(turn = 0): [number, number] | null { const R = this.U.uRing.value as THREE.Vector4, a = this.controls.getAzimuthalAngle() + turn; return this.circle.on ? [R.x + Math.sin(a) * R.z, R.y - Math.cos(a) * R.z] : null; }
+  /** The way from the proposal to its nearest avenue. Worked out when somebody asks. */
+  get route(): Route | null { const p = this.proposal; if (!p) return null; return routeFrom((this.ways ??= waysOut(this.loaded())), p.x, p.y); }
+  private ways: Ways | null = null;
   setSun(month: number, day: number, hour: number) { const d = sunDir(month, day, hour); d[2] = Math.max(0.08, d[2]); this.U.uSun.value.set(...d).normalize(); this.relight = this.dirty = true; }
   /** The proposal while it is being pulled: redrawn at once, its neighbours measured when it settles. */
-  draft(p: Proposal) { this.proposal = p; this.raise(); this.relight = this.dirty = true; }
+  draft(p: Proposal) {
+    const was = this.proposal; this.proposal = p; this.raise();
+    const R = this.U.uRing.value as THREE.Vector4; R.x = p.x; R.y = p.y;
+    if (was && this.lens === 'sun') this.circle.r *= p.floors / was.floors;   // a shadow is as long as its building is tall: close enough until it is measured
+    this.relight = this.dirty = true;
+  }
   get isPlan() { return this.plan; }
   setProposal(p: Proposal | null) {
     this.proposal = p; this.measure(); this.rebuild(); this.setLens(this.lens); this.relight = this.dirty = true; this.onChange();
@@ -166,6 +185,8 @@ export class CityScene {
     for (let z = 120; z > 0; z -= 0.75) { const t = (z - o.z) / d.z, x = o.x + d.x * t, y = o.y + d.y * t; for (const b of near) if (b.h + (b.allowed - b.h) * g >= z && Math.abs(b.r[0] - x) < 150 && Math.abs(b.r[1] - y) < 150 && inside(b, x, y)) return { x, y, building: b }; }
     const t = -o.z / d.z; return { x: o.x + d.x * t, y: o.y + d.y * t, building: null };
   }
+  /** The ground under a point of the screen, whatever stands on it. */
+  ground(u: number, v: number): [number, number] | null { const a = new THREE.Vector3(u * 2 - 1, 1 - v * 2, -1).unproject(this.camera), d = new THREE.Vector3(u * 2 - 1, 1 - v * 2, 1).unproject(this.camera).sub(a); if (d.z >= 0) return null; const t = -a.z / d.z; return [a.x + d.x * t, a.y + d.y * t]; }
   loaded(): Tile[] { return [...this.tiles.values()].flatMap((t) => (t ? [t.tile] : [])); }
   near(): Building[] { const o: Building[] = []; for (const t of this.tiles.values()) if (t) o.push(...t.tile.buildings); return o; }
   project(x: number, y: number, z: number): [number, number] { const v = new THREE.Vector3(x, y, z).project(this.camera); return [(v.x + 1) / 2, (1 - v.y) / 2]; }
@@ -189,8 +210,8 @@ export class CityScene {
     city.name = 'solid'; city.renderOrder = 2; edges.renderOrder = 3; city.frustumCulled = edges.frustumCulled = false;
     group.add(city, edges); this.scene.add(group);
     const t: Loaded = { tile, group, city, edges, streets: nameSpots(tile.streets) };
-    this.tiles.set(k, t); this.dress(t); this.relabel = true;
-    if (this.proposal) { this.measure(); this.rebuild(); }
+    this.tiles.set(k, t); this.dress(t); this.relabel = true; this.ways = null;
+    if (this.proposal) { this.measure(); this.rebuild(); this.encircle(); }
     this.relight = this.dirty = true; this.onChange();
   }
   /** Tiles arrive in bursts: dots, names and floor counts are laid out once per frame, not once per tile. */
@@ -215,7 +236,7 @@ export class CityScene {
   private drop(k: Key) {
     const t = this.tiles.get(k); this.tiles.delete(k);
     if (!t) return;
-    this.scene.remove(t.group); t.group.traverse((o) => (o as THREE.Mesh).geometry?.dispose()); this.hits.delete(t); this.relabel = this.relight = true;
+    this.scene.remove(t.group); t.group.traverse((o) => (o as THREE.Mesh).geometry?.dispose()); this.hits.delete(t); this.ways = null; this.relabel = this.relight = true;
   }
 
   /* ---------- a proposed building ---------- */
@@ -239,7 +260,7 @@ export class CityScene {
   private raise() {
     for (const o of [...this.mine.children]) { (o as THREE.Mesh).geometry.dispose(); this.mine.remove(o); }
     const p = this.proposal; if (!p) return;
-    const r = footprint(p), h = p.floors * FLOOR, s = emptySolids(), l = emptyLines(); addPrism(s, l, { r }, h, h, [0, 0, 0, 1]);
+    const h = p.floors * FLOOR, s = emptySolids(), l = emptyLines(); addPrism(s, l, p, h, h, [0, 0, 0, 1]);
     const m = new THREE.Mesh(solidGeometry(s), this.M.solid), e = new THREE.LineSegments(lineGeometry(l), this.M.line);
     m.name = 'solid'; m.renderOrder = 2; e.renderOrder = 3; m.frustumCulled = e.frustumCulled = false; this.mine.add(m, e);
     this.U.uLimit.value = (this.ruleAt(p.x, p.y)?.tm ?? 0) * FLOOR;
@@ -251,8 +272,11 @@ export class CityScene {
   private restream() {
     for (const m of this.streams) { this.scene.remove(m); m.geometry.dispose(); }
     this.streams = [];
-    if (this.lens !== 'streets' || !this.target) return;
-    for (const t of this.tiles.values()) if (t) { const a = streamArrays(t.tile, this.look.lost); if (!a.index.length) continue; const m = new THREE.Mesh(geometry(a as any, { position: 3, aC: 3 }, a.index), this.M.stream); m.renderOrder = 1; m.frustumCulled = false; this.streams.push(m); this.scene.add(m); }
+    if (this.lens !== 'streets') return;
+    const lay = (a: Flat) => { if (!a.index.length) return; const m = new THREE.Mesh(geometry(a as any, { position: 3, aC: 3 }, a.index), this.M.stream); m.renderOrder = 1; m.frustumCulled = false; this.streams.push(m); this.scene.add(m); };
+    if (this.proposal) { const w = this.route; if (w) lay(wayArrays(w.p, this.look.lost)); return; }
+    if (!this.target) return;
+    for (const t of this.tiles.values()) if (t) lay(streamArrays(t.tile, this.look.lost));
   }
   /** Trees as overlapping circles, and the lens as a lattice of dots. One instanced draw for both. */
   private redot() {
@@ -260,7 +284,7 @@ export class CityScene {
     if (this.dots) { this.scene.remove(this.dots); this.dots.geometry.dispose(); this.dots = null; }
     const at: number[] = [], hue: number[] = [], soft: number[] = [], L = this.look, size = this.index?.size ?? 200;
     const put = (x: number, y: number, z: number, r: number, hex: THREE.Color, a: number, facing = 0) => { at.push(x, y, z, r); hue.push(hex.r, hex.g, hex.b); soft.push(a, facing); };
-    const classes = CLASSES.map((c) => colour(c.c)), tree = colour(L.tree), lost = colour(L.lost), sunny = colour(L.sun);
+    const classes = CLASSES.map((c) => colour(c.c)), P = this.proposal, tree = colour(L.tree), lost = colour(L.lost), sunny = colour(L.sun);
     for (const t of this.tiles.values()) if (t) {
       const T = t.tile;
       if (L.flatTrees) for (let i = 0; i < T.trees.length; i += 2) { const r = 2.1 + ((i * 7) % 5) * 0.35; put(T.trees[i], T.trees[i + 1], 3.2, r, tree, 0.42); put(T.trees[i], T.trees[i + 1], 3.3, r * 0.36, tree, 0.85); }
@@ -268,7 +292,7 @@ export class CityScene {
       const s = size / CELLS;
       T.facts.c.forEach(([f0, f1, , s0, s1], q) => {
         const x = (T.x * CELLS + (q % CELLS) + 0.5) * s, y = (T.y * CELLS + Math.floor(q / CELLS) + 0.5) * s;
-        if (this.lens === 'height') { if (!f0) return; const z = ((this.target ? Math.max(f0, f1) : f0) / 10) * FLOOR + 9; if (this.target && f1 > f0 + 5) put(x, y, z, Math.sqrt(f1 / 10) * 2.1, classes[classOf(f1 / 10)], 0.5, 1); put(x, y, z, Math.sqrt(f0 / 10) * 2.1, classes[classOf(f0 / 10)], 0.96, 1); }
+        if (this.lens === 'height') { if (!f0 || (P && (Math.hypot(x - P.x, y - P.y) > BESIDE || inside(P, x, y)))) return; const z = ((this.target ? Math.max(f0, f1) : f0) / 10) * FLOOR + 9; if (this.target && f1 > f0 + 5) put(x, y, z, Math.sqrt(f1 / 10) * 2.1, classes[classOf(f1 / 10)], 0.5, 1); put(x, y, z, Math.sqrt(f0 / 10) * 2.1, classes[classOf(f0 / 10)], 0.96, 1); }
         else if (!this.target && !this.proposal) { if (s0 >= 0) { put(x, y, 0.4, 1 + (s0 / 120) * 6.5, sunny, 0.4); put(x, y, 0.5, 1.1, sunny, 0.95); } }
         else if (this.target && s0 >= 0 && !this.proposal) { const d = Math.max(0, s0 - s1) / 10; if (d > 0.2) put(x, y, 0.4, 2 + Math.min(6, d) * 1.7, lost, 0.36); put(x, y, 0.5, 1.1, lost, 0.9); }
       });
@@ -306,20 +330,20 @@ export class CityScene {
 
   /* ---------- drawing ---------- */
   /** The plan looks straight down with north up; the model comes back to where it was. */
-  setPlan(on: boolean) {
+  setPlan(on: boolean, at?: [number, number]) {
     if (on === this.plan) return; this.plan = on;
     const off = this.camera.position.clone().sub(this.controls.target), now = new THREE.Vector3(off.length(), this.controls.getPolarAngle(), this.controls.getAzimuthalAngle());
     if (on) this.home = now.clone();
-    this.trip = { from: now, to: on ? new THREE.Vector3(Math.min(now.x, 3300), 0.0005, 0) : this.home, at: performance.now() };
+    this.trip = { from: now, to: on ? new THREE.Vector3(Math.min(now.x, 3300), 0.0005, 0) : this.home, pan: this.controls.target.clone(), goal: at ? new THREE.Vector3(at[0], at[1], 0) : null, at: performance.now() };
     const c = this.controls; c.enabled = false; c.enableRotate = !on; c.mouseButtons.LEFT = on ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE; c.touches.ONE = on ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE; 
     this.dirty = true;
   }
   private plan = false;
   private home = new THREE.Vector3();
-  private trip: { from: THREE.Vector3; to: THREE.Vector3; at: number } | null = null;
+  private trip: { from: THREE.Vector3; to: THREE.Vector3; pan: THREE.Vector3; goal: THREE.Vector3 | null; at: number } | null = null;
   private step() {
     const f = this.trip; if (!f) return;
-    const t = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : Math.min(1, (performance.now() - f.at) / 1000), e = t * t * (3 - 2 * t), v = f.from.clone().lerp(f.to, e), c = this.controls.target;
+    const t = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : Math.min(1, (performance.now() - f.at) / 1000), e = t * t * (3 - 2 * t), v = f.from.clone().lerp(f.to, e), c = this.controls.target; if (f.goal) c.lerpVectors(f.pan, f.goal, e);
     this.camera.position.set(c.x + v.x * Math.sin(v.y) * Math.sin(v.z), c.y - v.x * Math.sin(v.y) * Math.cos(v.z), v.x * Math.cos(v.y)); this.dirty = true;
     if (t === 1) { this.trip = null; this.controls.enabled = true; }
   }
@@ -348,6 +372,8 @@ export class CityScene {
     const g = U.uGrow.value, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (g !== this.target) { const q = still ? this.target : g + (this.target - g) * (1 - Math.exp(-dt * 5)); U.uGrow.value = Math.abs(q - this.target) < 0.002 ? this.target : q; this.relight = this.dirty = true; }
     const lens = U.uLens.value; if (lens !== this.lensTarget) { const q = still || force ? this.lensTarget : lens + (this.lensTarget - lens) * (1 - Math.exp(-dt * 6)); U.uLens.value = Math.abs(q - this.lensTarget) < 0.005 ? this.lensTarget : q; this.dirty = true; }
+    const R0 = U.uRing.value as THREE.Vector4, C = this.circle;
+    if (R0.z !== C.r || R0.w !== C.on) { const k = still || force ? 1 : 1 - Math.exp(-dt * 5); R0.z += (C.r - R0.z) * k; R0.w += (C.on - R0.w) * k; if (Math.abs(C.r - R0.z) < 0.1) R0.z = C.r; if (Math.abs(C.on - R0.w) < 0.01) R0.w = C.on; this.dirty = true; }
     if (!this.dirty && !force) return;
     this.dirty = false;
     if (this.relabel) { this.relabel = false; this.letter(); this.redot(); this.recount(); }

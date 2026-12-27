@@ -1,14 +1,15 @@
 // What the panel says: one question at a time, or one building. All copy is Spanish; all figures come from the tiles.
-import type { Proposal, Effect } from '../city/facts.ts';
+import { signedArea, pairs } from '../city/draw.ts';
+import type { Beside, Effect, Proposal } from '../city/facts.ts';
 import { CLASSES, classOf, floorsOf, hundred, lattice, measured, threads, type Mix } from '../city/figures.ts';
-import { homesAdded } from '../city/flow.ts';
+import { homesIn, homesAdded, TRIPS, type Route } from '../city/flow.ts';
 import { FAMILIES, familyOf, type Family, type Look } from '../city/looks.ts';
 import type { CityScene, Lens } from '../city/scene/scene.ts';
 import { shortName } from '../city/scene/scene.ts';
 import { FLOOR, How, type Building } from '../city/types.ts';
 import { Headline, Legend, Ranking, Split, Stats } from './ui/controls.tsx';
 import { Elevation } from './ui/Elevation.tsx';
-import { CloseIcon } from './ui/icons.tsx';
+import { CloseIcon, DrawIcon, PlanIcon } from './ui/icons.tsx';
 
 const FAMILY_NAME: Record<Family, string> = { low: 'Vivienda baja', mid: 'Vivienda media', high: 'Vivienda alta', shops: 'Comercio', public: 'Salud, escuelas y otros', open: 'Parque', other: 'Reglamento especial' };
 const CLASS_NAME = ['1–2', '3–5', '6–9', '10–15', '16+'];
@@ -53,7 +54,7 @@ export function LensPanel({ lens, allowed, look, a, onStreet }: { lens: Lens; al
     <h2>¿Quién perdería sol?</h2>
     {a.dark === null ? <p>Aquí todavía no medimos el sol.</p> : <>
       {allowed ? <Headline value={num(a.dark)}>de {num(a.n)} edificios perderían 1 h de sol o más</Headline> : <Headline value={`${one(a.hours!)} h`}>de sol reciben hoy las paredes, en promedio</Headline>}
-      <div className="threads" role="img" aria-label="Horas de sol de cada edificio, hoy y con lo permitido" dangerouslySetInnerHTML={svg(threads(a.list, 272, 128))} />
+      <div className="threads" role="img" aria-label="Horas de sol de cada edificio, hoy y con lo permitido" dangerouslySetInnerHTML={svg(threads(a.list, 248, 108))} />
       <ul className="legend inline pair"><li><i style={{ background: '#e2ab2f' }} />Hoy</li><li><i style={{ background: look.lost }} />Con lo permitido</li></ul>
       <p>Cada hilo es un edificio, del más oscuro al más soleado, de 0 a 7 horas.</p></>}
   </>;
@@ -81,21 +82,45 @@ export function PlacePanel({ b, rule, onTry, onClose }: { b: Building | null; ru
       <Stats rows={[...(b ? [['Hoy', <>{floorsText(now)}<small>{KNOWN[b.how]}</small></>] as [string, React.ReactNode]] : []), ...(may ? [['Permitido', <>{floorsText(may)}{rule?.tm && rule.tm > may && <small>hasta {rule.tm} en algunos lotes</small>}</>] as [string, React.ReactNode]] : []), ...(homes > 0 ? [['Cabrían', `${num(homes)} ${homes === 1 ? 'vivienda' : 'viviendas'} más`] as [string, React.ReactNode]] : []), ...(b?.sun ? [['Sol en sus paredes', <>{one(b.sun.now)} h<small>{one(b.sun.then)} h si todo creciera</small></>] as [string, React.ReactNode]] : [])]} />
     </div>
     <p>{zoneText(rule)}</p>
-    <button className="act" onClick={onTry}>{b ? 'Probar otro edificio aquí' : 'Probar un edificio aquí'}</button>
+    <div className="more"><button onClick={onTry}><DrawIcon />{b ? 'Probar otro edificio aquí' : 'Dibujar un edificio aquí'}</button></div>
   </>;
 }
 
-export function TryPanel({ p, effect, rule, stale, onFloors, onSettle, onClose }: { p: Proposal; effect: Effect | null; rule: Rule; stale: boolean; onFloors: (n: number) => void; onSettle: () => void; onClose: () => void }) {
-  const n = effect?.lost.size ?? 0, over = rule?.tb ? p.floors > Math.max(rule.tb, rule.tm ?? 0) : false, fits = rule?.tb ? p.floors <= rule.tb : false;
+const list = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} y ${names.at(-1)}` : names[0]);
+/** The same proposal under each lens: one answer about what it does around it. */
+function answer(lens: Lens, p: Proposal, rule: Rule, effect: Effect | null, beside: Beside, route: Route | null): { value: string; says: string; more?: string } {
+  if (lens === 'sun') {
+    const n = effect?.lost.size ?? 0;
+    return n ? { value: num(n), says: `${n === 1 ? 'vecino perdería' : 'vecinos perderían'} 1 h de sol o más`, more: `El más lejano está a ${num(effect!.reach)} m.` } : { value: 'Ninguno', says: 'de sus vecinos perdería 1 h de sol' };
+  }
+  if (lens === 'height') {
+    if (!beside.n) return { value: 'Sin datos', says: 'Nadie ha contado los pisos de sus vecinos' };
+    const d = Math.round(p.floors - beside.floors);
+    return { value: d ? `${d > 0 ? '+' : '−'}${floorsText(Math.abs(d))}` : 'Igual', says: `${d ? (d > 0 ? 'sobre el' : 'bajo el') : 'que el'} promedio de sus vecinos, ${one(beside.floors)} pisos`, more: beside.taller ? `${num(beside.taller)} de los ${num(beside.n)} con altura conocida a 100 m ${beside.taller === 1 ? 'es más alto' : 'son más altos'}.` : `Sería el más alto entre los ${num(beside.n)} con altura conocida a 100 m.` };
+  }
+  if (lens === 'streets') {
+    const homes = Math.round(homesIn(ground(p), p.floors, rule?.z)), by = route?.streets.map(shortName).slice(0, 3) ?? [], to = route?.avenue ? shortName(route.avenue) : 'la avenida', cars = TRIPS.map((t) => Math.round(homes * t));
+    if (!homes) { const f = rule && familyOf(rule.z); return { value: 'Sin cálculo', says: !f ? 'No tenemos la zonificación de este lugar' : f === 'other' ? 'La zona tiene su propio reglamento de vivienda' : 'La zona no es para vivienda', more: 'Solo calculamos los viajes de viviendas.' }; }
+    return { value: num(homes), says: `${homes === 1 ? 'vivienda cabría' : 'viviendas cabrían'} en tu edificio`, more: `${route ? (route.metres > 1 && by.length ? `Saldrían por ${list(by)} hasta ${to}, a ${num(route.metres)} m.` : `Saldrían directo a ${to}.`) : 'No encontramos su salida a una avenida.'}${cars[1] ? ` En la hora punta serían entre ${cars[0]} y ${cars[1]} viajes en auto.` : ''}` };
+  }
+  if (!rule?.tb) return { value: 'Sin límite fijo', says: 'La zona no fija un número de pisos' };
+  const most = Math.max(rule.tb, rule.tm ?? 0);
+  return p.floors <= rule.tb ? { value: 'Cabe', says: `La zona permite ${floorsText(rule.tb)}` } : p.floors > most ? { value: 'No cabe', says: `El máximo de la zona es ${floorsText(most)}` } : { value: 'Depende', says: `Lo usual es ${rule.tb}. Algunos lotes llegan a ${most}` };
+}
+const ground = (p: Proposal) => Math.abs(signedArea(pairs(p.r))) - (p.i ?? []).reduce((a, h) => a + Math.abs(signedArea(pairs(h))), 0);
+
+export function TryPanel({ lens, p, effect, beside, route, rule, stale, editing, onFloors, onSettle, onEdit, onAgain, onClose }: { lens: Lens; p: Proposal; effect: Effect | null; beside: Beside; route: Route | null; rule: Rule; stale: boolean; /** its corners are showing */ editing: boolean; onFloors: (n: number) => void; onSettle: () => void; onEdit: () => void; onAgain: () => void; onClose: () => void }) {
+  const a = answer(lens, p, rule, effect, beside, route), most = Math.max(rule?.tb ?? 0, rule?.tm ?? 0), over = !!most && p.floors > most;
   return <>
     <div className="top"><h2>Tu edificio</h2><button className="round" aria-label="Quitar tu edificio" onClick={onClose}><CloseIcon /></button></div>
-    <div data-stale={stale}><Headline value={num(n)}>{n === 1 ? 'vecino perdería' : 'vecinos perderían'} 1 h de sol o más</Headline></div>
+    <div data-stale={stale && lens === 'sun'}><Headline value={a.value}>{a.says}</Headline>{a.more && <p>{a.more}</p>}</div>
     <div className="side">
       <Elevation allowed={rule?.tb} most={rule?.tm} value={p.floors} onChange={onFloors} onSettle={onSettle} />
       <div className="verdict" data-over={over}><strong>{floorsText(p.floors)}</strong>
-        <p>{!rule?.tb ? 'La zona no fija un número de pisos.' : fits ? `Cabe: la zona permite ${rule.tb}.` : over ? `Pasa el máximo de la zona: ${Math.max(rule.tb, rule.tm ?? 0)}.` : `Pasa los ${rule.tb} usuales. Algunos lotes llegan a ${rule.tm}.`}</p>
-        <p>{zoneText(rule)}</p>{!!effect?.replaced.size && <p>Reemplaza {effect.replaced.size} {effect.replaced.size === 1 ? 'edificio' : 'edificios'}.</p>}</div>
+        <p>{over ? `Pasa el máximo de la zona: ${most}` : rule?.tb ? (p.floors <= rule.tb ? 'Cabe en la zona' : 'Cabe solo en algunos lotes') : 'Sin límite fijo'}</p>
+        <p>{num(ground(p))} m² de terreno</p>{!!effect?.replaced.size && <p>Reemplaza {effect.replaced.size} {effect.replaced.size === 1 ? 'edificio' : 'edificios'}</p>}</div>
     </div>
-    <p>Súbelo o bájalo aquí o en el modelo. Toca otro lugar para moverlo.</p>
+    {editing && <p>Arrastra una esquina para cambiar la forma, o el edificio para moverlo.</p>}
+    <div className="more">{!editing && <button onClick={onEdit}><PlanIcon />Cambiar la forma</button>}<button onClick={onAgain}><DrawIcon />Dibujar otro</button></div>
   </>;
 }

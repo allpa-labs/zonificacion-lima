@@ -82,6 +82,18 @@ export function streamArrays(t: Tile, hex: string): Flat {
   });
   return o;
 }
+/** A way through the streets as one even band, with round-looking corners. */
+export function wayArrays(p: [number, number][], hex: string, w = 1.5): Flat {
+  const o: Flat = { position: [], aC: [], index: [] }, c = rgb(hex);
+  const add = (pts: number[][]) => { const b = o.position.length / 3; for (const [x, y] of pts) { o.position.push(x, y, 0.25); o.aC.push(...c); } for (let i = 2; i < pts.length; i++) o.index.push(b, b + i - 1, b + i); };
+  p.forEach(([x, y], i) => {
+    add(Array.from({ length: 12 }, (_, k) => [x + w * Math.cos((k * Math.PI) / 6), y + w * Math.sin((k * Math.PI) / 6)]));
+    const q = p[i + 1]; if (!q) return;
+    const l = Math.hypot(q[0] - x, q[1] - y); if (l < 0.1) return; const nx = (-(q[1] - y) / l) * w, ny = ((q[0] - x) / l) * w;
+    add([[x + nx, y + ny], [x - nx, y - ny], [q[0] - nx, q[1] - ny], [q[0] + nx, q[1] + ny]]);
+  });
+  return o;
+}
 /** The longest straight stretch of each named street in a tile: where its name can lie. */
 export function nameSpots(streets: Street[]): { n: string; x: number; y: number; a: number; len: number }[] {
   const best = new Map<string, { n: string; x: number; y: number; a: number; len: number }>();

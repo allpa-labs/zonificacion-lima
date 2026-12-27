@@ -12,3 +12,5 @@ export const CloseIcon = icon(<path d="m5.5 5.5 9 9M14.5 5.5l-9 9" />);
 export const PullIcon = icon(<path d="m6.5 7.5 3.5-3.5 3.5 3.5M6.5 12.5l3.5 3.5 3.5-3.5" />);
 export const PlanIcon = icon(<><path d="M3.5 3.5h13v13h-13zM3.5 9h5V3.5M8.5 12.5v4M12 9h4.5" /></>);
 export const ModelIcon = icon(<><path d="m10 2.8 6.3 3.6v7.2L10 17.2l-6.3-3.6V6.4zM3.7 6.4 10 10l6.3-3.6M10 10v7.2" /></>);
+export const DrawIcon = icon(<><path d="M4.5 15.5 6 5.5l9.5 2-2 8z" /><g fill="currentColor" stroke="none"><circle cx="4.5" cy="15.5" r="1.7" /><circle cx="6" cy="5.5" r="1.7" /><circle cx="15.5" cy="7.5" r="1.7" /><circle cx="13.5" cy="15.5" r="1.7" /></g></>);
+export const UndoIcon = icon(<path d="M7 4 3.8 7.2 7 10.4M4 7.2h7.2a4.4 4.4 0 0 1 0 8.8H8" />);

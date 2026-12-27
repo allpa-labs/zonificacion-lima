@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { effectOf, footprint, measureTile } from '../src/city/facts.ts';
+import { centre, crosses, faultOf, ringOf, signedArea, snap, type Pt } from '../src/city/draw.ts';
+import { besides, effectOf, measureTile, moved, proposalOn, rectangle } from '../src/city/facts.ts';
 import { hundred, lattice, streetSection } from '../src/city/figures.ts';
-import { homesAdded, streetLoads } from '../src/city/flow.ts';
+import { homesAdded, homesIn, routeFrom, streetLoads, waysOut } from '../src/city/flow.ts';
 import { around, decode, keyOf, toLngLat, toMetres } from '../src/city/grid.ts';
 import { cellAt, raster, shadowTop, sunDir, type Vec } from '../src/city/light.ts';
 import { familyOf } from '../src/city/looks.ts';
@@ -69,9 +70,34 @@ describe('light', () => {
     const none = t(block(90, 106, 20, 14, 6)); expect(measureTile(none, none.buildings, 200).b[0][2]).toBe(0);
   });
   it('a proposal darkens its neighbour and replaces what it stands on', () => {
-    const near = [block(-24, 34, 12, 10, 6), block(0, 30, 20, 20, 6)], e = effectOf({ x: 10, y: 40, floors: 20, w: 20, d: 20, rot: 0 }, near);
-    expect([...e.replaced]).toEqual([1]); expect(e.lost.get(0)).toBeGreaterThanOrEqual(1);
-    expect(footprint({ x: 0, y: 0, floors: 1, w: 4, d: 2, rot: 90 }).map(Math.round)).toEqual([1, -2, 1, 2, -1, 2, -1, -2]);
+    const near = [block(-24, 34, 12, 10, 6), block(0, 30, 20, 20, 6)], e = effectOf(proposalOn({ r: rectangle(10, 40, 20, 20) }, 20), near);
+    expect([...e.replaced]).toEqual([1]); expect(e.lost.get(0)).toBeGreaterThanOrEqual(1); expect(e.reach).toBeGreaterThan(10); expect(e.reach).toBeLessThan(36);
+    expect(rectangle(0, 0, 4, 2, 90).map(Math.round)).toEqual([1, -2, 1, 2, -1, 2, -1, -2]);
+  });
+  it('follows a tall building to the end of its shadow', () => {
+    const west = [100, 200, 300].map((d) => block(-d - 10, -5, 10, 10, 6)), at = (floors: number) => effectOf(proposalOn({ r: rectangle(0, 0, 40, 60) }, floors), west);
+    expect(at(30).lost.has(2)).toBe(true); expect(at(30).reach).toBeGreaterThan(290); expect(at(6).lost.has(2)).toBe(false);
+  });
+  it('compares a proposal with its known neighbours only', () => {
+    const p = proposalOn({ r: rectangle(0, 0, 20, 20) }, 8), near = [block(20, 0, 10, 10, 6), block(40, 0, 10, 10, 30), block(20, 20, 10, 10, 6, { how: 2 }), block(150, 0, 10, 10, 60), block(-5, -5, 10, 10, 60)];
+    expect(besides(p, near, new Set([4]))).toEqual({ n: 2, floors: 6, taller: 1 });
+  });
+});
+
+describe('drawing by hand', () => {
+  const L: Pt[] = [[0, 0], [20, 0], [20, 10], [10, 10], [10, 20], [0, 20]];
+  it('measures, turns and balances a ring', () => {
+    expect(signedArea(L)).toBe(300); expect(ringOf([...L].reverse())).toEqual(ringOf(L).slice()); expect(centre([[100, 100], [100, 104], [102, 104], [102, 100]])).toEqual([101, 102]);
+    expect(moved({ r: [0, 0, 1, 1], i: [[2, 2]] }, 5, -1)).toEqual({ r: [5, -1, 6, 0], i: [[7, 1]] });
+  });
+  it('finds a line that runs over itself', () => {
+    expect(crosses(L, true)).toBe(false); expect(crosses([[0, 0], [10, 10], [10, 0], [0, 10]], true)).toBe(true); expect(crosses([[0, 0], [10, 10], [10, 0]], false)).toBe(false);
+    expect(faultOf(L, 20, 5000)).toBeNull(); expect(faultOf(L, 400, 5000)).toBe('small'); expect(faultOf(L, 20, 200)).toBe('large');
+  });
+  it('leans to right angles, closes square, and lets go beyond a few degrees', () => {
+    const [x, y] = snap([[0, 0], [20, 0]], [20.6, 12]); expect(x).toBeCloseTo(20); expect(y).toBeCloseTo(12, 1);
+    const c = snap([[0, 0], [20, 0], [20, 12]], [0.8, 12.4]); expect(c[0]).toBeCloseTo(0); expect(c[1]).toBeCloseTo(12);
+    expect(snap([[0, 0], [20, 0]], [25, 12])).toEqual([25, 12]); expect(snap([[0, 0]], [10, 0.5], 0)[1]).toBeCloseTo(0); expect(snap([[0, 0]], [10, 0.5])).toEqual([10, 0.5]);
   });
 });
 
@@ -81,6 +107,12 @@ describe('streets', () => {
     const T = (x: number, buildings: Building[], streets: Tile['streets']): Tile => ({ x, y: 0, buildings, streets, greens: [], zones: [], trees: [], facts: null });
     const L = streetLoads([T(0, [home(100, 2), home(0, 2)], [{ c: 'residential', p: [0, 0, 100, 0, 200, 0] }]), T(1, [], [{ c: 'residential', p: [200, 0, 300, 0] }, { c: 'primary', p: [300, -50, 300, 0, 300, 50] }])]);
     expect(L[0][0]).toEqual([Math.round(one), Math.round(2 * one)]); expect(L[1][0]).toEqual([Math.round(2 * one)]); expect(L[1][1]).toEqual([0, 0]);
+  });
+  it('takes one address to its avenue and names the way', () => {
+    const t: Tile = { x: 0, y: 0, buildings: [], greens: [], zones: [], trees: [], facts: null, streets: [{ c: 'residential', n: 'Calle Uno', p: [0, 0, 100, 0] }, { c: 'residential', n: 'Calle Dos', p: [100, 0, 100, 50] }, { c: 'primary', n: 'Avenida', p: [50, 50, 100, 50, 150, 50] }] }, w = waysOut([t]);
+    expect(routeFrom(w, 2, 3)).toEqual({ p: [[0, 0], [100, 0], [100, 50]], metres: 150, streets: ['Calle Uno', 'Calle Dos'], avenue: 'Avenida' });
+    expect(routeFrom(w, 100, 52)).toMatchObject({ metres: 0, avenue: 'Avenida' }); expect(routeFrom(w, 900, 900)).toBeNull();
+    expect(homesIn(350, 10, 'RDA')).toBeCloseTo(40); expect(homesIn(350, 10, 'E1')).toBe(0); expect(homesIn(350, 10)).toBe(0);
   });
   it('adds no homes where nobody may live', () => { expect(homesAdded(block(0, 0, 20, 20, 6, { allowed: 30, zone: 'E1' }))).toBe(0); expect(familyOf('ZRP')).toBe('open'); });
 });
