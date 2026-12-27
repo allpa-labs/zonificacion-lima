@@ -97,12 +97,3 @@ export function wayArrays(p: [number, number][], hex: string, w = 1.5): Flat {
   });
   return o;
 }
-/** The longest straight stretch of each named street in a tile: where its name can lie. */
-export function nameSpots(streets: Street[]): { n: string; x: number; y: number; a: number; len: number }[] {
-  const best = new Map<string, { n: string; x: number; y: number; a: number; len: number }>();
-  for (const s of streets) if (s.n && CAR.has(s.c)) for (let i = 2; i < s.p.length; i += 2) {
-    const dx = s.p[i] - s.p[i - 2], dy = s.p[i + 1] - s.p[i - 1], len = Math.hypot(dx, dy);
-    if (len > (best.get(s.n)?.len ?? 30)) best.set(s.n, { n: s.n, x: s.p[i - 2] + dx / 2, y: s.p[i - 1] + dy / 2, a: Math.atan2(dy, dx), len });
-  }
-  return [...best.values()];
-}

@@ -6,7 +6,8 @@ import { toMetres } from '../city/grid.ts';
 import { homesAdded } from '../city/flow.ts';
 import { inShape } from '../city/light.ts';
 import { familyOf, LOOKS, type Family, type Look } from '../city/looks.ts';
-import { CityScene, shortName, type Focus, type Lens } from '../city/scene/scene.ts';
+import { shortName, type Box } from '../city/names.ts';
+import { CityScene, type Focus, type Lens } from '../city/scene/scene.ts';
 import type { CitySource } from '../city/source.ts';
 import { FLOOR, type Building, type Shape } from '../city/types.ts';
 import { floorsText, lookAround, type Point, LensPanel, PlacePanel, TryPanel } from './panels.tsx';
@@ -34,7 +35,7 @@ const LIMITS = { min: 20, max: 8000 };
 const wide = () => innerWidth > 800;
 
 export function Neighbourhood({ source }: { source: CitySource }) {
-  const canvas = useRef<HTMLCanvasElement>(null), scene = useRef<CityScene | null>(null), pin = useRef<HTMLDivElement>(null), panel = useRef<HTMLDivElement>(null), reach = useRef<HTMLDivElement>(null), followers = useRef(new Set<() => void>());
+  const canvas = useRef<HTMLCanvasElement>(null), names = useRef<HTMLCanvasElement>(null), scene = useRef<CityScene | null>(null), pin = useRef<HTMLDivElement>(null), panel = useRef<HTMLDivElement>(null), reach = useRef<HTMLDivElement>(null), followers = useRef(new Set<() => void>());
   const [name, setName] = useState(PLACES[0].n), [look, setLook] = useState<Look['id']>('sol'), /** 0 today, 1 all that zoning allows */ [grown, setGrown] = useState(0), [plan, setPlan] = useState(false), [lens, setLens] = useState<Lens>('none'), /** a new building opens on all its readings together */ [whole, setWhole] = useState(true), [guide, setGuide] = useState(() => !VISIT.seen()), [hour, setHour] = useState(15.5);
   const [spot, setSpot] = useState<Spot | null>(null), [version, bump] = useState(0), [error, setError] = useState(false), [note, setNote] = useState('Toca cualquier edificio'), [stale, setStale] = useState(false), /** drawing an outline, and whether to go back to 3D after it */ [drawing, setDrawing] = useState<{ back: boolean } | null>(null);
   /** pointed at in the panel, and pointed at in the model */
@@ -51,6 +52,12 @@ export function Neighbourhood({ source }: { source: CitySource }) {
     choose({ x: q.x, y: q.y, b: q.building });
   };
 
+  /** Tell the model where the controls are, so no street name is written under them. */
+  const cover = useRef(() => {});
+  cover.current = () => {
+    const el = canvas.current!, o = el.getBoundingClientRect();
+    scene.current?.setCovered([...el.parentElement!.parentElement!.querySelectorAll('main>header>*,.dock>*,.stack *,.note,aside')].map((q) => q.getBoundingClientRect()).filter((r) => r.width).map((r) => [r.left - o.left, r.top - o.top, r.right - o.left, r.bottom - o.top].map(Math.round) as Box));
+  };
   /** What stands under the mouse, in the words of the open layer. */
   const sweep = useRef<(u: number, v: number) => void>(() => {});
   sweep.current = (u, v) => {
@@ -78,7 +85,7 @@ export function Neighbourhood({ source }: { source: CitySource }) {
       const q = [0, -0.8, 0.8, -1.6, 1.6, Math.PI].map((t) => c.ringAt(t)).find(free); put(reach.current, q ? [...q, 0] : null);
       for (const f of followers.current) f();
     };
-    const inset = () => c.setInset(wide() ? 304 : 0); inset(); addEventListener('resize', inset);
+    const inset = () => { c.setInset(wide() ? 304 : 0); cover.current(); }; c.setNames(names.current!); inset(); addEventListener('resize', inset);
     c.setLook('sol');
     source.index().then((ix) => (live ? c.start(...toMetres(ix, ...PLACES[0].at)) : undefined)).catch(() => live && setError(true));
     const start = (e: PointerEvent) => { down = { x: e.clientX, y: e.clientY }; };
@@ -149,12 +156,13 @@ export function Neighbourhood({ source }: { source: CitySource }) {
   const beside = useMemo(() => p && besides(p, s!.near(), s!.effect?.replaced), [p, s, version]), route = p && lens === 'streets' ? s!.route : null;
   const ringText = !p ? '' : lens === 'sun' ? `Pierden 1 h de sol hasta ${Math.round(s!.effect?.reach ?? 0)} m` : lens === 'height' ? 'Vecinos a 100 m' : route ? `${Math.round(route.metres)} m hasta ${route.avenue ? shortName(route.avenue) : 'la avenida'}` : '';
   held.current = p ? { x: p.x, y: p.y, z: () => scene.current!.proposal ? scene.current!.proposal.floors * FLOOR : 0 } : spot?.b ? { ...middle(spot.b), z: () => spot.b!.h + (spot.b!.allowed - spot.b!.h) * scene.current!.grown } : null;
-  useEffect(() => { s?.onFrame(); });
+  useEffect(() => { cover.current(); s?.onFrame(); });
   const perFloor = () => { const c = scene.current!, q = c.proposal!, H = canvas.current!.clientHeight; return ((c.project(q.x, q.y, 0)[1] - c.project(q.x, q.y, 10 * FLOOR)[1]) * H) / 10; };
 
   return <div className="alto" data-drawing={!!drawing} data-mine={!!p} data-under={!!under}>
     <main>
       <canvas ref={canvas} tabIndex={0} aria-label="Modelo 3D del barrio. En 3D, arrastra para girar y usa el clic derecho para mover. En plano, arrastra para mover. Rueda para acercar. Toca un edificio, o pulsa Entrar para elegir el del centro." onKeyDown={(e) => { if (e.key === 'Enter') { const c = scene.current!; tap.current(...c.project(c.controls.target.x, c.controls.target.y, 0)); } }} />
+      <canvas className="names" ref={names} aria-hidden="true" />
       {held.current && <Pin ref={pin} text={floorsText(p ? p.floors : floorsOf(spot!.b!.h + (spot!.b!.allowed - spot!.b!.h) * grown))} {...(p && !plan ? { floors: p.floors, perFloor, onPull: pull, onSettle: settle } : {})} />}
       {p && <div className="reach" ref={reach} hidden><span>{ringText}</span></div>}
       {drawing && <DrawLine stage={stage} limits={LIMITS} grain={grain} onDone={drawn} onCancel={() => drawn(null)} />}

@@ -108,8 +108,6 @@ void main(){ vQ=position.xy; vHue=aHue; // aSoft: opacity, and whether the dot t
   vec3 side=mix(vec3(1.,0.,0.),vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),aSoft.y), up=mix(vec3(0.,1.,0.),vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]),aSoft.y);
   vec3 p=aDot.xyz+(side*position.x+up*position.y)*aDot.w; vA=aSoft.x*(1.-.85*uPick.z*(1.-step(.5,abs(uPick.x-2.)))*step(.012,distance(aHue,uPickHue)))*(1.-smoothstep(uFade.x*.8,uFade.y*.95,distance(p.xy,uFocus))); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); gl_Position.z-=.0008*aSoft.y*gl_Position.w; }`;
 export const DOT_FRAG = /* glsl */ `varying vec2 vQ; varying vec3 vHue; varying float vA; void main(){ float r=length(vQ), f=fwidth(r); float a=(1.-smoothstep(1.-f*1.5,1.,r))*vA; if(a<.004) discard; gl_FragColor=vec4(vHue,a); }`;
-export const NAME_VERT = COMMON + `varying vec2 vUv, vP; void main(){ vUv=uv; vec4 w=modelMatrix*vec4(position,1.); vP=w.xy; gl_Position=projectionMatrix*viewMatrix*w; }`;
-export const NAME_FRAG = COMMON + `uniform sampler2D uText; uniform vec3 uInk; varying vec2 vUv, vP; void main(){ float a=texture2D(uText,vUv).a*.72*(1.-smoothstep(uFade.x*.75,uFade.y*.9,distance(vP,uFocus))); gl_FragColor=vec4(uInk,a); }`;
 /** floors written on the roof, for the plan. The number is worked out here, so it counts up while the model grows. */
 export const COUNT_VERT = COMMON + /* glsl */ `
 attribute vec4 aAt; attribute vec3 aInfo; uniform float uPlan, uTall; varying vec2 vUv; varying float vA;

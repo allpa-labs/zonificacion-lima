@@ -5,18 +5,20 @@ import { around, type Key } from '../grid.ts';
 import { BESIDE, effectOf, type Effect, type Proposal } from '../facts.ts';
 import { CLASSES, classOf, FAMILY_HUE } from '../figures.ts';
 import { routeFrom, waysOut, type Route, type Ways } from '../flow.ts';
-import { inShape as inside, sunDir } from '../light.ts';
+import { cellAt, inShape as inside, raster, sunDir, type Raster } from '../light.ts';
 import { FAMILIES, LOOKS, type Family, type Look } from '../looks.ts';
+import { chains, type Box } from '../names.ts';
 import type { CitySource } from '../source.ts';
 import { CELLS, FLOOR, How, type Building, type CityIndex, type Tile } from '../types.ts';
-import { addPrism, buildingArrays, emptyLines, emptySolids, groundArrays, nameSpots, planLines, streamArrays, wayArrays, type Flat, type Lines, type Solids } from './mesh.ts';
+import { addPrism, buildingArrays, emptyLines, emptySolids, groundArrays, planLines, streamArrays, wayArrays, type Flat, type Lines, type Solids } from './mesh.ts';
+import { Lettering } from './lettering.ts';
 import * as S from './shaders.ts';
 
 export type Lens = 'none' | 'sun' | 'height' | 'streets';
 /** What a reader points at, in the panel or in the model. */
 export type Focus = { kind: 'family'; id: Family } | { kind: 'class'; id: number } | { kind: 'street'; id: string };
 export interface Hit { building: Building; x: number; y: number }
-interface Loaded { tile: Tile; group: THREE.Group; city: THREE.Mesh; edges: THREE.LineSegments; streets: { n: string; x: number; y: number; a: number; len: number }[] }
+interface Loaded { tile: Tile; group: THREE.Group; city: THREE.Mesh; edges: THREE.LineSegments; /** which building stands on each cell */ roofs: Raster }
 
 const colour = (hex: string) => new THREE.Color().setStyle(hex, THREE.LinearSRGBColorSpace);   // the page works in screen values
 const geometry = (o: Record<string, number[]>, sizes: Record<string, number>, index?: number[]) => {
@@ -56,7 +58,6 @@ export class CityScene {
   private dirty = true;
   private relight = true;
   private stopped = false;
-  private names = new Map<string, THREE.Mesh>();
   private mine = new THREE.Group();
   private dots: THREE.Mesh | null = null;
   private U: Record<string, THREE.IUniform>;
@@ -99,7 +100,7 @@ export class CityScene {
     this.scene.add(this.mine, this.marked, this.road);
     this.camera.up.set(0, 0, 1); this.topCam.up.set(0, 1, 0);
     this.controls = new OrbitControls(this.camera, canvas);
-    Object.assign(this.controls, { enableDamping: true, dampingFactor: 0.08, screenSpacePanning: false, minDistance: 1200, maxDistance: 8000, maxPolarAngle: 1.3, zoomToCursor: true });
+    Object.assign(this.controls, { enableDamping: true, dampingFactor: 0.08, screenSpacePanning: false, minDistance: 900, maxDistance: 8000, maxPolarAngle: 1.3, zoomToCursor: true });
     this.controls.addEventListener('change', () => { this.dirty = true; });
     this.setLook(LOOKS[0].id); this.setSun(3, 21, 15.5);
   }
@@ -149,7 +150,7 @@ export class CityScene {
   }
   /** Bring one zone family, height class or street forward, and let the rest step back. */
   focus(f: Focus | null) {
-    this.picked = f ? 1 : 0; this.dirty = true; if (!f) return;
+    this.picked = f ? 1 : 0; this.pointed = f?.kind === 'street' ? f.id : null; this.dirty = true; if (!f) return;
     const U = this.U, P = U.uPick.value as THREE.Vector4;
     for (const m of [...this.road.children]) { (m as THREE.Mesh).geometry.dispose(); this.road.remove(m); }
     if (f.kind === 'family') { P.x = 1; P.y = FAMILIES.indexOf(f.id); U.uPickHue.value = colour(FAMILY_HUE[f.id]); U.uPickRaw.value = colour(this.look.blocks[f.id]); }
@@ -233,7 +234,7 @@ export class CityScene {
     const city = new THREE.Mesh(solidGeometry(solids), this.M.solid), edges = new THREE.LineSegments(lineGeometry(lines), this.M.line);
     city.name = 'solid'; city.renderOrder = 2; edges.renderOrder = 3; city.frustumCulled = edges.frustumCulled = false;
     group.add(city, edges); this.scene.add(group);
-    const t: Loaded = { tile, group, city, edges, streets: nameSpots(tile.streets) };
+    const size = this.index.size, t: Loaded = { tile, group, city, edges, roofs: raster({ x0: tile.x * size, y0: tile.y * size, w: size, h: size }, tile.buildings, (b) => Math.max(b.h, b.allowed)) };
     this.tiles.set(k, t); this.dress(t); this.relabel = true; this.ways = null;
     if (this.proposal) { this.measure(); this.rebuild(); this.encircle(); }
     this.relight = this.dirty = true; this.onChange();
@@ -328,28 +329,30 @@ export class CityScene {
     g.instanceCount = soft.length / 2;
     this.dots = new THREE.Mesh(g, this.M.dot); this.dots.frustumCulled = false; this.dots.renderOrder = 5; this.scene.add(this.dots);
   }
-  /** Each street name once, lying on its longest stretch in view. */
-  private letter() {
-    const best = new Map<string, { n: string; x: number; y: number; a: number; len: number }>();
-    for (const t of this.tiles.values()) if (t) for (const s of t.streets) if (s.len > (best.get(s.n)?.len ?? 0)) best.set(s.n, s);
-    for (const [n, m] of this.names) if (!best.has(n)) { this.scene.remove(m); (m.material as THREE.ShaderMaterial).uniforms.uText.value.dispose(); (m.material as THREE.Material).dispose(); m.geometry.dispose(); this.names.delete(n); }
-    for (const [n, s] of best) {
-      let m = this.names.get(n);
-      if (!m) {
-        const c = document.createElement('canvas'), x = c.getContext('2d')!, text = shortName(n), font = `500 44px ${getComputedStyle(document.body).fontFamily}`;
-        x.font = font; const w = Math.ceil(x.measureText(text).width) + 12; c.width = w; c.height = 60; x.font = font; x.textBaseline = 'middle'; x.textAlign = 'center'; x.fillText(text, w / 2, 32);
-        const tex = new THREE.CanvasTexture(c); tex.anisotropy = 8;
-        m = new THREE.Mesh(new THREE.PlaneGeometry(w / 60, 1), new THREE.ShaderMaterial({ vertexShader: S.NAME_VERT, fragmentShader: S.NAME_FRAG, uniforms: { ...this.U, uText: { value: tex } }, transparent: true, depthWrite: false }));
-        m.scale.setScalar(6.4); m.renderOrder = 1; m.frustumCulled = false; this.names.set(n, m); this.scene.add(m);
-      }
-      m.position.set(s.x, s.y, 0.05); m.userData.a = s.a;
+  private lettering: Lettering | null = null;
+  private covered: Box[] = [];
+  private pointed: string | null = null;
+  /** Write street names on a canvas that lies over this one. */
+  setNames(canvas: HTMLCanvasElement) { this.lettering = new Lettering(canvas); this.relabel = this.dirty = true; }
+  /** The parts of the view that controls cover, in pixels. Names keep out of them. */
+  setCovered(boxes: Box[]) { if (String(boxes) !== String(this.covered)) { this.covered = boxes; this.dirty = true; } }
+  get names(): string[] { return this.lettering?.names ?? []; }
+  /** Is this bit of street in sight, or does a building stand in front of it? */
+  private clear = (x: number, y: number): boolean => {
+    const c = this.camera.position, dx = c.x - x, dy = c.y - y, flat = Math.hypot(dx, dy), S = this.index.size, g = this.U.uGrow.value as number, p = this.proposal, most = 110, rise = c.z / (flat || 1e-6);
+    for (let d = 0; ; d += 3) {
+      const z = 1 + d * rise, u = x + (dx / flat) * d, v = y + (dy / flat) * d; if (z > most) return true;
+      if (p && p.floors * FLOOR > z && inside(p, u, v)) return false;
+      const t = this.tiles.get(`${Math.floor(u / S)}_${Math.floor(v / S)}` as Key), k = t ? cellAt(t.roofs, u, v) : -1, b = k < 0 ? null : t!.tile.buildings[t!.roofs.id[k]];
+      if (b && b.h + (b.allowed - b.h) * g > z) return false;
     }
-    this.turnNames();
-  }
-  /** Names read from the side the camera is on. */
-  private turnNames() {
-    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(this.camera.quaternion);
-    for (const m of this.names.values()) { const a = m.userData.a; m.rotation.z = Math.cos(a) * right.x + Math.sin(a) * right.y >= 0 ? a : a + Math.PI; }
+  };
+  private write(w: number, h: number, dpr: number, still: boolean) {
+    const L = this.lettering; if (!L) return;
+    const m = new THREE.Matrix4().multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse).elements, c = this.controls.target;
+    const screen = (x: number, y: number): [number, number] => { const q = m[3] * x + m[7] * y + m[15]; return [((m[0] * x + m[4] * y + m[12]) / q + 1) * 0.5 * w, (1 - (m[1] * x + m[5] * y + m[13]) / q) * 0.5 * h]; };
+    const scale = h / (2 * this.controls.getDistance() * Math.tan((LENS_FOV * Math.PI) / 360));
+    if (L.draw({ screen, clear: this.clear, scale, free: [8, 8, w - 8, h - 8], covered: this.covered, focus: [c.x, c.y], reach: this.radius * 0.85, first: this.pointed }, { w, h, dpr, ink: this.look.ink, paper: this.look.paper, still })) this.dirty = true;
   }
 
   /* ---------- drawing ---------- */
@@ -407,13 +410,12 @@ export class CityScene {
     if (R0.z !== C.r || R0.w !== C.on) { const k = still || force ? 1 : 1 - Math.exp(-dt * 5); R0.z += (C.r - R0.z) * k; R0.w += (C.on - R0.w) * k; if (Math.abs(C.r - R0.z) < 0.1) R0.z = C.r; if (Math.abs(C.on - R0.w) < 0.01) R0.w = C.on; this.dirty = true; }
     if (!this.dirty && !force) return;
     this.dirty = false;
-    if (this.relabel) { this.relabel = false; this.letter(); this.redot(); this.recount(); }
+    if (this.relabel) { this.relabel = false; if (this.lettering) this.lettering.list = chains(this.loaded().flatMap((t) => t.streets)); this.redot(); this.recount(); }
     const c = this.controls.target; c.z = 0; U.uFocus.value.set(c.x, c.y);
     U.uPlan.value = 1 - THREE.MathUtils.smoothstep(this.controls.getPolarAngle(), 0.02, 0.35);
     const reach = Math.round(THREE.MathUtils.clamp(this.controls.getDistance() * 0.29, 900, 1700) / 100) * 100 * this.share;
     if (reach !== this.radius) { this.radius = reach; U.uFade.value.set(reach * 0.8, reach * 0.98); this.last.x = 1e9; }
     if (Math.hypot(c.x - this.last.x, c.y - this.last.y) > 30) { this.last.x = c.x; this.last.y = c.y; this.stream(); this.relight = true; this.onChange(); }
-    this.turnNames();
     const R = this.renderer;
     if (this.relight) {
       this.relight = false;
@@ -428,6 +430,7 @@ export class CityScene {
     if (this.look.profile) this.solidsOnly(this.M.mask, this.camera, this.maskRT);
     R.setRenderTarget(null); R.clear(); R.render(this.scene, this.camera);
     if (this.look.profile) R.render(this.overlay, this.quadCam);
+    this.write(w, h, dpr, still || force);
     this.onFrame();
   }
   private solidsOnly(m: THREE.ShaderMaterial, cam: THREE.Camera, to: THREE.WebGLRenderTarget) {
@@ -438,8 +441,6 @@ export class CityScene {
     for (const o of hid) o.visible = true;
   }
 }
-
-export const shortName = (n: string) => n.replace('Avenida', 'Av.').replace('Jirón', 'Jr.').replace(/^Calle /, 'Ca. ');
 
 /** The numbers 1 to 40 on one sheet, eight to a row. */
 function digits(): THREE.Texture {

@@ -6,7 +6,7 @@ import { homesIn, homesAdded, TRIPS, type Route } from '../city/flow.ts';
 import { healthOf, TRIPS_MAX, FITS, PARTLY, type Health, type Reading } from '../city/health.ts';
 import { FAMILIES, familyOf, type Family, type Look } from '../city/looks.ts';
 import type { CityScene, Lens } from '../city/scene/scene.ts';
-import { shortName } from '../city/scene/scene.ts';
+import { shortName } from '../city/names.ts';
 import { FLOOR, How, type Building } from '../city/types.ts';
 import { Headline, Legend, Ranking, Split, Stats } from './ui/controls.tsx';
 import { Elevation } from './ui/Elevation.tsx';
