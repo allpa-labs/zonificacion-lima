@@ -1,4 +1,4 @@
-// Measures every city tile and writes app/public/data/city/f/. Runs the same code as the page.
+// Measures every city tile and writes app/public/data/city/f/ and streets.json. Runs the same code as the page.
 //   node scripts/city-facts.ts            all tiles, one worker per core
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
@@ -23,6 +23,9 @@ if (isMainThread) {
   await Promise.all(Array.from({ length: n }, (_, part) => new Promise<void>((ok, no) => {
     new Worker(new URL(import.meta.url), { workerData: { ...slice(part, n), loads: loads.slice(slice(part, n).a, slice(part, n).z) } }).on('error', no).on('exit', (c) => (c ? no(new Error(`worker ${part} stopped with ${c}`)) : ok()));
   })));
+  // the search box needs a small part of the map's data: street names with their boxes, house numbers, district outlines
+  const all = JSON.parse(readFileSync(new URL('../data.json', dir), 'utf8')), addr = JSON.parse(readFileSync(new URL('../addresses.json', dir), 'utf8'));
+  writeFileSync(new URL('streets.json', dir), JSON.stringify({ street_search: all.street_search, districts: all.districts, addr }));
   console.log(ix.tiles.length, 'tiles measured');
 } else {
   const { a, z, loads } = workerData as { a: number; z: number; loads: number[][][] };

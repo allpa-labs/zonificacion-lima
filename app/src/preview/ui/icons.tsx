@@ -7,6 +7,6 @@ export const ZoningIcon = icon(<><path d="M3 4.5h6.2v5H3zM12 4.5h5v8h-5zM3 12.3h
 export const HeightsIcon = icon(<><path d="M2.5 16.5h15M4.5 16.5V11h3v5.5M8.8 16.5V3.5h3.4v13M13.5 16.5V8h2.8v8.5" /></>);
 export const SunIcon = icon(<><circle cx="10" cy="10" r="3.2" /><path d="M10 2.6v1.7M10 15.7v1.7M2.6 10h1.7M15.7 10h1.7M4.8 4.8 6 6M14 14l1.2 1.2M15.2 4.8 14 6M6 14l-1.2 1.2" /></>);
 export const StreetsIcon = icon(<><path d="M5.6 3 3.4 17M14.4 3l2.2 14M10 3.4v2.4M10 8.8v2.4M10 14.2v2.6" /></>);
-export const ChevronIcon = icon(<path d="m6 8 4 4 4-4" />);
-export const PlusIcon = icon(<path d="M10 4.5v11M4.5 10h11" />);
+export const SearchIcon = icon(<><circle cx="9" cy="9" r="5" /><path d="m12.8 12.8 3.7 3.7" /></>);
 export const CloseIcon = icon(<path d="m5.5 5.5 9 9M14.5 5.5l-9 9" />);
+export const PullIcon = icon(<path d="m6.5 7.5 3.5-3.5 3.5 3.5M6.5 12.5l3.5 3.5 3.5-3.5" />);

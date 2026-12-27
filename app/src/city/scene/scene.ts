@@ -36,6 +36,8 @@ export class CityScene {
   effect: Effect | null = null;
   /** called after tiles arrive, the view moves or a proposal is measured */
   onChange: () => void = () => {};
+  /** called after every drawn frame, so labels on the page can follow the model */
+  onFrame: () => void = () => {};
 
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
@@ -89,7 +91,7 @@ export class CityScene {
       profile: mat(S.QUAD_VERT, S.PROFILE_FRAG, { ...over, depthTest: false }), dot: mat(S.DOT_VERT, S.DOT_FRAG, over),
     };
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.M.profile); this.quad.frustumCulled = false; this.overlay.add(this.quad);
-    this.scene.add(this.mine);
+    this.scene.add(this.mine, this.marked);
     this.camera.up.set(0, 0, 1); this.topCam.up.set(0, 1, 0);
     this.controls = new OrbitControls(this.camera, canvas);
     Object.assign(this.controls, { enableDamping: true, dampingFactor: 0.08, screenSpacePanning: false, minDistance: 1200, maxDistance: 8000, maxPolarAngle: 1.3, zoomToCursor: true });
@@ -121,10 +123,32 @@ export class CityScene {
   }
   /** 0 today, 1 every building at its zoning height. The model grows over about a second. */
   setTime(allowed: boolean, now = false) { this.target = allowed ? 1 : 0; this.aim(); this.redot(); if (now) { this.U.uLens.value = this.lensTarget; this.U.uGrow.value = this.target; this.relight = true; } this.dirty = true; }
+  get grown(): number { return this.U.uGrow.value; }
+  /** Hold the model anywhere between today and allowed, while a hand is on the control. */
+  hold(v: number) { const was = !!this.target; this.target = this.U.uGrow.value = v; if (was !== !!v) { this.aim(); this.redot(); } this.relight = this.dirty = true; }
+  /** Pixels at the right that a panel covers: the model centres itself in what is left. */
+  setInset(right: number) { this.inset = right; this.frameView(); }
+  private inset = 0;
+  private frameView() { const el = this.renderer.domElement, w = el.clientWidth, h = el.clientHeight; if (!w || !h) return; this.camera.aspect = w / h; if (this.inset) this.camera.setViewOffset(w, h, this.inset / 2, 0, w, h); else this.camera.clearViewOffset(); this.camera.updateProjectionMatrix(); this.dirty = true; }
+  /** Mark one building of the city in the accent colour. */
+  select(b: Building | null) {
+    for (const o of [...this.marked.children]) { (o as THREE.Mesh).geometry.dispose(); this.marked.remove(o); }
+    if (b) {
+      const s = emptySolids(), l = emptyLines(), n = b.r.length / 2; let cx = 0, cy = 0; for (let i = 0; i < b.r.length; i += 2) { cx += b.r[i] / n; cy += b.r[i + 1] / n; }
+      const r = b.r.map((v, i) => { const c = i % 2 ? cy : cx; return c + (v - c) * 1.012; });   // a hair outside its own walls
+      addPrism(s, l, { r, i: b.i }, b.h + 0.12, b.allowed + 0.12, [0, 0, 0, 1]);
+      const m = new THREE.Mesh(solidGeometry(s), this.M.solid), e = new THREE.LineSegments(lineGeometry(l), this.M.line);
+      m.name = 'solid'; m.renderOrder = 2; e.renderOrder = 3; m.frustumCulled = e.frustumCulled = false; this.marked.add(m, e); this.U.uLimit.value = 0;
+    }
+    this.relight = this.dirty = true;
+  }
+  private marked = new THREE.Group();
   setLens(l: Lens) { this.lens = l; this.aim(); this.redot(); this.dirty = true; }
   /** The lens is a comparison, so it only tints when there is something to compare with. */
   private aim() { this.lensTarget = (this.lens === 'sun' && (this.target || this.proposal)) || (this.lens === 'streets' && this.target) || this.lens === 'height' ? 1 : 0; this.U.uLoss.value = this.lens === 'sun' ? 1 : 0; }
   setSun(month: number, day: number, hour: number) { const d = sunDir(month, day, hour); d[2] = Math.max(0.08, d[2]); this.U.uSun.value.set(...d).normalize(); this.relight = this.dirty = true; }
+  /** The proposal while it is being pulled: redrawn at once, its neighbours measured when it settles. */
+  draft(p: Proposal) { this.proposal = p; this.raise(); this.relight = this.dirty = true; }
   setProposal(p: Proposal | null) {
     this.proposal = p; this.measure(); this.rebuild(); this.setLens(this.lens); this.relight = this.dirty = true; this.onChange();
   }
@@ -139,6 +163,7 @@ export class CityScene {
     for (let z = 120; z > 0; z -= 0.75) { const t = (z - o.z) / d.z, x = o.x + d.x * t, y = o.y + d.y * t; for (const b of near) if (b.h + (b.allowed - b.h) * g >= z && Math.abs(b.r[0] - x) < 150 && Math.abs(b.r[1] - y) < 150 && inside(b, x, y)) return { x, y, building: b }; }
     const t = -o.z / d.z; return { x: o.x + d.x * t, y: o.y + d.y * t, building: null };
   }
+  loaded(): Tile[] { return [...this.tiles.values()].flatMap((t) => (t ? [t.tile] : [])); }
   near(): Building[] { const o: Building[] = []; for (const t of this.tiles.values()) if (t) o.push(...t.tile.buildings); return o; }
   project(x: number, y: number, z: number): [number, number] { const v = new THREE.Vector3(x, y, z).project(this.camera); return [(v.x + 1) / 2, (1 - v.y) / 2]; }
   get ready() { return this.known.size > 0 && this.wanted().every((k) => this.tiles.has(k) && this.tiles.get(k) !== undefined); }
@@ -203,7 +228,9 @@ export class CityScene {
         if (hit || e) again.add(t);
       }
     }
-    this.touched = again;
+    this.touched = again; this.raise();
+  }
+  private raise() {
     for (const o of [...this.mine.children]) { (o as THREE.Mesh).geometry.dispose(); this.mine.remove(o); }
     const p = this.proposal; if (!p) return;
     const r = footprint(p), h = p.floors * FLOOR, s = emptySolids(), l = emptyLines(); addPrism(s, l, { r }, h, h, [0, 0, 0, 1]);
@@ -277,7 +304,7 @@ export class CityScene {
     this.controls.update();
     const el = this.renderer.domElement, w = el.clientWidth, h = el.clientHeight, dpr = Math.min(window.devicePixelRatio, 2), U = this.U, now = performance.now(), dt = Math.min(0.05, (now - this.last.t) / 1000); this.last.t = now;
     if (!w || !h) return;
-    if (el.width !== Math.round(w * dpr) || el.height !== Math.round(h * dpr)) { this.renderer.setPixelRatio(dpr); this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); this.maskRT.setSize(Math.round(w * dpr), Math.round(h * dpr)); U.uPx.value.set(0.5 / w, 0.5 / h); this.dirty = true; }
+    if (el.width !== Math.round(w * dpr) || el.height !== Math.round(h * dpr)) { this.renderer.setPixelRatio(dpr); this.renderer.setSize(w, h, false); this.frameView(); this.maskRT.setSize(Math.round(w * dpr), Math.round(h * dpr)); U.uPx.value.set(0.5 / w, 0.5 / h); this.dirty = true; }
     const g = U.uGrow.value, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (g !== this.target) { const q = still ? this.target : g + (this.target - g) * (1 - Math.exp(-dt * 5)); U.uGrow.value = Math.abs(q - this.target) < 0.002 ? this.target : q; this.relight = this.dirty = true; }
     const lens = U.uLens.value; if (lens !== this.lensTarget) { const q = still || force ? this.lensTarget : lens + (this.lensTarget - lens) * (1 - Math.exp(-dt * 6)); U.uLens.value = Math.abs(q - this.lensTarget) < 0.005 ? this.lensTarget : q; this.dirty = true; }
@@ -300,6 +327,7 @@ export class CityScene {
     if (this.look.profile) this.solidsOnly(this.M.mask, this.camera, this.maskRT);
     R.setRenderTarget(null); R.clear(); R.render(this.scene, this.camera);
     if (this.look.profile) R.render(this.overlay, this.quadCam);
+    this.onFrame();
   }
   private solidsOnly(m: THREE.ShaderMaterial, cam: THREE.Camera, to: THREE.WebGLRenderTarget) {
     const hid: THREE.Object3D[] = [];

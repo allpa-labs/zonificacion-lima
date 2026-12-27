@@ -1,11 +1,15 @@
 // Where tiles come from. The scene only knows this interface, so moving from static files to a server is one new class.
 import { decode, keyOf, type Key } from './grid.ts';
+import type { Dataset } from '../domain/types.ts';
 import { VERSION, type CityIndex, type RawFacts, type RawTile, type Tile } from './types.ts';
 
+export type StreetData = Pick<Dataset, 'street_search' | 'addr' | 'districts'>;
 export interface CitySource {
   index(): Promise<CityIndex>;
   /** null when the city has nothing there */
   tile(key: Key): Promise<Tile | null>;
+  /** streets and house numbers, for the search box */
+  streets(): Promise<StreetData>;
 }
 
 /** Static files under one base URL. Remembers the most recent tiles; a failed tile is asked for again next time. */
@@ -31,6 +35,9 @@ export class StaticCity implements CitySource {
       return ix;
     }).catch((e) => { this.ix = undefined; throw e; }));
   }
+
+  private names?: Promise<StreetData>;
+  streets(): Promise<StreetData> { return (this.names ??= this.json<StreetData>('streets.json').catch((e) => { this.names = undefined; throw e; })); }
 
   async tile(key: Key): Promise<Tile | null> {
     const ix = await this.index();

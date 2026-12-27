@@ -1,121 +1,124 @@
-// Alto: the neighbourhood in 3D. This file joins the scene to the controls in ./ui. All copy is Spanish; all figures come from the tiles.
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { CLASSES, classOf, hundred, lattice, measured } from '../city/figures.ts';
-import { homesAdded } from '../city/flow.ts';
+// Alto: the neighbourhood in 3D. This file joins the scene to the panel and the controls.
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { floorsOf } from '../city/figures.ts';
 import { toMetres } from '../city/grid.ts';
-import { FAMILIES, LOOKS, type Family, type Look } from '../city/looks.ts';
+import { inShape } from '../city/light.ts';
+import { LOOKS, type Look } from '../city/looks.ts';
 import { CityScene, type Lens } from '../city/scene/scene.ts';
 import type { CitySource } from '../city/source.ts';
-import type { Building } from '../city/types.ts';
+import { FLOOR, type Building } from '../city/types.ts';
+import { floorsText, lookAround, LensPanel, PlacePanel, TryPanel } from './panels.tsx';
 import { PLACES } from './places.ts';
-import { Headline, Legend, LensRow, Picker, Segmented, Slider, Stats } from './ui/controls.tsx';
-import { CloseIcon, HeightsIcon, PlusIcon, StreetsIcon, SunIcon, ZoningIcon } from './ui/icons.tsx';
+import { Tabs } from './ui/controls.tsx';
+import { GrowScrubber } from './ui/GrowScrubber.tsx';
+import { HeightsIcon, StreetsIcon, SunIcon, ZoningIcon } from './ui/icons.tsx';
 import { LayerStack, type Layer } from './ui/LayerStack.tsx';
+import { Pin } from './ui/Pin.tsx';
+import { Search, type Found } from './ui/Search.tsx';
+import { SunArc } from './ui/SunArc.tsx';
 import linea from './looks/linea.jpg';
 import luna from './looks/luna.jpg';
 import sol from './looks/sol.jpg';
 import './preview.css';
 
 const LAYERS: Layer<Look['id']>[] = [{ id: 'sol', name: 'Sol', picture: sol }, { id: 'luna', name: 'Luna', picture: luna }, { id: 'linea', name: 'Línea', picture: linea }];
-const FAMILY_NAME: Record<Family, string> = { low: 'Vivienda baja', mid: 'Vivienda media', high: 'Vivienda alta', shops: 'Comercio', public: 'Salud, escuelas y otros', open: 'Parque', other: 'Reglamento especial' };
-const CLASS_NAME = ['1–2', '3–5', '6–9', '10–15', '16+'];
-const num = (v: number) => Math.round(v).toLocaleString('es-PE');
-const AROUND = 400;
+const TABS: { id: Lens; name: string; icon: typeof SunIcon }[] = [{ id: 'none', name: 'Zonas', icon: ZoningIcon }, { id: 'height', name: 'Alturas', icon: HeightsIcon }, { id: 'sun', name: 'Luz', icon: SunIcon }, { id: 'streets', name: 'Calles', icon: StreetsIcon }];
+interface Spot { x: number; y: number; b: Building | null }
+const wide = () => innerWidth > 800;
 
 export function Neighbourhood({ source }: { source: CitySource }) {
-  const canvas = useRef<HTMLCanvasElement>(null), scene = useRef<CityScene | null>(null);
-  const [place, setPlace] = useState(0), [look, setLook] = useState<Look['id']>('sol'), [allowed, setAllowed] = useState(false), [lens, setLens] = useState<Lens>('none');
-  const [hour, setHour] = useState(15.5), [placing, setPlacing] = useState(false), [floors, setFloors] = useState(17), [version, bump] = useState(0), [error, setError] = useState(false);
-  const latest = useRef({ placing, floors }); latest.current = { placing, floors };
+  const canvas = useRef<HTMLCanvasElement>(null), scene = useRef<CityScene | null>(null), pin = useRef<HTMLDivElement>(null), panel = useRef<HTMLDivElement>(null);
+  const [name, setName] = useState(PLACES[0].n), [look, setLook] = useState<Look['id']>('sol'), [allowed, setAllowed] = useState(false), [lens, setLens] = useState<Lens>('none'), [hour, setHour] = useState(15.5);
+  const [spot, setSpot] = useState<Spot | null>(null), [version, bump] = useState(0), [error, setError] = useState(false), [note, setNote] = useState('Toca cualquier edificio'), [stale, setStale] = useState(false);
+  /** a searched house, until its tile has arrived */
+  const looking = useRef<[number, number] | null>(null), held = useRef<{ x: number; y: number; z: () => number } | null>(null), settling = useRef(0);
+
+  const s = scene.current, p = s?.proposal ?? null, L = LOOKS.find((l) => l.id === look)!;
+  const choose = useCallback((q: Spot | null) => { scene.current?.select(q?.b ?? null); setSpot(q); if (q) setNote(''); panel.current?.scrollTo(0, 0); }, []);
+  const tap = useRef<(u: number, v: number) => void>(() => {});
+  tap.current = (u, v) => {
+    const q = scene.current?.pick(u, v); if (!q) return;
+    if (scene.current!.proposal) { propose(q.x, q.y, q.building, scene.current!.proposal.floors); return; }
+    choose({ x: q.x, y: q.y, b: q.building });
+  };
 
   useEffect(() => {
-    let live = true, down = { x: 0, y: 0 };
-    const el = canvas.current!, s = new CityScene(el, source, { shadow: innerWidth < 800 ? 2048 : 4096 });
-    scene.current = s; (window as any).city = s;
-    let queued = 0; s.onChange = () => { cancelAnimationFrame(queued); queued = requestAnimationFrame(() => live && bump((v) => v + 1)); };
-    s.setLook('sol');
-    source.index().then((ix) => (live ? s.start(...toMetres(ix, ...PLACES[0].at)) : undefined)).catch(() => live && setError(true));
-    const start = (e: PointerEvent) => { down = { x: e.clientX, y: e.clientY }; };
-    const click = (e: PointerEvent) => {
-      if (!latest.current.placing || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) return;
-      const r = el.getBoundingClientRect(), p = s.pick((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); if (!p) return;
-      s.setProposal({ x: p.x, y: p.y, floors: latest.current.floors, w: 18, d: 22, rot: p.building ? turn(p.building) : 0 }); setPlacing(false); setAllowed(false); setLens('sun');
+    let live = true, queued = 0, down = { x: 0, y: 0 };
+    const el = canvas.current!, c = new CityScene(el, source, { shadow: wide() ? 4096 : 2048 });
+    scene.current = c; (window as any).city = c;
+    c.onChange = () => {
+      const w = looking.current;
+      if (w) { const b = c.near().find((k) => inShape(k, ...w)); if (b) { looking.current = null; choose({ x: w[0], y: w[1], b }); } else if (c.ready) { looking.current = null; setNote('Estás en tu calle. Toca tu edificio.'); } }
+      cancelAnimationFrame(queued); queued = requestAnimationFrame(() => live && bump((v) => v + 1));
     };
+    c.onFrame = () => {
+      document.documentElement.style.setProperty('--g', c.grown.toFixed(3));
+      const h = held.current, o = pin.current; if (!h || !o) return;
+      const [u, v] = c.project(h.x, h.y, h.z()); o.style.transform = `translate(${(u * el.clientWidth).toFixed(1)}px,${(v * el.clientHeight).toFixed(1)}px)`;
+    };
+    const inset = () => c.setInset(wide() ? 344 : 0); inset(); addEventListener('resize', inset);
+    c.setLook('sol');
+    source.index().then((ix) => (live ? c.start(...toMetres(ix, ...PLACES[0].at)) : undefined)).catch(() => live && setError(true));
+    const start = (e: PointerEvent) => { down = { x: e.clientX, y: e.clientY }; };
+    const click = (e: PointerEvent) => { if (e.button || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) return; const r = el.getBoundingClientRect(); tap.current((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); };
     el.addEventListener('pointerdown', start); el.addEventListener('pointerup', click);
-    return () => { live = false; el.removeEventListener('pointerdown', start); el.removeEventListener('pointerup', click); s.dispose(); };
-  }, [source]);
+    return () => { live = false; clearTimeout(settling.current); removeEventListener('resize', inset); el.removeEventListener('pointerdown', start); el.removeEventListener('pointerup', click); c.dispose(); };
+  }, [source, choose]);
   useEffect(() => { scene.current?.setLook(look); document.documentElement.dataset.look = look; }, [look]);
-  useEffect(() => { scene.current?.setTime(allowed); }, [allowed]);
   useEffect(() => { scene.current?.setLens(lens); }, [lens]);
   useEffect(() => { scene.current?.setSun(3, 21, hour); }, [hour]);
 
-  const s = scene.current, L = LOOKS.find((l) => l.id === look)!, p = s?.proposal ?? null;
-  const facts = useMemo(() => {
-    if (!s?.index) return null;
-    const c = s.controls.target, list = s.near().filter((b) => b.zone && Math.hypot(b.r[0] - c.x, b.r[1] - c.y) < AROUND), known = list.filter(measured), mix = hundred(known);
-    const share = CLASSES.map((_, i) => mix.filter((m) => classOf(allowed ? m.allowed : m.now) === i).length);
-    return { n: list.length, known: known.length, grow: list.filter((b) => b.allowed > b.h + 1).length, dark: list.some((b) => b.sun) ? list.filter((b) => (b.sun?.lost ?? 0) >= 1).length : null, homes: list.reduce((a, b) => a + homesAdded(b), 0), mix, share };
-  }, [version, allowed]);
-  useEffect(() => {
-    if (!placing) return;
-    const stop = (e: KeyboardEvent) => { if (e.key === 'Escape') setPlacing(false); };
-    addEventListener('keydown', stop); return () => removeEventListener('keydown', stop);
-  }, [placing]);
-  const go = (i: number) => { setPlace(i); if (s?.index) { s.setProposal(null); s.goTo(...toMetres(s.index, ...PLACES[i].at)); } };
-  const rule = p && s ? s.ruleAt(p.x, p.y) : null;
-  const stretch = (n: number) => { setFloors(n); if (p) s!.setProposal({ ...p, floors: n }); };
-  const kind = lens === 'sun' && allowed ? 'sun' : allowed ? 'allowed' : 'now';
+  const time = (v: boolean) => { scene.current?.setTime(v); setAllowed(v); };
+  const show = (l: Lens) => { setLens(l); if (l === 'streets') time(true); };
+  const settle = () => { clearTimeout(settling.current); if (!stale) return; const c = scene.current!; c.setProposal(c.proposal); setStale(false); };
+  const pull = (floors: number) => { const c = scene.current!; if (!c.proposal || floors === c.proposal.floors) return; c.draft({ ...c.proposal, floors }); setStale(true); bump((v) => v + 1); clearTimeout(settling.current); settling.current = window.setTimeout(() => { c.setProposal(c.proposal); setStale(false); }, 220); };
+  function propose(x: number, y: number, b: Building | null, floors?: number) {
+    const c = scene.current!, fit = b ? lot(b) : { x, y, w: 18, d: 22, rot: 0 };
+    scene.current!.select(null); time(false); setLens('sun'); setSpot({ x: fit.x, y: fit.y, b });
+    c.setProposal({ ...fit, floors: Math.min(30, floors ?? c.ruleAt(fit.x, fit.y)?.tb ?? 8) }); panel.current?.scrollTo(0, 0);
+  }
+  const leave = () => { clearTimeout(settling.current); setStale(false); const c = scene.current!; if (c.proposal) { c.setProposal(null); setLens('none'); } choose(null); };
+  const go = (f: Found, say?: string) => {
+    if (!s?.index) return;
+    const [x, y] = toMetres(s.index, f.lng, f.lat); leave(); setName(f.name); setNote(say ?? (f.house ? '' : 'Toca cualquier edificio'));
+    looking.current = f.house ? [x, y] : null; s.goTo(x, y); s.onChange();
+  };
 
-  const zoning = lens === 'none' && look === 'sol', toggle = (l: Lens) => setLens(lens === l ? 'none' : l);
-  const time = `${Math.floor(hour)}:${hour % 1 ? '30' : '00'}`;
+  const a = useMemo(() => (s?.index ? lookAround(s) : null), [version, s]);
+  const rule = spot && s?.index ? s.ruleAt(spot.x, spot.y) : null;
+  held.current = p ? { x: p.x, y: p.y, z: () => scene.current!.proposal ? scene.current!.proposal.floors * FLOOR : 0 } : spot?.b ? { ...middle(spot.b), z: () => spot.b!.h + (spot.b!.allowed - spot.b!.h) * scene.current!.grown } : null;
+  useEffect(() => { s?.onFrame(); });
+  const perFloor = () => { const c = scene.current!, q = c.proposal!, H = canvas.current!.clientHeight; return ((c.project(q.x, q.y, 0)[1] - c.project(q.x, q.y, 10 * FLOOR)[1]) * H) / 10; };
 
-  return <>
+  return <div className="alto" onKeyDown={(e) => { if (e.key === 'Escape' && (spot || p) && !(e.target as HTMLElement).closest('.search,.stack')) leave(); }}>
     <main>
-      <canvas ref={canvas} tabIndex={0} className={placing ? 'placing' : ''} aria-label="Modelo 3D del barrio. Arrastra para girar, clic derecho para mover, rueda para acercar." />
-      <h1 className="brand">Alto<span>Lima</span></h1>
+      <canvas ref={canvas} tabIndex={0} aria-label="Modelo 3D del barrio. Arrastra para girar, clic derecho para mover, rueda para acercar. Toca un edificio, o pulsa Entrar para elegir el del centro." onKeyDown={(e) => { if (e.key === 'Enter') { const c = scene.current!; tap.current(...c.project(c.controls.target.x, c.controls.target.y, 0)); } }} />
+      {held.current && <Pin ref={pin} text={floorsText(p ? p.floors : allowed ? floorsOf(spot!.b!.allowed) : floorsOf(spot!.b!.h))} {...(p ? { floors: p.floors, perFloor, onPull: pull, onSettle: settle } : {})} />}
+      <header><h1>Alto</h1><Search load={() => source.streets()} places={PLACES} value={name} onFound={go} /></header>
+      {(error || note) && <p className="note" role="status">{error ? 'No se pudo cargar la ciudad. Recarga la página para intentarlo otra vez.' : note}</p>}
       <LayerStack label="Estilo del modelo" layers={LAYERS} value={look} onChange={setLook} />
-      <div className="dock">
-        <Segmented label="Momento" value={allowed ? 'allowed' : 'now'} options={[['now', 'Hoy'], ['allowed', 'Lo permitido']]} onChange={(v) => setAllowed(v === 'allowed')} />
-        <Slider label="Hora del día" text={time} icon={<SunIcon />} min={7} max={17} step={0.5} value={hour} onChange={setHour} />
-      </div>
-      {(error || placing) && <p className="note" role="status">{error ? 'No se pudo cargar la ciudad. Recarga la página para intentarlo otra vez.' : 'Toca el lugar donde iría el edificio'}</p>}
+      <div className="dock"><GrowScrubber mix={a?.mix ?? []} allowed={allowed} onHold={(v) => scene.current?.hold(v)} onSettle={time} /><SunArc hour={hour} onChange={setHour} /></div>
     </main>
     <aside>
-      <div className="scroll">
-        <Picker label={PLACES[place].d} value={place} options={PLACES.map((q) => q.n)} onChange={go} />
-        {p ? <section className="yours">
-          <header><h2>Tu edificio</h2><button className="quiet" aria-label="Quitar tu edificio" onClick={() => s!.setProposal(null)}><CloseIcon /></button></header>
-          <Headline value={num(s!.effect!.lost.size)}>{s!.effect!.lost.size === 1 ? 'vecino perdería' : 'vecinos perderían'} 1 h de sol o más</Headline>
-          <Slider label="Pisos de tu edificio" text={`${floors} ${floors === 1 ? 'piso' : 'pisos'}`} min={1} max={40} value={floors} onChange={stretch} />
-          <p>{rule?.tb ? floors <= rule.tb ? `Cabe en lo permitido: ${rule.tb} pisos en ${rule.z}.` : floors <= (rule.tm ?? 0) ? `Pasa los ${rule.tb} pisos usuales. Algunos lotes de ${rule.z} llegan a ${rule.tm}.` : `Pasa el máximo de ${rule.z}: ${rule.tm} pisos.` : 'Aquí la zonificación no fija un número de pisos.'}{s!.effect!.replaced.size ? ` Reemplaza ${s!.effect!.replaced.size} ${s!.effect!.replaced.size === 1 ? 'edificio' : 'edificios'}.` : ''}</p>
-        </section> : facts && facts.n > 0 && <section>
-          {kind === 'sun' && facts.dark !== null ? <Headline value={num(facts.dark)}>de {num(facts.n)} edificios perderían 1 h de sol o más</Headline>
-            : allowed ? <Headline value={`+${num(Math.round(facts.homes / 10) * 10)}`}>viviendas cabrían si todo creciera hasta lo permitido</Headline>
-            : <Headline value={num(facts.grow)}>de {num(facts.n)} edificios podrían crecer</Headline>}
-          <p>{AROUND} m alrededor de lo que miras.</p>
-        </section>}
-        <section>
-          <h2>Pintar el modelo</h2>
-          <ul className="lenses">
-            <LensRow icon={ZoningIcon} name="Zonificación" open={zoning} onToggle={() => { setLens('none'); setLook('sol'); }}><Legend items={FAMILIES.map((f) => ({ name: FAMILY_NAME[f], colour: L.blocks[f] }))} /></LensRow>
-            <LensRow icon={HeightsIcon} name="Alturas" open={lens === 'height'} onToggle={() => toggle('height')}><p>{allowed ? 'Centro: pisos de hoy. Halo: pisos permitidos.' : 'Cada punto crece con los pisos de hoy.'}</p><Legend inline items={CLASS_NAME.map((name, i) => ({ name, colour: CLASSES[i].c }))} /></LensRow>
-            <LensRow icon={SunIcon} name="Luz" open={lens === 'sun'} onToggle={() => toggle('sun')}><p>{p ? 'Azul: paredes que perderían 1 h de sol o más por tu edificio.' : allowed ? 'Azul: el sol que perderían paredes y suelo si todo creciera hasta lo permitido.' : 'Cada punto crece con las horas de sol que hoy llegan al suelo.'}</p></LensRow>
-            <LensRow icon={StreetsIcon} name="Calles" open={lens === 'streets'} onToggle={() => toggle('streets')}><p>{allowed ? 'Más ancho: más viviendas nuevas saldrían por esa calle hacia la avenida más cercana. No es un conteo de autos.' : 'Elige “Lo permitido” para ver qué calles recibirían más viajes.'}</p></LensRow>
-          </ul>
-        </section>
-        {facts && facts.mix.length > 0 && <section>
-          <h2>{kind === 'now' ? 'Cien edificios, hoy' : kind === 'sun' ? 'Cien edificios, sol que pierden' : 'Cien edificios, con lo permitido'}</h2>
-          <div className="lattice" role="img" aria-label={CLASS_NAME.map((n, i) => `${n} pisos: ${facts.share[i]} %`).join(', ')} dangerouslySetInnerHTML={{ __html: lattice(facts.mix, kind) }} />
-          {kind !== 'sun' && <Legend inline items={CLASS_NAME.map((name, i) => ({ name, colour: CLASSES[i].c, value: `${facts.share[i]} %` }))} />}
-          <Stats rows={[['Podrían crecer', num(facts.grow)], ['Perderían 1 h de sol o más', facts.dark === null ? 'Sin medir' : num(facts.dark)], ['Viviendas que cabrían', `+${num(Math.round(facts.homes / 10) * 10)}`]]} />
-        </section>}
-        <details><summary>Cómo se calcula</summary><p>{facts && facts.known > 0 ? `Cada punto es 1 % de los ${num(facts.known)} edificios con altura contada o estimada, de ${num(facts.n)}. ` : ''}El sol se simula con cielo despejado el 21 de marzo. La altura permitida se aplica a la huella actual de cada edificio. Los edificios sin altura conocida se dibujan de dos pisos. Datos: IMP, OpenStreetMap, Overture Maps, 3D-GloBFP.</p></details>
+      {!spot && <Tabs label="Preguntas" value={lens} tabs={TABS} onChange={show} />}
+      <div className="body" ref={panel} key={p ? 'try' : spot ? 'spot' : lens}>
+        {p ? <TryPanel p={p} effect={s!.effect} rule={rule} stale={stale} onFloors={pull} onSettle={settle} onClose={leave} />
+          : spot ? <PlacePanel b={spot.b} rule={rule} onTry={() => propose(spot.x, spot.y, spot.b)} onClose={leave} />
+          : a && a.n > 0 ? <LensPanel lens={lens} allowed={allowed} look={L} a={a} onStreet={(x, y) => s!.goTo(x, y)} /> : a && s?.ready ? <p>Aquí no tenemos zonificación. Busca una calle de San Isidro, Jesús María o Magdalena del Mar.</p> : null}
+        {!spot && <details><summary>Cómo se calcula</summary><p>Contamos los edificios a 400 m del centro de la vista. El sol se simula con cielo despejado el 21 de marzo. La altura permitida se aplica a la huella actual de cada edificio. Los edificios sin altura conocida se dibujan de dos pisos{a ? `: aquí son ${a.n - a.known} de ${a.n}` : ''}. Datos: IMP, OpenStreetMap, Overture Maps, 3D-GloBFP.</p></details>}
       </div>
-      <div className="action"><button className="primary" aria-pressed={placing} onClick={() => setPlacing(!placing)}>{placing ? <CloseIcon /> : <PlusIcon />}{placing ? 'Cancelar' : p ? 'Probar en otro lugar' : 'Probar un edificio'}</button></div>
     </aside>
-  </>;
+  </div>;
 }
 
+const middle = (b: Building) => { let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (let i = 0; i < b.r.length; i += 2) { x0 = Math.min(x0, b.r[i]); x1 = Math.max(x1, b.r[i]); y0 = Math.min(y0, b.r[i + 1]); y1 = Math.max(y1, b.r[i + 1]); } return { x: (x0 + x1) / 2, y: (y0 + y1) / 2 }; };
+/** The rectangle a building stands on, along its longest wall: where another one would go. */
+function lot(b: Building): { x: number; y: number; w: number; d: number; rot: number } {
+  const rot = turn(b), c = Math.cos((rot * Math.PI) / 180), k = Math.sin((rot * Math.PI) / 180); let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
+  for (let i = 0; i < b.r.length; i += 2) { const u = b.r[i] * c + b.r[i + 1] * k, v = -b.r[i] * k + b.r[i + 1] * c; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
+  const u = (u0 + u1) / 2, v = (v0 + v1) / 2, size = (m: number) => Math.max(8, Math.min(60, m));
+  return { x: u * c - v * k, y: u * k + v * c, w: size(u1 - u0), d: size(v1 - v0), rot };
+}
 function turn(b: Building): number {
   let best = 0, a = 0;
   for (let i = 0; i < b.r.length; i += 2) { const dx = b.r[(i + 2) % b.r.length] - b.r[i], dy = b.r[(i + 3) % b.r.length] - b.r[i + 1], l = Math.hypot(dx, dy); if (l > best) { best = l; a = Math.atan2(dy, dx); } }

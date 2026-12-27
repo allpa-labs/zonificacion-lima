@@ -1,26 +1,13 @@
-// Shared controls. They hold no city logic: text and values come in, choices go out.
+// Shared parts. They hold no city logic: text and values come in, choices go out.
 import type { ComponentType, ReactNode } from 'react';
-import { ChevronIcon } from './icons.tsx';
 
-/** The main choice on the screen: one of two or three. */
-export function Segmented<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: [T, string][]; onChange: (v: T) => void }) {
-  return <div className="segmented" role="group" aria-label={label}>
-    <span className="thumb" style={{ width: `calc((100% - 8px) / ${options.length})`, transform: `translateX(${options.findIndex(([v]) => v === value) * 100}%)` }} />
-    {options.map(([v, name]) => <button key={v} aria-pressed={v === value} onClick={() => onChange(v)}>{name}</button>)}
+/** The questions the page answers, one at a time. */
+export function Tabs<T extends string>({ label, value, tabs, onChange }: { label: string; value: T; tabs: { id: T; name: string; icon: ComponentType }[]; onChange: (v: T) => void }) {
+  const at = tabs.findIndex((t) => t.id === value);
+  return <div className="tabs" role="tablist" aria-label={label} style={{ '--at': at, '--n': tabs.length } as React.CSSProperties}
+    onKeyDown={(e) => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return; const i = (at + d + tabs.length) % tabs.length; onChange(tabs[i].id); (e.currentTarget.children[i] as HTMLElement).focus(); }}>
+    {tabs.map(({ id, name, icon: Icon }) => <button key={id} role="tab" aria-selected={id === value} tabIndex={id === value ? 0 : -1} onClick={() => onChange(id)}><Icon />{name}</button>)}
   </div>;
-}
-
-export function Slider({ label, text, icon, value, min, max, step = 1, onChange }: { label: string; text?: string; icon?: ReactNode; value: number; min: number; max: number; step?: number; onChange: (v: number) => void }) {
-  return <label className="slider">{icon}
-    <input type="range" aria-label={label} aria-valuetext={text} min={min} max={max} step={step} value={value} style={{ '--at': (value - min) / (max - min) } as React.CSSProperties} onChange={(e) => onChange(+e.target.value)} />
-    {text && <output>{text}</output>}
-  </label>;
-}
-
-export function Picker({ label, value, options, onChange }: { label: string; value: number; options: string[]; onChange: (i: number) => void }) {
-  return <label className="picker"><span>{label}</span>
-    <select value={value} onChange={(e) => onChange(+e.target.value)}>{options.map((o, i) => <option key={o} value={i}>{o}</option>)}</select><ChevronIcon />
-  </label>;
 }
 
 /** The answer in one figure, with the sentence that completes it. */
@@ -28,18 +15,21 @@ export function Headline({ value, children }: { value: string; children: ReactNo
   return <p className="headline"><strong>{value}</strong><span>{children}</span></p>;
 }
 
-export function Stats({ rows }: { rows: [string, string][] }) {
+export function Stats({ rows }: { rows: [string, ReactNode][] }) {
   return <dl className="stats">{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>;
 }
 
-export function Legend({ items, inline }: { items: { name: string; colour: string; value?: string }[]; inline?: boolean }) {
-  return <ul className={inline ? 'legend inline' : 'legend'}>{items.map((i) => <li key={i.name}><i style={{ background: i.colour }} />{i.name}{i.value && <b>{i.value}</b>}</li>)}</ul>;
+export interface Part { name: string; colour: string; value: string; share?: number }
+export function Legend({ items, inline }: { items: Part[]; inline?: boolean }) {
+  return <ul className={inline ? 'legend inline' : 'legend'}>{items.map((i) => <li key={i.name}><i style={{ background: i.colour }} />{i.name}<b>{i.value}</b></li>)}</ul>;
+}
+/** A whole split into its parts. The legend under it carries the names and numbers. */
+export function Split({ items }: { items: Part[] }) {
+  return <div className="split" aria-hidden="true">{items.map((i) => <i key={i.name} style={{ flexGrow: i.share, background: i.colour }} />)}</div>;
 }
 
-/** One analysis: closed it is a row, open it explains what the model shows. */
-export function LensRow({ icon: Icon, name, open, onToggle, children }: { icon: ComponentType; name: string; open: boolean; onToggle: () => void; children: ReactNode }) {
-  return <li className="lens" data-open={open}>
-    <button aria-expanded={open} onClick={onToggle}><span className="tile"><Icon /></span>{name}<ChevronIcon /></button>
-    <div className="fold" inert={!open}><div>{children}</div></div>
-  </li>;
+/** Things in order, each with its weight as a line. Choosing one takes you there. */
+export function Ranking({ rows }: { rows: { name: string; value: number; text: string; onClick: () => void }[] }) {
+  const top = Math.max(1, ...rows.map((r) => r.value));
+  return <ol className="ranking">{rows.map((r) => <li key={r.name}><button onClick={r.onClick}><span>{r.name}</span><b>{r.text}</b><i style={{ width: `${(100 * r.value) / top}%` }} /></button></li>)}</ol>;
 }
