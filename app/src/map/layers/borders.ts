@@ -11,7 +11,7 @@ export const boundary: MapLayerModule = {
     map.addSource('b', { type: 'geojson', data: D.boundary as any });
     map.addLayer({ id: 'b-pt', type: 'circle', source: 'b', paint: {
       'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 2.5, 16, 6],
-      'circle-color': ['case', ['all', ['has', 't_a'], ['has', 't_b']], ['case', ['>=', ['abs', ['-', ['get', 't_a'], ['get', 't_b']]], 2], '#d6127e', ['get', 'rulebook_differs'], T.ink, '#9aa6ab'], ['get', 'rulebook_differs'], T.ink, '#9aa6ab'],
+      'circle-color': ['case', ['all', ['has', 't_a'], ['has', 't_b']], ['case', ['>=', ['abs', ['-', ['get', 't_a'], ['get', 't_b']]], 2], T.alert, ['get', 'rulebook_differs'], T.ink, '#9aa6ab'], ['get', 'rulebook_differs'], T.ink, '#9aa6ab'],
       'circle-stroke-color': '#fff', 'circle-stroke-width': 1 } });
   },
   update(map, s) { onBorders(map, 'b-pt', s.view); },
@@ -20,7 +20,7 @@ export const dispute: MapLayerModule = {
   id: 'dispute', group: 'context', layerIds: ['disp-l'],
   add(map, D) {
     map.addSource('disp', { type: 'geojson', data: { type: 'Feature', geometry: D.whatif.line, properties: {} } });
-    map.addLayer({ id: 'disp-l', type: 'line', source: 'disp', layout: { visibility: 'none' }, paint: { 'line-color': '#d6127e', 'line-width': 14, 'line-opacity': 0.4 } }, 'd-line');
+    map.addLayer({ id: 'disp-l', type: 'line', source: 'disp', layout: { visibility: 'none' }, paint: { 'line-color': T.alert, 'line-width': 14, 'line-opacity': 0.4 } }, 'd-line');
   },
   update(map, s) { onBorders(map, 'disp-l', s.view); },
 };

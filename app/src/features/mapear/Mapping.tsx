@@ -18,7 +18,7 @@ export function MappingProgress({ D }: { D: Dataset }) {
       <div className="bars">
         {ds.map(([n, v]) => (
           <Fragment key={n}>
-            <span>{n}</span><div className="bar" style={{ width: `${Math.max(2, (100 * v.tagged) / v.total)}%`, background: '#13242e' }}></div><span className="r">{v.tagged} de {v.total}</span>
+            <span>{n}</span><div className="bar" style={{ width: `${Math.max(2, (100 * v.tagged) / v.total)}%`, background: 'var(--text)' }}></div><span className="r">{v.tagged} de {v.total}</span>
           </Fragment>
         ))}
       </div>
@@ -49,7 +49,7 @@ export function NewBuildings({ D, onPick }: { D: Dataset; onPick?: (n: any) => v
       {N.map((n, i) => (
         <li key={i} className="b">
           <button onClick={() => onPick?.(n)}>
-            <span className="n"><span style={{ color: '#d6127e' }}>{n.t === 'sombra' ? '●' : '○'}</span> {n.t === 'sombra' ? 'Posible torre nueva' : 'Cambio grande'}</span>
+            <span className="n"><span style={{ color: 'var(--alert)' }}>{n.t === 'sombra' ? '●' : '○'}</span> {n.t === 'sombra' ? 'Posible torre nueva' : 'Cambio grande'}</span>
             <span className="pc">{n.pisos ? n.pisos + ' pisos' : '—'}</span>
             <span className="s">{n.n ? n.n + ', ' : ''}{n.d}: {n.pisos ? 'ya tiene pisos en OpenStreetMap' : 'falta contar sus pisos'}</span>
           </button>

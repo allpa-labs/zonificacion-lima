@@ -13,7 +13,7 @@ export function ComprarView({ onPicked }: { onPicked: () => void }) {
   };
   return (
     <>
-      <p>Busca la calle del proyecto o toca el mapa. Luego escribe los pisos que anuncia la constructora.</p>
+      <p className="intro">Busca la calle del proyecto o toca el mapa, y escribe los pisos que anuncia la constructora.</p>
       <label htmlFor="q">Calle</label>
       <StreetSearch onPicked={onPicked} />
       <div className="row3">
@@ -26,18 +26,18 @@ export function ComprarView({ onPicked }: { onPicked: () => void }) {
       <div id="buyer" aria-live="polite">
         {prompt ? <div className="card"><h3>{prompt.title}</h3><p style={{ margin: 0 }}>{prompt.text}</p></div>
           : D && R && cur ? <BuyerResult D={D} R={R} cur={cur} inp={formInputs(form)} F={formFloors(form)} example={example} onFill={(n) => setForm({ fl: String(n) })} onVis={onVis} />
-          : <p className="soft">Elige un punto para empezar.</p>}
+          : <div className="empty"><b>Elige un lugar</b>Busca una calle o toca el mapa.</div>}
       </div>
-      <div className="mock" aria-label="Maqueta de la capa comunitaria">
-        <h3>Opiniones de residentes</h3>
-        <p className="soft">Maqueta de la capa social. En el prototipo no hay opiniones ni se guarda nada. Así preguntaría a quien ya vive en el edificio:</p>
+      <details className="mock" aria-label="Maqueta de la capa comunitaria">
+        <summary>Opiniones de residentes (maqueta)</summary>
+        <p className="soft">En el prototipo no hay opiniones ni se guarda nada. Así preguntaría a quien ya vive en el edificio:</p>
         <div className="q"><span>¿Se entregó en la fecha prometida?</span><span className="stars">☆☆☆☆☆</span></div>
         <div className="q"><span>¿Los acabados coinciden con lo ofrecido?</span><span className="stars">☆☆☆☆☆</span></div>
         <div className="q"><span>¿La constructora atendió los reclamos?</span><span className="stars">☆☆☆☆☆</span></div>
         <div className="q"><span>¿Tiene conformidad de obra e independización?</span><span className="stars">sí · no · no sé</span></div>
         <button className="pri" disabled>Publicar opinión (no disponible)</button>
         <p className="soft" style={{ margin: '8px 0 0' }}>Para publicarla haría falta verificar que vives allí, moderar el contenido y dar a la constructora derecho a responder.</p>
-      </div>
+      </details>
     </>
   );
 }
