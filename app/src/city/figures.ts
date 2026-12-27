@@ -8,7 +8,7 @@ export const INK = '#24352d', LOST = '#3a4270', GRID = '#cdb9a0';
 export const CLASSES: { to: number; c: string }[] = [{ to: 2, c: '#dcab34' }, { to: 5, c: '#6f9a3c' }, { to: 9, c: '#2f8199' }, { to: 15, c: '#1f4f45' }, { to: Infinity, c: '#c2492b' }];
 export const classOf = (floors: number) => CLASSES.findIndex((c) => floors <= c.to);
 const f1 = (v: number) => (Math.round(v * 10) / 10).toString();
-const circle = (x: number, y: number, r: number, c: string, a = 1) => `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r)}" fill="${c}"${a < 1 ? ` fill-opacity="${a}"` : ''}/>`;
+const circle = (x: number, y: number, r: number, c: string, a = 1, k = '') => `<circle${k && ` class="${k}"`} cx="${f1(x)}" cy="${f1(y)}" r="${f1(r)}" fill="${c}"${a < 1 ? ` fill-opacity="${a}"` : ''}/>`;
 export const floorsOf = (h: number) => Math.max(1, Math.round(h / FLOOR));
 /** Only buildings whose height someone counted or a satellite estimated. The rest are drawn in the model but never counted. */
 export const measured = (b: Building) => b.how !== How.unknown;
@@ -26,9 +26,9 @@ export function lattice(m: Mix[], kind: LatticeKind, step = 20): string {
   const w = step * 10, at = (i: number) => (i + 0.5) * step, k = step * 0.145, back: string[] = [], front: string[] = [];
   let g = ''; for (let i = 0; i < 10; i++) g += `M${at(i)} 0V${w}M0 ${at(i)}H${w}`;
   m.forEach((p, i) => {
-    const x = at(SCATTER[i] % 10), y = at(Math.floor(SCATTER[i] / 10)), c = CLASSES[classOf(p.now)].c, r = Math.sqrt(p.now) * k;
-    if (kind === 'allowed' && p.allowed > p.now) back.push(circle(x, y, Math.sqrt(p.allowed) * k, CLASSES[classOf(p.allowed)].c, 0.5));
-    if (kind === 'sun') { if (p.lost >= 1) back.push(circle(x, y, Math.sqrt(p.lost) * k * 1.9, LOST, 0.42)); front.push(circle(x, y, step * 0.085, p.lost >= 1 ? LOST : GRID)); } else front.push(circle(x, y, r, c));
+    const x = at(SCATTER[i] % 10), y = at(Math.floor(SCATTER[i] / 10)), c = CLASSES[classOf(p.now)].c, r = Math.sqrt(p.now) * k, group = `k${classOf(kind === 'allowed' ? p.allowed : p.now)}`;   // the class it is counted in
+    if (kind === 'allowed' && p.allowed > p.now) back.push(circle(x, y, Math.sqrt(p.allowed) * k, CLASSES[classOf(p.allowed)].c, 0.5, group));
+    if (kind === 'sun') { if (p.lost >= 1) back.push(circle(x, y, Math.sqrt(p.lost) * k * 1.9, LOST, 0.42)); front.push(circle(x, y, step * 0.085, p.lost >= 1 ? LOST : GRID)); } else front.push(circle(x, y, r, c, 1, group));
   });
   return `<svg viewBox="${-step * 0.2} ${-step * 0.2} ${w + step * 0.4} ${w + step * 0.4}" overflow="visible"><path d="${g}" stroke="${GRID}" stroke-width="${step * 0.035}" fill="none"/>${back.join('')}${front.join('')}</svg>`;
 }
@@ -67,9 +67,11 @@ export function streams(tiles: Tile[], frame: Frame, colour = LOST, scale = 1): 
   return `<svg viewBox="0 0 ${f1(frame.w)} ${f1(h)}">${streetPaths(tiles, frame)}<g fill="none" stroke="${colour}" stroke-linecap="round">${[...bins].sort((a, b) => a[0] - b[0]).map(([w, d]) => `<path d="${d}" stroke-width="${f1(w * 0.17 * scale)}"/>`).join('')}</g></svg>`;
 }
 
+/** The buildings in the order the threads are drawn. */
+export const threadOrder = (list: Building[]) => list.filter((b) => b.sun && b.sun.now > 0).sort((a, b) => a.sun!.now - b.sun!.now);
 /** Every building as one thread, from the sun its walls get today to what is left at the zoning height. */
 export function threads(list: Building[], w: number, h: number): string {
-  const s = list.filter((b) => b.sun && b.sun.now > 0).map((b) => b.sun!).sort((a, b) => a.now - b.now), top = 7, Y = (v: number) => h - (Math.min(top, v) / top) * h, X = (i: number) => ((i + 0.5) / s.length) * w;
+  const s = threadOrder(list).map((b) => b.sun!), top = 7, Y = (v: number) => h - (Math.min(top, v) / top) * h, X = (i: number) => ((i + 0.5) / s.length) * w;
   let loss = '', a = '', b = ''; const bw = Math.min(2, (w / s.length) * 0.5);
   s.forEach((v, i) => { const x = f1(X(i)); if (v.now - v.then > 0.05) loss += `M${x} ${f1(Y(v.now))}V${f1(Y(v.then))}`; a += circle(X(i), Y(v.now), 1.1, '#e2ab2f'); if (v.now - v.then > 0.05) b += circle(X(i), Y(v.then), 1.1, LOST); });
   const grid = [0, 2, 4, 6].map((v) => `M0 ${f1(Y(v))}H${w}`).join('');

@@ -1,6 +1,7 @@
 // Turns one tile into arrays the scene can draw. No WebGL here, so it can run in a worker and be tested in Node.
 import { ShapeUtils, Vector2 } from 'three';
-import { familyOf, type Look } from '../looks.ts';
+import { classOf, floorsOf, measured } from '../figures.ts';
+import { FAMILIES, familyOf, type Look } from '../looks.ts';
 import type { Building, Shape, Street, Tile } from '../types.ts';
 
 const points = (r: number[]) => { const o: Vector2[] = []; for (let i = 0; i < r.length; i += 2) o.push(new Vector2(r[i], r[i + 1])); return o; };
@@ -33,11 +34,13 @@ export function addPrism(o: Solids, l: Lines, s: Shape, h0: number, h1: number, 
   for (const p of v) put(p.x, p.y, 1, 0, 0, 1);
   for (const t of f) o.index.push(b + t[0], b + t[1], b + t[2]);
 }
+/** One number per building: how its height is known, its zone family, and its height class today and once grown (7: none). */
+export const tagOf = (b: Building) => b.how + 4 * (b.zone ? FAMILIES.indexOf(familyOf(b.zone)) : 7) + 32 * (measured(b) ? classOf(floorsOf(b.h)) : 7) + 256 * (measured(b) ? classOf(floorsOf(b.allowed)) : 7);
 /** Losing five hours of sun is as dark as the scale goes. */
 export const lossScale = (hours: number) => Math.min(1, hours / 5);
 export function buildingArrays(list: Building[], hidden?: (k: number) => boolean, lost?: (k: number) => number) {
   const solids = emptySolids(), lines = emptyLines();
-  list.forEach((b, k) => { if (!hidden?.(k)) addPrism(solids, lines, b, b.h, b.allowed, [b.how, (b.sun?.now ?? 0) / 12, lossScale(lost ? lost(k) : (b.sun?.lost ?? 0)), 0]); });
+  list.forEach((b, k) => { if (!hidden?.(k)) addPrism(solids, lines, b, b.h, b.allowed, [tagOf(b), (b.sun?.now ?? 0) / 12, lossScale(lost ? lost(k) : (b.sun?.lost ?? 0)), 0]); });
   return { solids, lines };
 }
 

@@ -1,6 +1,7 @@
 // What the panel says: one question at a time, or one building. All copy is Spanish; all figures come from the tiles.
+import { useMemo } from 'react';
 import { footprintArea, type Beside, type Effect, type Proposal } from '../city/facts.ts';
-import { CLASSES, classOf, floorsOf, hundred, lattice, measured, threads, type Mix } from '../city/figures.ts';
+import { CLASSES, classOf, floorsOf, hundred, lattice, measured, threadOrder, threads, type Mix } from '../city/figures.ts';
 import { homesIn, homesAdded, TRIPS, type Route } from '../city/flow.ts';
 import { healthOf, TRIPS_MAX, FITS, PARTLY, type Health, type Reading } from '../city/health.ts';
 import { FAMILIES, familyOf, type Family, type Look } from '../city/looks.ts';
@@ -34,11 +35,14 @@ export function lookAround(s: CityScene): Around {
   };
 }
 
-export function LensPanel({ lens, allowed, look, a, onStreet }: { lens: Lens; allowed: boolean; look: Look; a: Around; onStreet: (x: number, y: number) => void }) {
+/** What is pointed at, as one word for the row that shows it. A building is itself. */
+export type Point = { row: string } | { b: Building };
+export function LensPanel({ lens, allowed, look, a, at, onPoint, onStreet }: { lens: Lens; allowed: boolean; look: Look; a: Around; /** pointed at from here or from the model */ at: Point | null; onPoint: (p: Point | null) => void; onStreet: (x: number, y: number) => void }) {
+  const on = at && 'row' in at ? at.row : null, point = { on, onPoint: (row: string | null) => onPoint(row === null ? null : { row }) };
   if (lens === 'none') return <>
     <h2>¿Qué se puede construir aquí?</h2>
     {allowed ? <Headline value={`+${tens(a.homes)}`}>viviendas cabrían si todo creciera hasta lo permitido</Headline> : <Headline value={num(a.grow)}>de {num(a.n)} edificios podrían crecer</Headline>}
-    {(() => { const items = a.families.map(([f, n]) => ({ name: FAMILY_NAME[f], colour: look.id === 'sol' ? look.blocks[f] : LEGEND[f], value: num(n), share: n })); return <><Split items={items} /><Legend items={items} /></>; })()}
+    {(() => { const items = a.families.map(([f, n]) => ({ id: f as string, name: FAMILY_NAME[f], colour: look.id === 'sol' ? look.blocks[f] : LEGEND[f], value: num(n), share: n })); return <><Split items={items} {...point} /><Legend items={items} {...point} /></>; })()}
     <p>{look.id === 'sol' ? 'Edificios en cada zona. El suelo lleva los mismos colores.' : 'Edificios en cada zona. Con el estilo Sol, el suelo lleva estos colores.'}</p>
   </>;
   if (lens === 'height') {
@@ -46,8 +50,8 @@ export function LensPanel({ lens, allowed, look, a, onStreet }: { lens: Lens; al
     return <>
       <h2>¿Qué tan alto es el barrio?</h2>
       <Headline value={`${low} %`}>{allowed ? 'seguiría con 5 pisos o menos si todo creciera' : 'de los edificios tiene 5 pisos o menos'}</Headline>
-      <div className="lattice" role="img" aria-label={CLASS_NAME.map((n, i) => `${n} pisos: ${share[i]} %`).join(', ')} dangerouslySetInnerHTML={svg(lattice(a.mix, allowed ? 'allowed' : 'now'))} />
-      <Legend inline items={CLASS_NAME.map((name, i) => ({ name, colour: CLASSES[i].c, value: `${share[i]} %` }))} />
+      <div className="lattice" role="img" data-on={on ?? undefined} onPointerMove={(e) => { if (e.pointerType === 'mouse') point.onPoint((e.target as Element).getAttribute('class')?.match(/^k(\d)$/)?.[1] ?? null); }} onPointerLeave={() => point.onPoint(null)} aria-label={CLASS_NAME.map((n, i) => `${n} pisos: ${share[i]} %`).join(', ')} dangerouslySetInnerHTML={svg(lattice(a.mix, allowed ? 'allowed' : 'now'))} />
+      <Legend inline {...point} items={CLASS_NAME.map((name, i) => ({ id: String(i), name, colour: CLASSES[i].c, value: `${share[i]} %` }))} />
       <p>Cada punto es 1 % de los {num(a.known)} edificios con altura contada o estimada. {allowed ? 'El halo es lo que podrían crecer.' : 'Más grande, más pisos.'}</p>
     </>;
   }
@@ -55,16 +59,24 @@ export function LensPanel({ lens, allowed, look, a, onStreet }: { lens: Lens; al
     <h2>¿Quién perdería sol?</h2>
     {a.dark === null ? <p>Aquí todavía no medimos el sol.</p> : <>
       {allowed ? <Headline value={num(a.dark)}>de {num(a.n)} edificios perderían 1 h de sol o más</Headline> : <Headline value={`${one(a.hours!)} h`}>de sol reciben hoy las paredes, en promedio</Headline>}
-      <div className="threads" role="img" aria-label="Horas de sol de cada edificio, hoy y con lo permitido" dangerouslySetInnerHTML={svg(threads(a.list, 248, 108))} />
+      <Threads list={a.list} b={at && 'b' in at ? at.b : null} onPoint={onPoint} />
       <ul className="legend inline pair"><li><i style={{ background: '#e2ab2f' }} />Hoy</li><li><i style={{ background: look.lost }} />Con lo permitido</li></ul>
       <p>Cada hilo es un edificio, del más oscuro al más soleado, de 0 a 7 horas.</p></>}
   </>;
   return <>
     <h2>¿Qué calles se llenarían primero?</h2>
     {a.streets.length ? <><Headline value={shortName(a.streets[0].n)}>recibiría los viajes de más viviendas nuevas</Headline>
-      <Ranking rows={a.streets.map((s) => ({ name: shortName(s.n), value: s.v, text: `+${num(s.v)}`, onClick: () => onStreet(s.x, s.y) }))} />
+      <Ranking {...point} rows={a.streets.map((s) => ({ id: s.n, name: shortName(s.n), value: s.v, text: `+${num(s.v)}`, onClick: () => onStreet(s.x, s.y) }))} />
       <p>Viviendas nuevas que saldrían por ahí hacia la avenida más cercana, si todo creciera hasta lo permitido. Compara calles; no cuenta autos.</p></> : <p>Aquí ninguna calle recibiría muchas viviendas nuevas.</p>}
   </>;
+}
+/** One thread per building. Pointing at a thread marks its building in the model, and the other way round. */
+function Threads({ list, b, onPoint }: { list: Building[]; b: Building | null; onPoint: (p: Point | null) => void }) {
+  const order = useMemo(() => threadOrder(list), [list]), drawing = useMemo(() => svg(threads(list, 248, 108)), [list]), k = b ? order.indexOf(b) : -1, x = ((k + 0.5) / order.length) * 100;
+  return <div className="threads" role="img" aria-label="Horas de sol de cada edificio, hoy y con lo permitido" onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(), q = order[Math.floor(((e.clientX - r.left) / r.width) * order.length)]; if (q) onPoint({ b: q }); }} onPointerLeave={(e) => { if (e.pointerType === 'mouse') onPoint(null); }}>
+    <div dangerouslySetInnerHTML={drawing} />
+    {k >= 0 && <span className="thread" style={{ left: `${x}%` }}><em data-side={x > 50 ? 'left' : 'right'}>{one(b!.sun!.now)} h hoy, {one(b!.sun!.then)} h después</em></span>}
+  </div>;
 }
 const LEGEND: Record<Family, string> = { low: '#d5da94', mid: '#b3c17f', high: '#8ea672', shops: '#e3c573', public: '#c0b8d2', open: '#6f8f61', other: '#d3d6cd' };
 

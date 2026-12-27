@@ -3,6 +3,7 @@
 export const COMMON = /* glsl */ `
 uniform float uGrow;
 uniform mat4 uSunView; uniform vec2 uFocus; uniform vec2 uFade;
+uniform vec4 uPick; uniform vec3 uPickHue, uPickRaw; // one group brought forward: kind (1 zone family, 2 height class, 3 street), which one, strength
 uniform vec4 uRing; // how far a proposal reaches: x, y, metres, strength
 float beyond(vec2 p){ return uRing.w*smoothstep(-2.,14.,distance(p,uRing.xy)-uRing.z); }
 `;
@@ -50,7 +51,10 @@ vec3 shaded(vec3 base, float lit, float occ, vec3 p, float face){
 // vB: how the height is known, sun today, sun lost (0..1), shape kind (0 city, 1 proposal). vH: height today, allowed
 export const SOLID_FRAG = COMMON + `varying vec3 vP, vN; varying vec4 vB; varying vec2 vH; varying vec4 vSun;\n` + LIGHT + /* glsl */ `
 uniform vec3 uWall, uRoof, uOver; uniform float uFloors, uLimit, uLoss, uOwn;
+float same(float a,float b){ return 1.-step(.5,abs(a-b)); }
 void main(){
+  float code=floor(vB.x+.5), how=mod(code,4.), family=mod(floor(code/4.),8.), tall=uGrow>.001?floor(code/256.):mod(floor(code/32.),8.);
+  float hit=same(uPick.x,1.)*same(family,uPick.y)+same(uPick.x,2.)*same(tall,uPick.y);
   float roof=step(.5,vN.z), lit=sunlight(vSun,vN), occ=corner(vP,vN);
   float mine=step(.5,vB.w), fresh=max(mine, step(vH.x+.15,vP.z)*step(vH.x+.5,mix(vH.x,vH.y,uGrow)));
   // what is added reads as tinted glass, deeper on the roof; under the lens it steps back
@@ -59,10 +63,12 @@ void main(){
   float face=max(dot(vN,uSun),0.);
   // the lens: walls and roofs take on the sunlight they would lose
   base=mix(base,uLost,uLens*uLoss*(1.-mine)*smoothstep(0.,1.,vB.z)*.86*(1.-fresh)*mix(1.,step(.2,vB.w),uOwn));   // uOwn: only what a proposal takes, marked .3 in vB.w
+  base=mix(base,uPickHue,uPick.z*hit*(1.-mine)*mix(.5,.72,roof));
   vec3 c=shaded(base,lit,occ,vP,1.);
   c*=mix(.955+.055*face,1.,roof);
-  float known=1.-step(1.5,vB.x)*(1.-fresh);
+  float known=1.-step(1.5,how)*(1.-fresh);
   c=mix(c,uInk,rule(vP.z,3.,.14)*(1.-roof)*step(.6,vP.z)*uFloors*mix(.35,1.,known));
+  c=mix(c,uPaper,uPick.z*(1.-max(hit,mine))*.6);
   gl_FragColor=vec4(fade(ringed(c,vP.xy,.7*(1.-mine)),vP.xy),1.);
 }`;
 export const GROUND_VERT = COMMON + /* glsl */ `
@@ -70,9 +76,9 @@ attribute vec3 aC; varying vec3 vP, vC; varying vec4 vSun;
 void main(){ vP=position; vC=aC; vSun=uSunView*vec4(position+vec3(0.,0.,.2),1.); gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`;
 export const GROUND_FRAG = COMMON + `varying vec3 vP, vC; varying vec4 vSun;\n` + LIGHT + /* glsl */ `
 uniform float uOwn;
-void main(){ vec3 n=vec3(0.,0.,1.); vec3 c=shaded(mix(vC,uPaper,uLens*mix(.62,.22,uOwn)),sunlight(vSun,n),corner(vP,n),vP,1.); gl_FragColor=vec4(fade(ringed(c,vP.xy,.85),vP.xy),1.); }`;
+void main(){ vec3 n=vec3(0.,0.,1.); vec3 c=shaded(mix(vC,uPaper,uLens*mix(.62,.22,uOwn)),sunlight(vSun,n),corner(vP,n),vP,1.); c=mix(c,uPaper,uPick.z*(1.-(1.-step(.5,abs(uPick.x-1.)))*(1.-step(.012,distance(vC,uPickRaw))))*.5); gl_FragColor=vec4(fade(ringed(c,vP.xy,.85),vP.xy),1.); }`;
 /** colour alone, unshaded */
-export const PLAIN_FRAG = COMMON + `varying vec3 vP, vC; varying vec4 vSun; void main(){ gl_FragColor=vec4(vC,.92*(1.-smoothstep(uFade.x*.8,uFade.y*.95,distance(vP.xy,uFocus)))); }`;
+export const PLAIN_FRAG = COMMON + `varying vec3 vP, vC; varying vec4 vSun; void main(){ float back=(1.-step(.5,abs(uPick.x-3.)))*step(.02,distance(vC,uPickHue)); gl_FragColor=vec4(vC,.92*(1.-.8*uPick.z*back)*(1.-smoothstep(uFade.x*.8,uFade.y*.95,distance(vP.xy,uFocus)))); }`;
 export const LINE_VERT = COMMON + PLACE + /* glsl */ `
 attribute float aW; varying float vA; varying vec2 vP;
 void main(){ vec3 p=place(); vP=p.xy; vA=aW*(1.-smoothstep(uFade.x*.8,uFade.y*.95,distance(p.xy,uFocus)))*(1.-.55*beyond(p.xy)); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); gl_Position.z-=.00006*gl_Position.w; }`;
@@ -100,7 +106,7 @@ export const DOT_VERT = COMMON + /* glsl */ `
 attribute vec4 aDot; attribute vec3 aHue; attribute vec2 aSoft; varying vec2 vQ; varying vec3 vHue; varying float vA;
 void main(){ vQ=position.xy; vHue=aHue; // aSoft: opacity, and whether the dot turns to face the reader or lies on the ground
   vec3 side=mix(vec3(1.,0.,0.),vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),aSoft.y), up=mix(vec3(0.,1.,0.),vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]),aSoft.y);
-  vec3 p=aDot.xyz+(side*position.x+up*position.y)*aDot.w; vA=aSoft.x*(1.-smoothstep(uFade.x*.8,uFade.y*.95,distance(p.xy,uFocus))); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); gl_Position.z-=.0008*aSoft.y*gl_Position.w; }`;
+  vec3 p=aDot.xyz+(side*position.x+up*position.y)*aDot.w; vA=aSoft.x*(1.-.85*uPick.z*(1.-step(.5,abs(uPick.x-2.)))*step(.012,distance(aHue,uPickHue)))*(1.-smoothstep(uFade.x*.8,uFade.y*.95,distance(p.xy,uFocus))); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); gl_Position.z-=.0008*aSoft.y*gl_Position.w; }`;
 export const DOT_FRAG = /* glsl */ `varying vec2 vQ; varying vec3 vHue; varying float vA; void main(){ float r=length(vQ), f=fwidth(r); float a=(1.-smoothstep(1.-f*1.5,1.,r))*vA; if(a<.004) discard; gl_FragColor=vec4(vHue,a); }`;
 export const NAME_VERT = COMMON + `varying vec2 vUv, vP; void main(){ vUv=uv; vec4 w=modelMatrix*vec4(position,1.); vP=w.xy; gl_Position=projectionMatrix*viewMatrix*w; }`;
 export const NAME_FRAG = COMMON + `uniform sampler2D uText; uniform vec3 uInk; varying vec2 vUv, vP; void main(){ float a=texture2D(uText,vUv).a*.72*(1.-smoothstep(uFade.x*.75,uFade.y*.9,distance(vP,uFocus))); gl_FragColor=vec4(uInk,a); }`;

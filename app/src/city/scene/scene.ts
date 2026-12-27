@@ -3,16 +3,18 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { around, type Key } from '../grid.ts';
 import { BESIDE, effectOf, type Effect, type Proposal } from '../facts.ts';
-import { CLASSES, classOf } from '../figures.ts';
+import { CLASSES, classOf, FAMILY_HUE } from '../figures.ts';
 import { routeFrom, waysOut, type Route, type Ways } from '../flow.ts';
 import { inShape as inside, sunDir } from '../light.ts';
-import { LOOKS, type Look } from '../looks.ts';
+import { FAMILIES, LOOKS, type Family, type Look } from '../looks.ts';
 import type { CitySource } from '../source.ts';
 import { CELLS, FLOOR, How, type Building, type CityIndex, type Tile } from '../types.ts';
 import { addPrism, buildingArrays, emptyLines, emptySolids, groundArrays, nameSpots, planLines, streamArrays, wayArrays, type Flat, type Lines, type Solids } from './mesh.ts';
 import * as S from './shaders.ts';
 
 export type Lens = 'none' | 'sun' | 'height' | 'streets';
+/** What a reader points at, in the panel or in the model. */
+export type Focus = { kind: 'family'; id: Family } | { kind: 'class'; id: number } | { kind: 'street'; id: string };
 export interface Hit { building: Building; x: number; y: number }
 interface Loaded { tile: Tile; group: THREE.Group; city: THREE.Mesh; edges: THREE.LineSegments; streets: { n: string; x: number; y: number; a: number; len: number }[] }
 
@@ -80,7 +82,7 @@ export class CityScene {
     this.U = {
       uGrow: v(0), uSunView: v(new THREE.Matrix4()), uFocus: v(new THREE.Vector2()), uFade: v(new THREE.Vector2(this.radius * 0.8, this.radius * 0.98)), uOwn: v(0), uPlan: v(0), uTall: v(400), uDigits: v(null),
       uSun: v(new THREE.Vector3(0, 0, 1)), uShadowMap: v(depth), uTexel: v(1 / px), uHeights: v(this.heightRT.texture), uArea: v(new THREE.Vector4()),
-      uRing: v(new THREE.Vector4(0, 0, 0, 0)), uLens: v(0), uLoss: v(0), uLimit: v(0), uMask: v(this.maskRT.texture), uPx: v(new THREE.Vector2()),
+      uPick: v(new THREE.Vector4()), uPickHue: v(new THREE.Color()), uPickRaw: v(new THREE.Color()), uRing: v(new THREE.Vector4(0, 0, 0, 0)), uLens: v(0), uLoss: v(0), uLimit: v(0), uMask: v(this.maskRT.texture), uPx: v(new THREE.Vector2()),
       ...Object.fromEntries(['uPaper', 'uInk', 'uShade', 'uAdded', 'uLost', 'uOver', 'uWall', 'uRoof'].map((k) => [k, v(new THREE.Color())])),
       ...Object.fromEntries(['uAo', 'uShadow', 'uHatch', 'uFloors', 'uEdges', 'uProfile'].map((k) => [k, v(0)])),
     };
@@ -94,7 +96,7 @@ export class CityScene {
       profile: mat(S.QUAD_VERT, S.PROFILE_FRAG, { ...over, depthTest: false }), dot: mat(S.DOT_VERT, S.DOT_FRAG, over), count: mat(S.COUNT_VERT, S.COUNT_FRAG, { ...over, depthTest: false }),
     };
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.M.profile); this.quad.frustumCulled = false; this.overlay.add(this.quad);
-    this.scene.add(this.mine, this.marked);
+    this.scene.add(this.mine, this.marked, this.road);
     this.camera.up.set(0, 0, 1); this.topCam.up.set(0, 1, 0);
     this.controls = new OrbitControls(this.camera, canvas);
     Object.assign(this.controls, { enableDamping: true, dampingFactor: 0.08, screenSpacePanning: false, minDistance: 1200, maxDistance: 8000, maxPolarAngle: 1.3, zoomToCursor: true });
@@ -144,6 +146,28 @@ export class CityScene {
       m.name = 'solid'; m.renderOrder = 2; e.renderOrder = 3; m.frustumCulled = e.frustumCulled = false; this.marked.add(m, e); this.U.uLimit.value = 0;
     }
     this.relight = this.dirty = true;
+  }
+  /** Bring one zone family, height class or street forward, and let the rest step back. */
+  focus(f: Focus | null) {
+    this.picked = f ? 1 : 0; this.dirty = true; if (!f) return;
+    const U = this.U, P = U.uPick.value as THREE.Vector4;
+    for (const m of [...this.road.children]) { (m as THREE.Mesh).geometry.dispose(); this.road.remove(m); }
+    if (f.kind === 'family') { P.x = 1; P.y = FAMILIES.indexOf(f.id); U.uPickHue.value = colour(FAMILY_HUE[f.id]); U.uPickRaw.value = colour(this.look.blocks[f.id]); }
+    else if (f.kind === 'class') { P.x = 2; P.y = f.id; U.uPickHue.value = colour(CLASSES[f.id].c); }
+    else {
+      P.x = 3; U.uPickHue.value = colour(this.look.added);
+      for (const t of this.tiles.values()) if (t) for (const s of t.tile.streets) if (s.n === f.id) { const a = wayArrays(Array.from({ length: s.p.length / 2 }, (_, i) => [s.p[i * 2], s.p[i * 2 + 1]]), this.look.added, 4); const m = new THREE.Mesh(geometry(a as any, { position: 3, aC: 3 }, a.index), this.M.stream); m.renderOrder = 1.5; m.frustumCulled = false; this.road.add(m); }
+    }
+  }
+  private picked = 0;
+  private road = new THREE.Group();
+  /** The named street closest to a point, within a few metres of its axis. */
+  streetAt(x: number, y: number, within = 16): string | null {
+    let best: string | null = null, d = within; const S = this.index.size;
+    for (const t of this.tiles.values()) if (t && Math.abs((t.tile.x + 0.5) * S - x) < S && Math.abs((t.tile.y + 0.5) * S - y) < S) for (const s of t.tile.streets) if (s.n) for (let i = 2; i < s.p.length; i += 2) {
+      const ax = s.p[i - 2], ay = s.p[i - 1], dx = s.p[i] - ax, dy = s.p[i + 1] - ay, k = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1))), l = Math.hypot(x - ax - dx * k, y - ay - dy * k); if (l < d) { d = l; best = s.n; }
+    }
+    return best;
   }
   private marked = new THREE.Group();
   setLens(l: Lens) { this.lens = l; this.aim(); this.redot(); this.dirty = true; }
@@ -378,6 +402,7 @@ export class CityScene {
     const g = U.uGrow.value, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (g !== this.target) { const q = still ? this.target : g + (this.target - g) * (1 - Math.exp(-dt * 5)); U.uGrow.value = Math.abs(q - this.target) < 0.002 ? this.target : q; this.relight = this.dirty = true; }
     const lens = U.uLens.value; if (lens !== this.lensTarget) { const q = still || force ? this.lensTarget : lens + (this.lensTarget - lens) * (1 - Math.exp(-dt * 6)); U.uLens.value = Math.abs(q - this.lensTarget) < 0.005 ? this.lensTarget : q; this.dirty = true; }
+    const P = U.uPick.value as THREE.Vector4; if (P.z !== this.picked) { P.z = still || force ? this.picked : P.z + (this.picked - P.z) * (1 - Math.exp(-dt * 14)); if (Math.abs(P.z - this.picked) < 0.01) P.z = this.picked; this.road.visible = P.z > 0.3; this.dirty = true; }
     const R0 = U.uRing.value as THREE.Vector4, C = this.circle;
     if (R0.z !== C.r || R0.w !== C.on) { const k = still || force ? 1 : 1 - Math.exp(-dt * 5); R0.z += (C.r - R0.z) * k; R0.w += (C.on - R0.w) * k; if (Math.abs(C.r - R0.z) < 0.1) R0.z = C.r; if (Math.abs(C.on - R0.w) < 0.01) R0.w = C.on; this.dirty = true; }
     if (!this.dirty && !force) return;

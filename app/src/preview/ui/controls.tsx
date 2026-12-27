@@ -19,19 +19,27 @@ export function Stats({ rows }: { rows: [string, ReactNode][] }) {
   return <dl className="stats">{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>;
 }
 
-export interface Part { name: string; colour: string; value: string; share?: number }
-export function Legend({ items, inline }: { items: Part[]; inline?: boolean }) {
-  return <ul className={inline ? 'legend inline' : 'legend'}>{items.map((i) => <li key={i.name}><i style={{ background: i.colour }} />{i.name}<b>{i.value}</b></li>)}</ul>;
+/** Rows that point at something in the model. `on` is the one brought forward, from here or from the model. */
+export interface Pointing { on?: string | null; onPoint?: (id: string | null) => void }
+/** A mouse points by hovering, the keyboard by focus, a finger by tapping once on and once off. */
+const pointer = (id: string, { on, onPoint }: Pointing) => onPoint && ({
+  onPointerEnter: (e: React.PointerEvent) => { if (e.pointerType === 'mouse') onPoint(id); }, onPointerLeave: (e: React.PointerEvent) => { if (e.pointerType === 'mouse') onPoint(null); },
+  onFocus: (e: React.FocusEvent) => { if (e.target.matches(':focus-visible')) onPoint(id); }, onBlur: () => onPoint(null),
+  onClick: (e: React.MouseEvent) => { if ((e.nativeEvent as PointerEvent).pointerType === 'touch') onPoint(on === id ? null : id); },
+});
+export interface Part { id: string; name: string; colour: string; value: string; share?: number }
+export function Legend({ items, inline, ...point }: { items: Part[]; inline?: boolean } & Pointing) {
+  return <ul className={inline ? 'legend inline' : 'legend'} data-some={items.some((i) => i.id === point.on)}>{items.map((i) => <li key={i.id} data-on={i.id === point.on}><button aria-pressed={i.id === point.on} {...pointer(i.id, point)}><i style={{ background: i.colour }} />{i.name}<b>{i.value}</b></button></li>)}</ul>;
 }
 /** A whole split into its parts. The legend under it carries the names and numbers. */
-export function Split({ items }: { items: Part[] }) {
-  return <div className="split" aria-hidden="true">{items.map((i) => <i key={i.name} style={{ flexGrow: i.share, background: i.colour }} />)}</div>;
+export function Split({ items, ...point }: { items: Part[] } & Pointing) {
+  return <div className="split" aria-hidden="true" data-some={items.some((i) => i.id === point.on)}>{items.map((i) => <i key={i.id} data-on={i.id === point.on} style={{ flexGrow: i.share, background: i.colour }} {...pointer(i.id, point)} />)}</div>;
 }
 
 /** Things in order, each with its weight as a line. Choosing one takes you there. */
-export function Ranking({ rows }: { rows: { name: string; value: number; text: string; onClick: () => void }[] }) {
+export function Ranking({ rows, ...point }: { rows: { id: string; name: string; value: number; text: string; onClick: () => void }[] } & Pointing) {
   const top = Math.max(1, ...rows.map((r) => r.value));
-  return <ol className="ranking">{rows.map((r) => <li key={r.name}><button onClick={r.onClick}><span>{r.name}</span><b>{r.text}</b><i style={{ width: `${(100 * r.value) / top}%` }} /></button></li>)}</ol>;
+  return <ol className="ranking" data-some={rows.some((r) => r.id === point.on)}>{rows.map((r) => <li key={r.id} data-on={r.id === point.on}><button {...pointer(r.id, point)} onClick={() => { r.onClick(); point.onPoint?.(r.id); }}><span>{r.name}</span><b>{r.text}</b><i style={{ width: `${(100 * r.value) / top}%` }} /></button></li>)}</ol>;
 }
 
 /** One of two or three ways to see the same thing. */

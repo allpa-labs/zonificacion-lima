@@ -2,13 +2,13 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { centre, crosses, faultOf, ringOf, signedArea, snap, type Pt } from '../src/city/draw.ts';
 import { besides, effectOf, measureTile, moved, proposalOn, rectangle } from '../src/city/facts.ts';
-import { hundred, lattice, streetSection } from '../src/city/figures.ts';
+import { classOf, floorsOf, hundred, lattice, measured, streetSection, threadOrder } from '../src/city/figures.ts';
 import { healthOf } from '../src/city/health.ts';
 import { homesAdded, homesIn, routeFrom, streetLoads, waysOut } from '../src/city/flow.ts';
 import { around, decode, keyOf, toLngLat, toMetres } from '../src/city/grid.ts';
 import { cellAt, raster, shadowTop, sunDir, type Vec } from '../src/city/light.ts';
-import { familyOf } from '../src/city/looks.ts';
-import { buildingArrays } from '../src/city/scene/mesh.ts';
+import { FAMILIES, familyOf } from '../src/city/looks.ts';
+import { buildingArrays, tagOf } from '../src/city/scene/mesh.ts';
 import { StaticCity } from '../src/city/source.ts';
 import type { Building, CityIndex, RawTile, Tile } from '../src/city/types.ts';
 
@@ -146,5 +146,22 @@ describe('drawing', () => {
   it('builds a closed prism with outward walls', () => {
     const { solids } = buildingArrays([block(0, 0, 10, 10, 6, { allowed: 9 })]);
     expect(solids.position).toHaveLength((16 + 4) * 3); expect(solids.index).toHaveLength(30); expect(solids.aN.slice(0, 3)).toEqual([0, -1, 0].map((v) => v)); expect(solids.aH.slice(0, 2)).toEqual([6, 9]);
+  });
+});
+
+describe('pointing', () => {
+  const b = (x: Partial<Building>) => ({ how: 0, h: 9, allowed: 36, zone: 'RDM', area: 100, ...x }) as Building;
+  it('packs what the shader needs to find a group, and unpacks to the same', () => {
+    for (const x of [b({}), b({ zone: undefined }), b({ how: 2 as Building['how'] }), b({ how: 1 as Building['how'], h: 45, allowed: 60, zone: 'CZ' })]) {
+      const t = tagOf(x);
+      expect(t % 4).toBe(x.how);
+      expect(Math.floor(t / 4) % 8).toBe(x.zone ? FAMILIES.indexOf(familyOf(x.zone)) : 7);
+      expect(Math.floor(t / 32) % 8).toBe(measured(x) ? classOf(floorsOf(x.h)) : 7);
+      expect(Math.floor(t / 256)).toBe(measured(x) ? classOf(floorsOf(x.allowed)) : 7);
+    }
+  });
+  it('keeps threads in the order they are drawn, without unlit buildings', () => {
+    const sun = (now: number) => ({ now, then: 1, lost: 0 });
+    expect(threadOrder([b({ sun: sun(5) }), b({ sun: sun(0) }), b({}), b({ sun: sun(2) })]).map((x) => x.sun!.now)).toEqual([2, 5]);
   });
 });
