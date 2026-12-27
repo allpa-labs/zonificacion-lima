@@ -57,6 +57,8 @@ details{margin:18px 0 12px;font-size:13px}summary{cursor:pointer;color:var(--sof
 .action{padding:12px 28px 24px 20px}
 .primary{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border-radius:16px;font-size:15px;font-weight:500;background:var(--ink);color:var(--paper);transition:transform .2s var(--ease)}.primary:active{transform:scale(.985)}.primary[aria-pressed=true]{background:var(--fill);color:var(--ink)}
 
+/* no room beside the main control: the open looks rise above it */
+@media(max-width:1360px) and (min-width:801px){.stack[data-open=true]{bottom:126px}}
 @media(max-width:1100px) and (min-width:801px){.dock{left:auto;right:20px;transform:none}.dock .slider input{width:90px}}
 @media(max-width:800px){
   #root{grid-template:56% minmax(0,1fr)/minmax(0,1fr)}
