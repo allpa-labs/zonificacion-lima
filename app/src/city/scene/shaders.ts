@@ -45,7 +45,7 @@ vec3 shaded(vec3 base, float lit, float occ, vec3 p, float face){
 }`;
 // vB: how the height is known, sun today, sun lost (0..1), shape kind (0 city, 1 proposal). vH: height today, allowed
 export const SOLID_FRAG = COMMON + `varying vec3 vP, vN; varying vec4 vB; varying vec2 vH; varying vec4 vSun;\n` + LIGHT + /* glsl */ `
-uniform vec3 uWall, uRoof, uOver; uniform float uFloors, uLimit, uLoss;
+uniform vec3 uWall, uRoof, uOver; uniform float uFloors, uLimit, uLoss, uOwn;
 void main(){
   float roof=step(.5,vN.z), lit=sunlight(vSun,vN), occ=corner(vP,vN);
   float mine=step(.5,vB.w), fresh=max(mine, step(vH.x+.15,vP.z)*step(vH.x+.5,mix(vH.x,vH.y,uGrow)));
@@ -54,7 +54,7 @@ void main(){
   base=mix(base,uOver,mine*step(.5,uLimit)*step(uLimit+.05,vP.z));
   float face=max(dot(vN,uSun),0.);
   // the lens: walls and roofs take on the sunlight they would lose
-  base=mix(base,uLost,uLens*uLoss*(1.-mine)*smoothstep(0.,1.,vB.z)*.86*(1.-fresh));
+  base=mix(base,uLost,uLens*uLoss*(1.-mine)*smoothstep(0.,1.,vB.z)*.86*(1.-fresh)*mix(1.,step(.2,vB.w),uOwn));   // uOwn: only what a proposal takes, marked .3 in vB.w
   vec3 c=shaded(base,lit,occ,vP,1.);
   c*=mix(.955+.055*face,1.,roof);
   float known=1.-step(1.5,vB.x)*(1.-fresh);
@@ -99,3 +99,11 @@ void main(){ vQ=position.xy; vHue=aHue; // aSoft: opacity, and whether the dot t
 export const DOT_FRAG = /* glsl */ `varying vec2 vQ; varying vec3 vHue; varying float vA; void main(){ float r=length(vQ), f=fwidth(r); float a=(1.-smoothstep(1.-f*1.5,1.,r))*vA; if(a<.004) discard; gl_FragColor=vec4(vHue,a); }`;
 export const NAME_VERT = COMMON + `varying vec2 vUv, vP; void main(){ vUv=uv; vec4 w=modelMatrix*vec4(position,1.); vP=w.xy; gl_Position=projectionMatrix*viewMatrix*w; }`;
 export const NAME_FRAG = COMMON + `uniform sampler2D uText; uniform vec3 uInk; varying vec2 vUv, vP; void main(){ float a=texture2D(uText,vUv).a*.72*(1.-smoothstep(uFade.x*.75,uFade.y*.9,distance(vP,uFocus))); gl_FragColor=vec4(uInk,a); }`;
+/** floors written on the roof, for the plan. The number is worked out here, so it counts up while the model grows. */
+export const COUNT_VERT = COMMON + /* glsl */ `
+attribute vec4 aAt; attribute vec3 aInfo; uniform float uPlan, uTall; varying vec2 vUv; varying float vA;
+void main(){ float h=mix(aInfo.x,aInfo.y,uGrow), n=clamp(floor(h/3.+.5),1.,40.)-1.; // aAt: place and size; aInfo: height today, allowed, known
+  vUv=(vec2(mod(n,8.),4.-floor(n/8.))+position.xy*.5+.5)/vec2(8.,5.);
+  gl_Position=projectionMatrix*viewMatrix*vec4(aAt.xy+position.xy*aAt.w,h+.3,1.); float px=aAt.w*projectionMatrix[1][1]/gl_Position.w*uTall;
+  vA=uPlan*smoothstep(4.,6.5,px)*max(aInfo.z,step(.999,uGrow))*(1.-smoothstep(uFade.x*.8,uFade.y*.95,distance(aAt.xy,uFocus))); }`;
+export const COUNT_FRAG = /* glsl */ `uniform sampler2D uDigits; uniform vec3 uInk; varying vec2 vUv; varying float vA; void main(){ float a=texture2D(uDigits,vUv).a*vA; if(a<.01) discard; gl_FragColor=vec4(uInk,a); }`;

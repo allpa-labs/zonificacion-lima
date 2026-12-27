@@ -7,7 +7,7 @@ import { CLASSES, classOf } from '../figures.ts';
 import { inShape as inside, sunDir } from '../light.ts';
 import { LOOKS, type Look } from '../looks.ts';
 import type { CitySource } from '../source.ts';
-import { CELLS, FLOOR, type Building, type CityIndex, type Tile } from '../types.ts';
+import { CELLS, FLOOR, How, type Building, type CityIndex, type Tile } from '../types.ts';
 import { addPrism, buildingArrays, emptyLines, emptySolids, groundArrays, nameSpots, planLines, streamArrays, type Lines, type Solids } from './mesh.ts';
 import * as S from './shaders.ts';
 
@@ -45,7 +45,9 @@ export class CityScene {
   private tiles = new Map<Key, Loaded | null>();
   private known = new Set<Key>();
   private source: CitySource;
+  /** metres drawn around the point in view: more when seen from further away */
   private radius: number;
+  private share: number;
   private target = 0;
   private lensTarget = 0;
   private dirty = true;
@@ -55,7 +57,7 @@ export class CityScene {
   private mine = new THREE.Group();
   private dots: THREE.Mesh | null = null;
   private U: Record<string, THREE.IUniform>;
-  private M: Record<'solid' | 'ground' | 'line' | 'depth' | 'height' | 'mask' | 'profile' | 'dot' | 'stream', THREE.ShaderMaterial>;
+  private M: Record<'solid' | 'ground' | 'line' | 'depth' | 'height' | 'mask' | 'profile' | 'dot' | 'stream' | 'count', THREE.ShaderMaterial>;
   private sunCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 10, 4000);
   private topCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1000);
   private shadowRT: THREE.WebGLRenderTarget;
@@ -64,8 +66,8 @@ export class CityScene {
   private quad: THREE.Mesh;
   private quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
-  constructor(canvas: HTMLCanvasElement, source: CitySource, opts: { radius?: number; shadow?: number } = {}) {
-    this.source = source; this.radius = opts.radius ?? 560;
+  constructor(canvas: HTMLCanvasElement, source: CitySource, opts: { /** 1 draws the full reach; phones ask for less */ share?: number; shadow?: number } = {}) {
+    this.source = source; this.share = opts.share ?? 1; this.radius = 1100 * this.share;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: false });
     this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace; this.renderer.autoClear = false;
     const px = Math.min(this.renderer.capabilities.maxTextureSize, opts.shadow ?? 4096);
@@ -75,7 +77,7 @@ export class CityScene {
     this.heightRT = new THREE.WebGLRenderTarget(1024, 1024, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
     const v = <T,>(value: T) => ({ value });
     this.U = {
-      uGrow: v(0), uSunView: v(new THREE.Matrix4()), uFocus: v(new THREE.Vector2()), uFade: v(new THREE.Vector2(this.radius * 0.62, this.radius * 0.97)),
+      uGrow: v(0), uSunView: v(new THREE.Matrix4()), uFocus: v(new THREE.Vector2()), uFade: v(new THREE.Vector2(this.radius * 0.8, this.radius * 0.98)), uOwn: v(0), uPlan: v(0), uTall: v(400), uDigits: v(null),
       uSun: v(new THREE.Vector3(0, 0, 1)), uShadowMap: v(depth), uTexel: v(1 / px), uHeights: v(this.heightRT.texture), uArea: v(new THREE.Vector4()),
       uLens: v(0), uLoss: v(0), uLimit: v(0), uMask: v(this.maskRT.texture), uPx: v(new THREE.Vector2()),
       ...Object.fromEntries(['uPaper', 'uInk', 'uShade', 'uAdded', 'uLost', 'uOver', 'uWall', 'uRoof'].map((k) => [k, v(new THREE.Color())])),
@@ -88,7 +90,7 @@ export class CityScene {
       line: mat(S.LINE_VERT, S.LINE_FRAG, over), depth: mat(S.DEPTH_VERT, S.DEPTH_FRAG, { side: THREE.DoubleSide, colorWrite: false }),
       height: mat(S.HEIGHT_VERT, S.HEIGHT_FRAG), mask: mat(S.MASK_VERT, S.MASK_FRAG),
       stream: mat(S.GROUND_VERT, S.PLAIN_FRAG, over),
-      profile: mat(S.QUAD_VERT, S.PROFILE_FRAG, { ...over, depthTest: false }), dot: mat(S.DOT_VERT, S.DOT_FRAG, over),
+      profile: mat(S.QUAD_VERT, S.PROFILE_FRAG, { ...over, depthTest: false }), dot: mat(S.DOT_VERT, S.DOT_FRAG, over), count: mat(S.COUNT_VERT, S.COUNT_FRAG, { ...over, depthTest: false }),
     };
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.M.profile); this.quad.frustumCulled = false; this.overlay.add(this.quad);
     this.scene.add(this.mine, this.marked);
@@ -149,6 +151,7 @@ export class CityScene {
   setSun(month: number, day: number, hour: number) { const d = sunDir(month, day, hour); d[2] = Math.max(0.08, d[2]); this.U.uSun.value.set(...d).normalize(); this.relight = this.dirty = true; }
   /** The proposal while it is being pulled: redrawn at once, its neighbours measured when it settles. */
   draft(p: Proposal) { this.proposal = p; this.raise(); this.relight = this.dirty = true; }
+  get isPlan() { return this.plan; }
   setProposal(p: Proposal | null) {
     this.proposal = p; this.measure(); this.rebuild(); this.setLens(this.lens); this.relight = this.dirty = true; this.onChange();
   }
@@ -186,10 +189,12 @@ export class CityScene {
     city.name = 'solid'; city.renderOrder = 2; edges.renderOrder = 3; city.frustumCulled = edges.frustumCulled = false;
     group.add(city, edges); this.scene.add(group);
     const t: Loaded = { tile, group, city, edges, streets: nameSpots(tile.streets) };
-    this.tiles.set(k, t); this.dress(t); this.letter();
+    this.tiles.set(k, t); this.dress(t); this.relabel = true;
     if (this.proposal) { this.measure(); this.rebuild(); }
-    this.redot(); this.relight = this.dirty = true; this.onChange();
+    this.relight = this.dirty = true; this.onChange();
   }
+  /** Tiles arrive in bursts: dots, names and floor counts are laid out once per frame, not once per tile. */
+  private relabel = false;
   /** The parts of a tile that depend on the look. */
   private dress(t: Loaded) {
     for (const o of [...t.group.children]) if (o.userData.look) { t.group.remove(o); (o as THREE.Mesh).geometry.dispose(); }
@@ -210,25 +215,26 @@ export class CityScene {
   private drop(k: Key) {
     const t = this.tiles.get(k); this.tiles.delete(k);
     if (!t) return;
-    this.scene.remove(t.group); t.group.traverse((o) => (o as THREE.Mesh).geometry?.dispose()); this.letter(); this.redot(); this.relight = true;
+    this.scene.remove(t.group); t.group.traverse((o) => (o as THREE.Mesh).geometry?.dispose()); this.hits.delete(t); this.relabel = this.relight = true;
   }
 
   /* ---------- a proposed building ---------- */
   private measure() { this.effect = this.proposal ? effectOf(this.proposal, this.near()) : null; }
-  private touched = new Set<Loaded>();
+  private hits = new Set<Loaded>();
   /** Redraw the tiles a proposal changes: the ones that lose sun or a building, and the ones it has just left. */
   private rebuild() {
     let at = 0; const again = new Set<Loaded>();
     for (const t of this.tiles.values()) if (t) {
       const n = t.tile.buildings.length, start = at; at += n;
       const hit = !!this.effect && Array.from({ length: n }, (_, k) => start + k).some((k) => this.effect!.lost.has(k) || this.effect!.replaced.has(k));
-      if (this.proposal || this.touched.has(t)) {
+      if (hit || this.hits.has(t)) {
         const e = this.effect, { solids, lines } = buildingArrays(t.tile.buildings, e ? (k) => e.replaced.has(start + k) : undefined, e ? (k) => e.lost.get(start + k) ?? 0 : undefined);
+        if (e) for (let q = 3; q < solids.aB.length; q += 4) solids.aB[q] = 0.3;
         t.city.geometry.dispose(); t.edges.geometry.dispose(); t.city.geometry = solidGeometry(solids); t.edges.geometry = lineGeometry(lines);
-        if (hit || e) again.add(t);
+        if (hit) again.add(t);
       }
     }
-    this.touched = again; this.raise();
+    this.hits = again; this.U.uOwn.value = this.effect ? 1 : 0; this.raise();
   }
   private raise() {
     for (const o of [...this.mine.children]) { (o as THREE.Mesh).geometry.dispose(); this.mine.remove(o); }
@@ -299,18 +305,56 @@ export class CityScene {
   }
 
   /* ---------- drawing ---------- */
+  /** The plan looks straight down with north up; the model comes back to where it was. */
+  setPlan(on: boolean) {
+    if (on === this.plan) return; this.plan = on;
+    const off = this.camera.position.clone().sub(this.controls.target), now = new THREE.Vector3(off.length(), this.controls.getPolarAngle(), this.controls.getAzimuthalAngle());
+    if (on) this.home = now.clone();
+    this.trip = { from: now, to: on ? new THREE.Vector3(Math.min(now.x, 3300), 0.0005, 0) : this.home, at: performance.now() };
+    const c = this.controls; c.enabled = false; c.enableRotate = !on; c.mouseButtons.LEFT = on ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE; c.touches.ONE = on ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE; 
+    this.dirty = true;
+  }
+  private plan = false;
+  private home = new THREE.Vector3();
+  private trip: { from: THREE.Vector3; to: THREE.Vector3; at: number } | null = null;
+  private step() {
+    const f = this.trip; if (!f) return;
+    const t = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : Math.min(1, (performance.now() - f.at) / 1000), e = t * t * (3 - 2 * t), v = f.from.clone().lerp(f.to, e), c = this.controls.target;
+    this.camera.position.set(c.x + v.x * Math.sin(v.y) * Math.sin(v.z), c.y - v.x * Math.sin(v.y) * Math.cos(v.z), v.x * Math.cos(v.y)); this.dirty = true;
+    if (t === 1) { this.trip = null; this.controls.enabled = true; }
+  }
+  private counts: THREE.Mesh | null = null;
+  private recount() {
+    if (this.counts) { this.scene.remove(this.counts); this.counts.geometry.dispose(); this.counts = null; }
+    this.U.uDigits.value ??= digits();
+    const at: number[] = [], info: number[] = [];
+    for (const b of this.near()) if (b.area > 45) {
+      const n = b.r.length / 2; let x = 0, y = 0; for (let i = 0; i < b.r.length; i += 2) { x += b.r[i] / n; y += b.r[i + 1] / n; }
+      if (!inside(b, x, y)) continue;   // an L or a courtyard: its middle is not its roof
+      at.push(x, y, 0, Math.max(2.4, Math.min(8, Math.sqrt(b.area) * 0.26))); info.push(b.h, b.allowed, b.how === How.unknown ? 0 : 1);
+    }
+    if (!at.length) return;
+    const g = new THREE.InstancedBufferGeometry(), base = new THREE.PlaneGeometry(2, 2); g.index = base.index; g.setAttribute('position', base.attributes.position);
+    g.setAttribute('aAt', new THREE.InstancedBufferAttribute(new Float32Array(at), 4)); g.setAttribute('aInfo', new THREE.InstancedBufferAttribute(new Float32Array(info), 3)); g.instanceCount = at.length / 4;
+    this.counts = new THREE.Mesh(g, this.M.count); this.counts.frustumCulled = false; this.counts.renderOrder = 6; this.scene.add(this.counts);
+  }
+
   private last = { x: 1e9, y: 1e9, t: 0 };
   frame(force = false) {
-    this.controls.update();
+    this.step(); this.controls.update();
     const el = this.renderer.domElement, w = el.clientWidth, h = el.clientHeight, dpr = Math.min(window.devicePixelRatio, 2), U = this.U, now = performance.now(), dt = Math.min(0.05, (now - this.last.t) / 1000); this.last.t = now;
     if (!w || !h) return;
-    if (el.width !== Math.round(w * dpr) || el.height !== Math.round(h * dpr)) { this.renderer.setPixelRatio(dpr); this.renderer.setSize(w, h, false); this.frameView(); this.maskRT.setSize(Math.round(w * dpr), Math.round(h * dpr)); U.uPx.value.set(0.5 / w, 0.5 / h); this.dirty = true; }
+    if (el.width !== Math.round(w * dpr) || el.height !== Math.round(h * dpr)) { this.renderer.setPixelRatio(dpr); this.renderer.setSize(w, h, false); this.frameView(); this.maskRT.setSize(Math.round(w * dpr), Math.round(h * dpr)); U.uPx.value.set(0.5 / w, 0.5 / h); U.uTall.value = h / 2; this.dirty = true; }
     const g = U.uGrow.value, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (g !== this.target) { const q = still ? this.target : g + (this.target - g) * (1 - Math.exp(-dt * 5)); U.uGrow.value = Math.abs(q - this.target) < 0.002 ? this.target : q; this.relight = this.dirty = true; }
     const lens = U.uLens.value; if (lens !== this.lensTarget) { const q = still || force ? this.lensTarget : lens + (this.lensTarget - lens) * (1 - Math.exp(-dt * 6)); U.uLens.value = Math.abs(q - this.lensTarget) < 0.005 ? this.lensTarget : q; this.dirty = true; }
     if (!this.dirty && !force) return;
     this.dirty = false;
+    if (this.relabel) { this.relabel = false; this.letter(); this.redot(); this.recount(); }
     const c = this.controls.target; c.z = 0; U.uFocus.value.set(c.x, c.y);
+    U.uPlan.value = 1 - THREE.MathUtils.smoothstep(this.controls.getPolarAngle(), 0.02, 0.35);
+    const reach = Math.round(THREE.MathUtils.clamp(this.controls.getDistance() * 0.29, 900, 1700) / 100) * 100 * this.share;
+    if (reach !== this.radius) { this.radius = reach; U.uFade.value.set(reach * 0.8, reach * 0.98); this.last.x = 1e9; }
     if (Math.hypot(c.x - this.last.x, c.y - this.last.y) > 30) { this.last.x = c.x; this.last.y = c.y; this.stream(); this.relight = true; this.onChange(); }
     this.turnNames();
     const R = this.renderer;
@@ -339,3 +383,11 @@ export class CityScene {
 }
 
 export const shortName = (n: string) => n.replace('Avenida', 'Av.').replace('Jirón', 'Jr.').replace(/^Calle /, 'Ca. ');
+
+/** The numbers 1 to 40 on one sheet, eight to a row. */
+function digits(): THREE.Texture {
+  const c = document.createElement('canvas'), x = c.getContext('2d')!; c.width = 1024; c.height = 640;
+  x.font = `600 74px ${getComputedStyle(document.body).fontFamily}`; x.textAlign = 'center'; x.textBaseline = 'middle';
+  for (let i = 0; i < 40; i++) x.fillText(String(i + 1), (i % 8) * 128 + 64, Math.floor(i / 8) * 128 + 68);
+  const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t;
+}

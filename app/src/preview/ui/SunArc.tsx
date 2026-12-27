@@ -6,7 +6,7 @@ export function SunArc({ hour, onChange, from = 7, to = 17 }: { hour: number; on
   const time = `${Math.floor(hour)}:${hour % 1 ? '30' : '00'}`;
   return <label className="arc">
     <svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true"><path d={path(0, 1)} className="rest" /><path d={path(0, at)} className="done" /><path d={`M2 ${H - 5}H${W - 2}`} className="horizon" /><circle cx={x} cy={y} r="10" className="glow" /><circle cx={x} cy={y} r="5.5" className="sun" /></svg>
-    <output>{time}</output>
+    <output>Sol a las {time}</output>
     <input type="range" min={from} max={to} step={0.5} value={hour} aria-label="Hora del día" aria-valuetext={time} onChange={(e) => onChange(+e.target.value)} />
   </label>;
 }

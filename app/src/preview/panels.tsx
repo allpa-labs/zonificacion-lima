@@ -5,7 +5,7 @@ import { homesAdded } from '../city/flow.ts';
 import { FAMILIES, familyOf, type Family, type Look } from '../city/looks.ts';
 import type { CityScene, Lens } from '../city/scene/scene.ts';
 import { shortName } from '../city/scene/scene.ts';
-import { How, type Building } from '../city/types.ts';
+import { FLOOR, How, type Building } from '../city/types.ts';
 import { Headline, Legend, Ranking, Split, Stats } from './ui/controls.tsx';
 import { Elevation } from './ui/Elevation.tsx';
 import { CloseIcon } from './ui/icons.tsx';
@@ -15,9 +15,10 @@ const CLASS_NAME = ['1–2', '3–5', '6–9', '10–15', '16+'];
 const AROUND = 400;
 const num = (v: number) => Math.round(v).toLocaleString('es-PE'), tens = (v: number) => num(Math.round(v / 10) * 10), one = (v: number) => v.toLocaleString('es-PE', { maximumFractionDigits: 1 });
 export const floorsText = (n: number) => `${n} ${n === 1 ? 'piso' : 'pisos'}`;
+const mean = (list: Building[], of: (b: Building) => number) => (list.length ? list.reduce((a, b) => a + of(b), 0) / list.length : 0);
 const svg = (html: string) => ({ __html: html });
 
-export interface Around { n: number; known: number; grow: number; homes: number; dark: number | null; hours: number | null; mix: Mix[]; families: [Family, number][]; list: Building[]; streets: { n: string; v: number; x: number; y: number }[] }
+export interface Around { n: number; known: number; /** average floors of the buildings with a known height */ floorsNow: number; floorsThen: number; grow: number; homes: number; dark: number | null; hours: number | null; mix: Mix[]; families: [Family, number][]; list: Building[]; streets: { n: string; v: number; x: number; y: number }[] }
 /** Everything the panel needs about the buildings around the point in view. */
 export function lookAround(s: CityScene): Around {
   const c = s.controls.target, list = s.near().filter((b) => b.zone && Math.hypot(b.r[0] - c.x, b.r[1] - c.y) < AROUND), known = list.filter(measured), sunny = list.filter((b) => b.sun);
@@ -25,7 +26,7 @@ export function lookAround(s: CityScene): Around {
   const best = new Map<string, { n: string; v: number; x: number; y: number }>();
   for (const t of s.loaded()) for (const r of t.streets) if (r.n) r.load?.forEach((v, i) => { const x = (r.p[i * 2] + r.p[i * 2 + 2]) / 2, y = (r.p[i * 2 + 1] + r.p[i * 2 + 3]) / 2; if (v > (best.get(r.n!)?.v ?? 9) && Math.hypot(x - c.x, y - c.y) < AROUND) best.set(r.n!, { n: r.n!, v, x, y }); });
   return {
-    n: list.length, known: known.length, list, mix: hundred(known), grow: list.filter((b) => b.allowed > b.h + 1).length, homes: list.reduce((a, b) => a + homesAdded(b), 0),
+    n: list.length, known: known.length, floorsNow: mean(known, (b) => b.h / FLOOR), floorsThen: mean(known, (b) => b.allowed / FLOOR), list, mix: hundred(known), grow: list.filter((b) => b.allowed > b.h + 1).length, homes: list.reduce((a, b) => a + homesAdded(b), 0),
     dark: sunny.length ? sunny.filter((b) => b.sun!.lost >= 1).length : null, hours: sunny.length ? sunny.reduce((a, b) => a + b.sun!.now, 0) / sunny.length : null,
     families: FAMILIES.filter((f) => count.has(f)).map((f) => [f, count.get(f)!]), streets: [...best.values()].sort((a, b) => b.v - a.v).slice(0, 5),
   };

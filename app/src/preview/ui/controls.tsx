@@ -33,3 +33,10 @@ export function Ranking({ rows }: { rows: { name: string; value: number; text: s
   const top = Math.max(1, ...rows.map((r) => r.value));
   return <ol className="ranking">{rows.map((r) => <li key={r.name}><button onClick={r.onClick}><span>{r.name}</span><b>{r.text}</b><i style={{ width: `${(100 * r.value) / top}%` }} /></button></li>)}</ol>;
 }
+
+/** One of two or three ways to see the same thing. */
+export function Switch<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { id: T; name: string; icon: ComponentType }[]; onChange: (v: T) => void }) {
+  return <div className="switch" role="group" aria-label={label} style={{ '--at': options.findIndex((o) => o.id === value), '--n': options.length } as React.CSSProperties}>
+    {options.map(({ id, name, icon: Icon }) => <button key={id} aria-pressed={id === value} onClick={() => onChange(id)}><Icon />{name}</button>)}
+  </div>;
+}

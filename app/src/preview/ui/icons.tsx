@@ -10,3 +10,5 @@ export const StreetsIcon = icon(<><path d="M5.6 3 3.4 17M14.4 3l2.2 14M10 3.4v2.
 export const SearchIcon = icon(<><circle cx="9" cy="9" r="5" /><path d="m12.8 12.8 3.7 3.7" /></>);
 export const CloseIcon = icon(<path d="m5.5 5.5 9 9M14.5 5.5l-9 9" />);
 export const PullIcon = icon(<path d="m6.5 7.5 3.5-3.5 3.5 3.5M6.5 12.5l3.5 3.5 3.5-3.5" />);
+export const PlanIcon = icon(<><path d="M3.5 3.5h13v13h-13zM3.5 9h5V3.5M8.5 12.5v4M12 9h4.5" /></>);
+export const ModelIcon = icon(<><path d="m10 2.8 6.3 3.6v7.2L10 17.2l-6.3-3.6V6.4zM3.7 6.4 10 10l6.3-3.6M10 10v7.2" /></>);

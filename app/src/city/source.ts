@@ -20,7 +20,7 @@ export class StaticCity implements CitySource {
   private base: string;
   private keep: number;
   private get: typeof fetch;
-  constructor(base: string, keep = 160, get: typeof fetch = (...a) => fetch(...a)) { this.base = base.replace(/\/?$/, '/'); this.keep = keep; this.get = get; }
+  constructor(base: string, keep = 420, get: typeof fetch = (...a) => fetch(...a)) { this.base = base.replace(/\/?$/, '/'); this.keep = keep; this.get = get; }
 
   private async json<T>(path: string): Promise<T> {
     const r = await this.get(this.base + path);
