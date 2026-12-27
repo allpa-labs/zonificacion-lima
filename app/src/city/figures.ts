@@ -82,9 +82,10 @@ export function streetSection(tiles: Tile[], line: number[], side: 1 | -1, metre
   const x0 = line[0], y0 = line[1], L = Math.hypot(line[2] - x0, line[3] - y0), ux = (line[2] - x0) / L, uy = (line[3] - y0) / L;
   let id = 0;
   for (const t of tiles) for (const b of t.buildings) {
-    id++; let s0 = Infinity, s1 = -Infinity, off = Infinity;
-    for (let i = 0; i < b.r.length; i += 2) { const dx = b.r[i] - x0, dy = b.r[i + 1] - y0, s = dx * ux + dy * uy, o = (dy * ux - dx * uy) * side; s0 = Math.min(s0, s); s1 = Math.max(s1, s); if (o > 0) off = Math.min(off, o); else off = Math.min(off, o < -8 ? Infinity : 0); }
-    if (off > 42 || s1 < 0 || s0 > metresWide || b.area < 40) continue;
+    id++; let s0 = Infinity, s1 = -Infinity, off = Infinity, middle = 0;
+    for (let i = 0; i < b.r.length; i += 2) { const dx = b.r[i] - x0, dy = b.r[i + 1] - y0, s = dx * ux + dy * uy, o = (dy * ux - dx * uy) * side; s0 = Math.min(s0, s); s1 = Math.max(s1, s); off = Math.min(off, Math.abs(o)); middle += o; }
+    // a building belongs to the side its middle is on
+    if (middle <= 0 || off > 42 || s1 < 0 || s0 > metresWide || b.area < 40) continue;
     for (let i = Math.max(0, Math.round(s0 / step)); i < Math.min(n, Math.round(s1 / step)); i++) if (who[i] < 0 || b.allowed > then[i]) { now[i] = b.h; then[i] = b.allowed; who[i] = id; }
   }
   const max = Math.max(12, ...then), k = w / metresWide, h = max * k + 6, Y = (z: number) => f1(h - 1 - z * k), X = (i: number) => f1(i * step * k);

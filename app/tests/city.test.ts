@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { effectOf, footprint, measureTile } from '../src/city/facts.ts';
-import { hundred, lattice } from '../src/city/figures.ts';
+import { hundred, lattice, streetSection } from '../src/city/figures.ts';
 import { homesAdded, streetLoads } from '../src/city/flow.ts';
 import { around, decode, keyOf, toLngLat, toMetres } from '../src/city/grid.ts';
 import { cellAt, raster, shadowTop, sunDir, type Vec } from '../src/city/light.ts';
@@ -86,6 +86,11 @@ describe('streets', () => {
 });
 
 describe('drawing', () => {
+  it('unrolls a street with each building on one side only', () => {
+    const t = (b: Building): Tile[] => [{ x: 0, y: 0, buildings: [b], streets: [], greens: [], zones: [], trees: [], facts: null }];
+    const over = t(block(20, -3, 20, 20, 30));   // its corner crosses the axis, its middle is on the left
+    expect(streetSection(over, [0, 0, 100, 0], 1, 100, 200).max).toBe(30); expect(streetSection(over, [0, 0, 100, 0], -1, 100, 200).max).toBe(12);
+  });
   it('a hundred points keep the shares of the group', () => {
     const m = hundred([...Array(30).fill(block(0, 0, 9, 9, 6)), ...Array(10).fill(block(0, 0, 9, 9, 30))]);
     expect(m).toHaveLength(100); expect(m.filter((p) => p.now === 10)).toHaveLength(25); expect(hundred([])).toEqual([]);
