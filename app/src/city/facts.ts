@@ -64,8 +64,8 @@ export interface Effect {
   replaced: Set<number>;
   /** metres from its middle to the farthest wall that loses an hour */
   reach: number;
-  /** share of the neighbours within BESIDE that keep their sun; null without neighbours */
-  kept: number | null;
+  /** neighbours within BESIDE, and how many of them lose an hour of sun */
+  next: { n: number; lost: number };
   /** share of today's sun that stays on streets and open ground within BESIDE; null where there is none */
   open: number | null;
 }
@@ -90,5 +90,5 @@ export function effectOf(p: Proposal, near: Building[]): Effect {
     lost.set(k, Math.max(d, lost.get(k) ?? 0)); reach = Math.max(reach, Math.hypot(P.x[i] - p.x, P.y[i] - p.y));
   }
   const next = inside.filter(([b, k]) => { const [x, y] = middleOf(b); return !replaced.has(k) && Math.hypot(x - p.x, y - p.y) <= BESIDE; });
-  return { lost, replaced, reach, kept: next.length ? 1 - next.filter(([, k]) => lost.has(k)).length / next.length : null, open: was ? is / was : null };
+  return { lost, replaced, reach, next: { n: next.length, lost: next.filter(([, k]) => lost.has(k)).length }, open: was ? is / was : null };
 }

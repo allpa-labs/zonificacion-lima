@@ -338,10 +338,10 @@ export class CityScene {
     const c = this.controls; c.enabled = false; c.enableRotate = !on; c.mouseButtons.LEFT = on ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE; c.touches.ONE = on ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE; 
     this.dirty = true;
   }
-  /** Turn around the point in view, so a newcomer sees that it is a model. Any touch of theirs comes first. */
-  turn(radians: number) {
+  /** Turn around the point in view, or on the way to another, so a newcomer sees that it is a model. Any touch of theirs comes first. */
+  turn(radians: number, to?: [number, number]) {
     if (this.plan || this.trip) return; const off = this.camera.position.clone().sub(this.controls.target), from = new THREE.Vector3(off.length(), this.controls.getPolarAngle(), this.controls.getAzimuthalAngle());
-    this.trip = { from, to: from.clone().setZ(from.z + radians), pan: this.controls.target.clone(), goal: null, at: performance.now(), free: true }; this.dirty = true;
+    this.trip = { from, to: from.clone().setZ(from.z + radians), pan: this.controls.target.clone(), goal: to ? new THREE.Vector3(to[0], to[1], 0) : null, at: performance.now(), free: true }; this.dirty = true;
     this.renderer.domElement.addEventListener('pointerdown', () => { if (this.trip?.free) this.trip = null; }, { once: true });
   }
   private plan = false;

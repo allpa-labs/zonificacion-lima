@@ -15,3 +15,4 @@ export const ModelIcon = icon(<><path d="m10 2.8 6.3 3.6v7.2L10 17.2l-6.3-3.6V6.
 export const DrawIcon = icon(<><path d="M4.5 15.5 6 5.5l9.5 2-2 8z" /><g fill="currentColor" stroke="none"><circle cx="4.5" cy="15.5" r="1.7" /><circle cx="6" cy="5.5" r="1.7" /><circle cx="15.5" cy="7.5" r="1.7" /><circle cx="13.5" cy="15.5" r="1.7" /></g></>);
 export const UndoIcon = icon(<path d="M7 4 3.8 7.2 7 10.4M4 7.2h7.2a4.4 4.4 0 0 1 0 8.8H8" />);
 export const BalanceIcon = icon(<><path d="m10 2.8 7 5.1-2.7 8.3H5.7L3 7.9z" /><path d="m10 6.6 3.8 2.5-2.2 4.2-3.8-.6-1.1-3.4z" fill="currentColor" stroke="none" /></>);
+export const InfoIcon = icon(<><circle cx="10" cy="10" r="7.6" /><path d="M10 9.4v4.6M10 6.1v.2" /></>);

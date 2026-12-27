@@ -95,7 +95,7 @@ describe('how a building sits', () => {
   });
   it('says nothing where there is no data', () => {
     const h = at(6, 'ZRE', 0); expect(h.scores.rule).toBeNull(); expect(h.scores.traffic).toBeNull();
-    const p = proposalOn({ r: rectangle(0, 0, 9, 9) }, 4), e = effectOf(p, []); expect(e.kept).toBeNull(); expect(e.open).toBeGreaterThan(0.5); expect(healthOf(p, e, besides(p, []), null)).toMatchObject({ weakest: 'open' });
+    const p = proposalOn({ r: rectangle(0, 0, 9, 9) }, 4), e = effectOf(p, []); expect(e.next).toEqual({ n: 0, lost: 0 }); expect(e.open).toBeGreaterThan(0.5); expect(healthOf(p, e, besides(p, []), null)).toMatchObject({ weakest: 'open' });
   });
 });
 

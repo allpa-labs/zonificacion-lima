@@ -2,7 +2,7 @@
 import { footprintArea, type Beside, type Effect, type Proposal } from '../city/facts.ts';
 import { CLASSES, classOf, floorsOf, hundred, lattice, measured, threads, type Mix } from '../city/figures.ts';
 import { homesIn, homesAdded, TRIPS, type Route } from '../city/flow.ts';
-import { healthOf, STUDY, type Health, type Reading } from '../city/health.ts';
+import { healthOf, TRIPS_MAX, FITS, PARTLY, type Health, type Reading } from '../city/health.ts';
 import { FAMILIES, familyOf, type Family, type Look } from '../city/looks.ts';
 import type { CityScene, Lens } from '../city/scene/scene.ts';
 import { shortName } from '../city/scene/scene.ts';
@@ -114,19 +114,30 @@ const READING: Record<Reading, { name: string; lens: Lens; /** said when this is
   rule: { name: 'Norma', lens: 'none', weighs: 'que pasa lo que permite la zona' }, height: { name: 'Alturas', lens: 'height', weighs: 'su altura frente a los demás' },
 };
 const LEVEL: Record<NonNullable<Health['level']>, string> = { fits: 'Encaja bien', partly: 'Encaja a medias', heavy: 'Pesa en su entorno' };
+/** Why each reading is what it is: the numbers of this building first, then the rule that turns them into a score. */
+function reasons(h: Health, p: Proposal, e: Effect, beside: Beside, rule: Rule): Record<Reading, [string, string]> {
+  const none = 'Por eso no cuenta en el resultado.', { n, lost } = e.next, mine = floorsText(p.floors);
+  return {
+    neighbours: n ? [`${lost ? num(lost) : 'Ninguno'} de sus ${num(n)} vecinos a 100 m ${lost > 1 ? 'perderían' : 'perdería'} 1 h de sol o más.`, 'El puntaje es el porcentaje que no la pierde.'] : ['No hay vecinos a 100 m.', none],
+    open: e.open === null ? ['No hay suelo libre con sol a 100 m.', none] : [`Las calles y el suelo libre a 100 m conservarían ${h.scores.open} % del sol que reciben hoy.`, 'Ese porcentaje es el puntaje, con cielo despejado el 21 de marzo.'],
+    traffic: h.scores.traffic === null ? ['No calculamos viviendas en esta zona, y sin ellas no estimamos viajes.', none] : [`${num(h.homes)} ${h.homes === 1 ? 'vivienda sumaría' : 'viviendas sumarían'} hasta ${num(h.trips)} viajes en auto en la hora punta.`, `Sin viajes son 100 puntos; con ${TRIPS_MAX} o más, 0. Es una referencia de Estados Unidos: no encontramos una para Lima.`],
+    rule: h.scores.rule === null ? ['La zona no fija un número de pisos.', none] : [`La zona permite ${floorsText(rule!.tb!)} en un lote común. El tuyo tiene ${mine}.`, 'Si cabe, son 100 puntos. Si no, son los pisos permitidos entre los tuyos.'],
+    height: h.scores.height === null ? ['Nadie ha contado los pisos de sus vecinos.', none] : [`Sus vecinos a 100 m tienen ${one(beside.floors)} pisos en promedio. El tuyo tiene ${mine}.`, 'Si no los supera, son 100 puntos. Si no, es el promedio entre los tuyos.'],
+  };
+}
 /** All the readings at once: the shape shrinks where the building weighs on its surroundings. */
-function HealthView({ h, onOpen }: { h: Health; onOpen: (l: Lens) => void }) {
+function HealthView({ h, why, onOpen }: { h: Health; why: Record<Reading, [string, string]>; onOpen: (l: Lens) => void }) {
   return <>
     <Headline value={h.level ? LEVEL[h.level] : 'Sin datos'}>{!h.weakest ? 'No podemos medir este lugar' : h.level === 'fits' ? 'en todo lo que podemos medir' : `Lo que más pesa: ${READING[h.weakest].weighs}`}</Headline>
-    <Radar label="Qué tan bien encaja tu edificio, de 0 a 100" weakest={h.level === 'fits' ? undefined : h.weakest ?? undefined} spokes={(Object.keys(READING) as Reading[]).map((k) => ({ id: k, name: READING[k].name, value: h.scores[k], onClick: () => onOpen(READING[k].lens) }))} />
+    <Radar label="Qué tan bien encaja tu edificio, de 0 a 100" weakest={h.level === 'fits' ? undefined : h.weakest ?? undefined} spokes={(Object.keys(READING) as Reading[]).map((k) => ({ id: k, name: READING[k].name, value: h.scores[k], why: <><p>{why[k][0]}</p><p>{why[k][1]}</p><button onClick={() => onOpen(READING[k].lens)}>Verlo en el modelo</button></> }))} />
   </>;
 }
 
 export function TryPanel({ whole, onOpen, lens, p, effect, beside, route, rule, stale, editing, onFloors, onSettle, onEdit, onAgain, onClose }: { /** every reading at once, or one lens */ whole: boolean; onOpen: (l: Lens) => void; lens: Lens; p: Proposal; effect: Effect | null; beside: Beside; route: Route | null; rule: Rule; stale: boolean; /** its corners are showing */ editing: boolean; onFloors: (n: number) => void; onSettle: () => void; onEdit: () => void; onAgain: () => void; onClose: () => void }) {
-  const a = answer(lens, p, rule, effect, beside, route), most = Math.max(rule?.tb ?? 0, rule?.tm ?? 0), over = !!most && p.floors > most;
+  const a = answer(lens, p, rule, effect, beside, route), most = Math.max(rule?.tb ?? 0, rule?.tm ?? 0), over = !!most && p.floors > most, h = whole && effect ? healthOf(p, effect, beside, rule) : null;
   return <>
     <div className="top"><h2>Tu edificio</h2><button className="round" aria-label="Quitar tu edificio" onClick={onClose}><CloseIcon /></button></div>
-    {whole && effect ? <div><HealthView h={healthOf(p, effect, beside, rule)} onOpen={onOpen} /></div> : <div data-stale={stale && lens === 'sun'}><Headline value={a.value}>{a.says}</Headline>{a.more && <p>{a.more}</p>}</div>}
+    {whole && effect && h ? <div><HealthView h={h} why={reasons(h, p, effect, beside, rule)} onOpen={onOpen} /></div> : <div data-stale={stale && lens === 'sun'}><Headline value={a.value}>{a.says}</Headline>{a.more && <p>{a.more}</p>}</div>}
     <div className="side">
       <Elevation allowed={rule?.tb} most={rule?.tm} value={p.floors} onChange={onFloors} onSettle={onSettle} />
       <div className="verdict" data-over={over}><strong>{floorsText(p.floors)}</strong>
@@ -135,6 +146,6 @@ export function TryPanel({ whole, onOpen, lens, p, effect, beside, route, rule, 
     </div>
     {editing && <p>Arrastra una esquina para cambiar la forma, o el edificio para moverlo.</p>}
     <div className="more">{!editing && <button onClick={onEdit}><PlanIcon />Cambiar la forma</button>}<button onClick={onAgain}><DrawIcon />Dibujar otro</button></div>
-    {whole && <details><summary>Cómo se calcula</summary><p>Más lleno es mejor. Vecinos: cuántos, a 100 m, no pierden 1 h de sol. Calle: cuánto sol de hoy queda en calles y suelo libre a 100 m. Tránsito: baja a 0 cuando sumaría {STUDY} viajes en auto en la hora punta, desde donde se suele pedir un estudio. Norma: pisos usuales de la zona frente a los tuyos. Alturas: promedio de los vecinos frente a los tuyos. No sumamos una nota: manda la lectura más baja. Desde 80 encaja bien; desde 50, a medias. Son marcas nuestras, no una evaluación oficial.</p></details>}
+    {whole && <details><summary>Cómo se decide el resultado</summary><p>Cada lectura va de 0 a 100 y más lleno es mejor. No las promediamos: manda la más baja, para que una buena no tape a una mala. Desde {FITS} encaja bien; desde {PARTLY}, a medias. Son marcas nuestras, no una evaluación oficial. Toca la i de cada lectura para ver sus números.</p></details>}
   </>;
 }
