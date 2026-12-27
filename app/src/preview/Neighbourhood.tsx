@@ -12,7 +12,8 @@ import { floorsText, lookAround, LensPanel, PlacePanel, TryPanel } from './panel
 import { PLACES } from './places.ts';
 import { Switch, Tabs } from './ui/controls.tsx';
 import { GrowBar } from './ui/GrowBar.tsx';
-import { DrawIcon, HeightsIcon, ModelIcon, PlanIcon, StreetsIcon, SunIcon, ZoningIcon } from './ui/icons.tsx';
+import { Guide, once, type Step } from './ui/Guide.tsx';
+import { BalanceIcon, DrawIcon, HeightsIcon, ModelIcon, PlanIcon, StreetsIcon, SunIcon, ZoningIcon } from './ui/icons.tsx';
 import { LayerStack, type Layer } from './ui/LayerStack.tsx';
 import { Pin } from './ui/Pin.tsx';
 import { DrawLine, EditLine, type Stage } from './ui/Polyline.tsx';
@@ -25,6 +26,7 @@ import './preview.css';
 
 const LAYERS: Layer<Look['id']>[] = [{ id: 'sol', name: 'Sol', picture: sol }, { id: 'luna', name: 'Luna', picture: luna }, { id: 'linea', name: 'Línea', picture: linea }];
 const TABS: { id: Lens; name: string; icon: typeof SunIcon }[] = [{ id: 'none', name: 'Zonas', icon: ZoningIcon }, { id: 'height', name: 'Alturas', icon: HeightsIcon }, { id: 'sun', name: 'Luz', icon: SunIcon }, { id: 'streets', name: 'Calles', icon: StreetsIcon }];
+const VISIT = once('alto.guia.1');
 interface Spot { x: number; y: number; b: Building | null }
 /** m²: from a shed to a whole block */
 const LIMITS = { min: 20, max: 8000 };
@@ -32,7 +34,7 @@ const wide = () => innerWidth > 800;
 
 export function Neighbourhood({ source }: { source: CitySource }) {
   const canvas = useRef<HTMLCanvasElement>(null), scene = useRef<CityScene | null>(null), pin = useRef<HTMLDivElement>(null), panel = useRef<HTMLDivElement>(null), reach = useRef<HTMLDivElement>(null), followers = useRef(new Set<() => void>());
-  const [name, setName] = useState(PLACES[0].n), [look, setLook] = useState<Look['id']>('sol'), /** 0 today, 1 all that zoning allows */ [grown, setGrown] = useState(0), [plan, setPlan] = useState(false), [lens, setLens] = useState<Lens>('none'), [hour, setHour] = useState(15.5);
+  const [name, setName] = useState(PLACES[0].n), [look, setLook] = useState<Look['id']>('sol'), /** 0 today, 1 all that zoning allows */ [grown, setGrown] = useState(0), [plan, setPlan] = useState(false), [lens, setLens] = useState<Lens>('none'), /** a new building opens on all its readings together */ [whole, setWhole] = useState(true), [guide, setGuide] = useState(() => !VISIT.seen()), [hour, setHour] = useState(15.5);
   const [spot, setSpot] = useState<Spot | null>(null), [version, bump] = useState(0), [error, setError] = useState(false), [note, setNote] = useState('Toca cualquier edificio'), [stale, setStale] = useState(false), /** drawing an outline, and whether to go back to 3D after it */ [drawing, setDrawing] = useState<{ back: boolean } | null>(null);
   /** a searched house, until its tile has arrived */
   const looking = useRef<[number, number] | null>(null), held = useRef<{ x: number; y: number; z: () => number } | null>(null), settling = useRef(0);
@@ -78,7 +80,7 @@ export function Neighbourhood({ source }: { source: CitySource }) {
 
   const time = (v: boolean) => { scene.current?.setTime(v); setGrown(v ? 1 : 0); }, hold = (v: number) => { scene.current?.hold(v); setGrown(v); };
   const view = (v: boolean) => { scene.current?.setPlan(v); setPlan(v); };
-  const show = (l: Lens) => { setLens(l); if (l === 'streets' && !grown && !p) time(true); };
+  const show = (l: Lens | 'all') => { setWhole(l === 'all'); if (l === 'all') { setLens('sun'); return; } setLens(l); if (l === 'streets' && !grown && !p) time(true); };
   const settle = () => { clearTimeout(settling.current); if (!stale) return; const c = scene.current!; c.setProposal(c.proposal); setStale(false); };
   /** The building follows the hand at once; what it does to the others is measured when the hand rests. */
   const change = (q: Proposal) => { const c = scene.current!; c.draft(q); setStale(true); bump((v) => v + 1); clearTimeout(settling.current); settling.current = window.setTimeout(() => { c.setProposal(c.proposal); setStale(false); }, 220); };
@@ -86,12 +88,18 @@ export function Neighbourhood({ source }: { source: CitySource }) {
   const reshape = (s: Shape) => change(proposalOn(s, scene.current!.proposal!.floors));
   const place = (s: Shape) => {
     const c = scene.current!, q = proposalOn(s, 8); q.floors = Math.min(30, c.ruleAt(q.x, q.y)?.tb ?? 8);
-    c.select(null); setSpot(null); setNote(''); time(false); if (lens === 'none') setLens('sun'); c.setProposal(q); panel.current?.scrollTo(0, 0); return q;
+    c.select(null); setSpot(null); setNote(''); time(false); setLens('sun'); setWhole(true); c.setProposal(q); panel.current?.scrollTo(0, 0); return q;
   };
-  const leave = () => { clearTimeout(settling.current); setStale(false); const c = scene.current!; if (c.proposal) { c.setProposal(null); if (lens === 'streets') setLens('none'); } choose(null); };
-  const escape = useRef(leave); escape.current = () => { if (!drawing && (spot || p)) leave(); };
+  const leave = () => { clearTimeout(settling.current); setStale(false); const c = scene.current!; if (c.proposal) { c.setProposal(null); if (whole || lens === 'streets') setLens('none'); } choose(null); };
+  const escape = useRef(leave); escape.current = () => { if (guide) endGuide(); else if (!drawing && (spot || p)) leave(); };
   useEffect(() => { const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && !(e.target as HTMLElement).closest?.('.search,.stack')) escape.current(); }; addEventListener('keydown', key); return () => removeEventListener('keydown', key); }, []);
-  const draw = () => { leave(); setNote(''); time(false); setDrawing({ back: !plan }); view(true); };
+  const endGuide = () => { VISIT.keep(); setGuide(false); if (!p && lens !== 'streets') time(false); };
+  const steps: Step[] = [
+    { title: 'Así es el barrio hoy', text: `${matchMedia('(pointer:coarse)').matches ? 'Gíralo con un dedo y acércate con dos.' : 'Arrastra para girarlo y usa la rueda para acercarte.'} Toca un edificio para ver cuántos pisos podría tener.`, enter: () => s?.turn(0.5) },
+    { title: 'Así podría crecer', text: 'En dorado, lo que la zonificación deja construir. Mueve la barra para ir de hoy a lo permitido.', target: '.grow', enter: () => time(true) },
+    { title: 'Prueba tu edificio', text: 'Dibuja su contorno y mira cómo encaja con sus vecinos, la calle y el tránsito.', target: '.tool', enter: () => time(false) },
+  ];
+  const draw = () => { if (guide) { VISIT.keep(); setGuide(false); } leave(); setNote(''); time(false); setDrawing({ back: !plan }); view(true); };
   const drawn = (r: number[] | null) => { const q = r && place({ r }); if (drawing?.back) { scene.current?.setPlan(false, q ? [q.x, q.y] : undefined); setPlan(false); } setDrawing(null); if (!q) setNote('Toca cualquier edificio'); };
   const stage = useMemo<Stage>(() => ({ surface: canvas, ground: (u, v) => scene.current!.ground(u, v), screen: (x, y) => scene.current!.project(x, y, 0), follow: (f) => { followers.current.add(f); return () => void followers.current.delete(f); } }), []);
   /** A first side leans to the walls around it. */
@@ -120,17 +128,18 @@ export function Neighbourhood({ source }: { source: CitySource }) {
       <header><h1>Alto</h1><Search load={() => source.streets()} places={PLACES} value={name} onFound={go} />
         <Switch label="Vista" value={plan ? 'plan' : 'model'} options={[{ id: 'model', name: '3D', icon: ModelIcon }, { id: 'plan', name: 'Plano', icon: PlanIcon }]} onChange={(v) => view(v === 'plan')} />
         <button className="tool" aria-pressed={!!drawing} onClick={() => (drawing ? drawn(null) : draw())}><DrawIcon /><span>Dibujar</span></button></header>
-      {(error || note) && <p className="note" role="status">{error ? 'No se pudo cargar la ciudad. Recarga la página para intentarlo otra vez.' : note}</p>}
+      {(error || (note && !guide)) && <p className="note" role="status">{error ? 'No se pudo cargar la ciudad. Recarga la página para intentarlo otra vez.' : note}</p>}
       <LayerStack label="Estilo del modelo" layers={LAYERS} value={look} onChange={setLook} />
       <div className="dock">{!p && <GrowBar mix={a?.mix ?? []} now={a?.floorsNow ?? 0} then={a?.floorsThen ?? 0} homes={a?.homes ?? 0} grown={grown} onHold={hold} onGo={(v) => time(v === 1)} />}<SunArc hour={hour} onChange={setHour} /></div>
+      {guide && !p && !drawing && a && s?.ready && <Guide steps={steps} act="Dibujar" onAct={draw} onClose={endGuide} />}
     </main>
     <aside>
-      {(p || !spot) && <Tabs label="Preguntas" value={lens} tabs={TABS} onChange={show} />}
+      {(p || !spot) && <Tabs<Lens | 'all'> label="Preguntas" value={p && whole ? 'all' : lens} tabs={p ? [{ id: 'all', name: 'Balance', icon: BalanceIcon }, ...TABS] : TABS} onChange={show} />}
       <div className="body" ref={panel} key={p ? 'try' : spot ? 'spot' : lens}>
-        {p ? <TryPanel lens={lens} p={p} effect={s!.effect} beside={beside!} route={route} rule={rule} stale={stale} editing={plan} onFloors={pull} onSettle={settle} onEdit={() => view(true)} onAgain={draw} onClose={leave} />
+        {p ? <TryPanel whole={whole} onOpen={show} lens={lens} p={p} effect={s!.effect} beside={beside!} route={route} rule={rule} stale={stale} editing={plan} onFloors={pull} onSettle={settle} onEdit={() => view(true)} onAgain={draw} onClose={leave} />
           : spot ? <PlacePanel b={spot.b} rule={rule} onTry={() => (spot.b ? place(spot.b) : draw())} onClose={leave} />
           : a && a.n > 0 ? <LensPanel lens={lens} allowed={allowed} look={L} a={a} onStreet={(x, y) => s!.goTo(x, y)} /> : a && s?.ready ? <p>Aquí no tenemos zonificación. Busca una calle de San Isidro, Jesús María o Magdalena del Mar.</p> : null}
-        {!spot && !p && <details><summary>Cómo se calcula</summary><p>Contamos los edificios a 400 m del centro de la vista. El promedio de pisos usa solo los de altura contada o estimada. Los números del plano son pisos; donde nadie los ha contado no ponemos ninguno. El sol se simula con cielo despejado el 21 de marzo. La altura permitida se aplica a la huella actual de cada edificio. Los edificios sin altura conocida se dibujan de dos pisos{a ? `: aquí son ${a.n - a.known} de ${a.n}` : ''}. Datos: IMP, OpenStreetMap, Overture Maps, 3D-GloBFP.</p></details>}
+        {!spot && !p && <details><summary>Cómo se calcula</summary><p>Contamos los edificios a 400 m del centro de la vista. El promedio de pisos usa solo los de altura contada o estimada. Los números del plano son pisos; donde nadie los ha contado no ponemos ninguno. El sol se simula con cielo despejado el 21 de marzo. La altura permitida se aplica a la huella actual de cada edificio. Los edificios sin altura conocida se dibujan de dos pisos{a ? `: aquí son ${a.n - a.known} de ${a.n}` : ''}. Datos: IMP, OpenStreetMap, Overture Maps, 3D-GloBFP.</p><button className="again" onClick={() => setGuide(true)}>Ver la guía otra vez</button></details>}
       </div>
     </aside>
   </div>;

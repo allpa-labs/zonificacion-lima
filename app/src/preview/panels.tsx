@@ -1,14 +1,15 @@
 // What the panel says: one question at a time, or one building. All copy is Spanish; all figures come from the tiles.
-import { signedArea, pairs } from '../city/draw.ts';
-import type { Beside, Effect, Proposal } from '../city/facts.ts';
+import { footprintArea, type Beside, type Effect, type Proposal } from '../city/facts.ts';
 import { CLASSES, classOf, floorsOf, hundred, lattice, measured, threads, type Mix } from '../city/figures.ts';
 import { homesIn, homesAdded, TRIPS, type Route } from '../city/flow.ts';
+import { healthOf, STUDY, type Health, type Reading } from '../city/health.ts';
 import { FAMILIES, familyOf, type Family, type Look } from '../city/looks.ts';
 import type { CityScene, Lens } from '../city/scene/scene.ts';
 import { shortName } from '../city/scene/scene.ts';
 import { FLOOR, How, type Building } from '../city/types.ts';
 import { Headline, Legend, Ranking, Split, Stats } from './ui/controls.tsx';
 import { Elevation } from './ui/Elevation.tsx';
+import { Radar } from './ui/Radar.tsx';
 import { CloseIcon, DrawIcon, PlanIcon } from './ui/icons.tsx';
 
 const FAMILY_NAME: Record<Family, string> = { low: 'Vivienda baja', mid: 'Vivienda media', high: 'Vivienda alta', shops: 'Comercio', public: 'Salud, escuelas y otros', open: 'Parque', other: 'Reglamento especial' };
@@ -99,7 +100,7 @@ function answer(lens: Lens, p: Proposal, rule: Rule, effect: Effect | null, besi
     return { value: d ? `${d > 0 ? '+' : '−'}${floorsText(Math.abs(d))}` : 'Igual', says: `${d ? (d > 0 ? 'sobre el' : 'bajo el') : 'que el'} promedio de sus vecinos, ${one(beside.floors)} pisos`, more: beside.taller ? `${num(beside.taller)} de los ${num(beside.n)} con altura conocida a 100 m ${beside.taller === 1 ? 'es más alto' : 'son más altos'}.` : `Sería el más alto entre los ${num(beside.n)} con altura conocida a 100 m.` };
   }
   if (lens === 'streets') {
-    const homes = Math.round(homesIn(ground(p), p.floors, rule?.z)), by = route?.streets.map(shortName).slice(0, 3) ?? [], to = route?.avenue ? shortName(route.avenue) : 'la avenida', cars = TRIPS.map((t) => Math.round(homes * t));
+    const homes = Math.round(homesIn(footprintArea(p), p.floors, rule?.z)), by = route?.streets.map(shortName).slice(0, 3) ?? [], to = route?.avenue ? shortName(route.avenue) : 'la avenida', cars = TRIPS.map((t) => Math.round(homes * t));
     if (!homes) { const f = rule && familyOf(rule.z); return { value: 'Sin cálculo', says: !f ? 'No tenemos la zonificación de este lugar' : f === 'other' ? 'La zona tiene su propio reglamento de vivienda' : 'La zona no es para vivienda', more: 'Solo calculamos los viajes de viviendas.' }; }
     return { value: num(homes), says: `${homes === 1 ? 'vivienda cabría' : 'viviendas cabrían'} en tu edificio`, more: `${route ? (route.metres > 1 && by.length ? `Saldrían por ${list(by)} hasta ${to}, a ${num(route.metres)} m.` : `Saldrían directo a ${to}.`) : 'No encontramos su salida a una avenida.'}${cars[1] ? ` En la hora punta serían entre ${cars[0]} y ${cars[1]} viajes en auto.` : ''}` };
   }
@@ -107,20 +108,33 @@ function answer(lens: Lens, p: Proposal, rule: Rule, effect: Effect | null, besi
   const most = Math.max(rule.tb, rule.tm ?? 0);
   return p.floors <= rule.tb ? { value: 'Cabe', says: `La zona permite ${floorsText(rule.tb)}` } : p.floors > most ? { value: 'No cabe', says: `El máximo de la zona es ${floorsText(most)}` } : { value: 'Depende', says: `Lo usual es ${rule.tb}. Algunos lotes llegan a ${most}` };
 }
-const ground = (p: Proposal) => Math.abs(signedArea(pairs(p.r))) - (p.i ?? []).reduce((a, h) => a + Math.abs(signedArea(pairs(h))), 0);
 
-export function TryPanel({ lens, p, effect, beside, route, rule, stale, editing, onFloors, onSettle, onEdit, onAgain, onClose }: { lens: Lens; p: Proposal; effect: Effect | null; beside: Beside; route: Route | null; rule: Rule; stale: boolean; /** its corners are showing */ editing: boolean; onFloors: (n: number) => void; onSettle: () => void; onEdit: () => void; onAgain: () => void; onClose: () => void }) {
+const READING: Record<Reading, { name: string; lens: Lens; /** said when this is the one that weighs most */ weighs: string }> = {
+  neighbours: { name: 'Vecinos', lens: 'sun', weighs: 'el sol que quita a sus vecinos' }, open: { name: 'Calle', lens: 'sun', weighs: 'la sombra sobre la calle' }, traffic: { name: 'Tránsito', lens: 'streets', weighs: 'los autos que sumaría' },
+  rule: { name: 'Norma', lens: 'none', weighs: 'que pasa lo que permite la zona' }, height: { name: 'Alturas', lens: 'height', weighs: 'su altura frente a los demás' },
+};
+const LEVEL: Record<NonNullable<Health['level']>, string> = { fits: 'Encaja bien', partly: 'Encaja a medias', heavy: 'Pesa en su entorno' };
+/** All the readings at once: the shape shrinks where the building weighs on its surroundings. */
+function HealthView({ h, onOpen }: { h: Health; onOpen: (l: Lens) => void }) {
+  return <>
+    <Headline value={h.level ? LEVEL[h.level] : 'Sin datos'}>{!h.weakest ? 'No podemos medir este lugar' : h.level === 'fits' ? 'en todo lo que podemos medir' : `Lo que más pesa: ${READING[h.weakest].weighs}`}</Headline>
+    <Radar label="Qué tan bien encaja tu edificio, de 0 a 100" weakest={h.level === 'fits' ? undefined : h.weakest ?? undefined} spokes={(Object.keys(READING) as Reading[]).map((k) => ({ id: k, name: READING[k].name, value: h.scores[k], onClick: () => onOpen(READING[k].lens) }))} />
+  </>;
+}
+
+export function TryPanel({ whole, onOpen, lens, p, effect, beside, route, rule, stale, editing, onFloors, onSettle, onEdit, onAgain, onClose }: { /** every reading at once, or one lens */ whole: boolean; onOpen: (l: Lens) => void; lens: Lens; p: Proposal; effect: Effect | null; beside: Beside; route: Route | null; rule: Rule; stale: boolean; /** its corners are showing */ editing: boolean; onFloors: (n: number) => void; onSettle: () => void; onEdit: () => void; onAgain: () => void; onClose: () => void }) {
   const a = answer(lens, p, rule, effect, beside, route), most = Math.max(rule?.tb ?? 0, rule?.tm ?? 0), over = !!most && p.floors > most;
   return <>
     <div className="top"><h2>Tu edificio</h2><button className="round" aria-label="Quitar tu edificio" onClick={onClose}><CloseIcon /></button></div>
-    <div data-stale={stale && lens === 'sun'}><Headline value={a.value}>{a.says}</Headline>{a.more && <p>{a.more}</p>}</div>
+    {whole && effect ? <div><HealthView h={healthOf(p, effect, beside, rule)} onOpen={onOpen} /></div> : <div data-stale={stale && lens === 'sun'}><Headline value={a.value}>{a.says}</Headline>{a.more && <p>{a.more}</p>}</div>}
     <div className="side">
       <Elevation allowed={rule?.tb} most={rule?.tm} value={p.floors} onChange={onFloors} onSettle={onSettle} />
       <div className="verdict" data-over={over}><strong>{floorsText(p.floors)}</strong>
         <p>{over ? `Pasa el máximo de la zona: ${most}` : rule?.tb ? (p.floors <= rule.tb ? 'Cabe en la zona' : 'Cabe solo en algunos lotes') : 'Sin límite fijo'}</p>
-        <p>{num(ground(p))} m² de terreno</p>{!!effect?.replaced.size && <p>Reemplaza {effect.replaced.size} {effect.replaced.size === 1 ? 'edificio' : 'edificios'}</p>}</div>
+        <p>{num(footprintArea(p))} m² de terreno</p>{!!effect?.replaced.size && <p>Reemplaza {effect.replaced.size} {effect.replaced.size === 1 ? 'edificio' : 'edificios'}</p>}</div>
     </div>
     {editing && <p>Arrastra una esquina para cambiar la forma, o el edificio para moverlo.</p>}
     <div className="more">{!editing && <button onClick={onEdit}><PlanIcon />Cambiar la forma</button>}<button onClick={onAgain}><DrawIcon />Dibujar otro</button></div>
+    {whole && <details><summary>Cómo se calcula</summary><p>Más lleno es mejor. Vecinos: cuántos, a 100 m, no pierden 1 h de sol. Calle: cuánto sol de hoy queda en calles y suelo libre a 100 m. Tránsito: baja a 0 cuando sumaría {STUDY} viajes en auto en la hora punta, desde donde se suele pedir un estudio. Norma: pisos usuales de la zona frente a los tuyos. Alturas: promedio de los vecinos frente a los tuyos. No sumamos una nota: manda la lectura más baja. Desde 80 encaja bien; desde 50, a medias. Son marcas nuestras, no una evaluación oficial.</p></details>}
   </>;
 }

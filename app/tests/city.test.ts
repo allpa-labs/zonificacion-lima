@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { centre, crosses, faultOf, ringOf, signedArea, snap, type Pt } from '../src/city/draw.ts';
 import { besides, effectOf, measureTile, moved, proposalOn, rectangle } from '../src/city/facts.ts';
 import { hundred, lattice, streetSection } from '../src/city/figures.ts';
+import { healthOf } from '../src/city/health.ts';
 import { homesAdded, homesIn, routeFrom, streetLoads, waysOut } from '../src/city/flow.ts';
 import { around, decode, keyOf, toLngLat, toMetres } from '../src/city/grid.ts';
 import { cellAt, raster, shadowTop, sunDir, type Vec } from '../src/city/light.ts';
@@ -81,6 +82,20 @@ describe('light', () => {
   it('compares a proposal with its known neighbours only', () => {
     const p = proposalOn({ r: rectangle(0, 0, 20, 20) }, 8), near = [block(20, 0, 10, 10, 6), block(40, 0, 10, 10, 30), block(20, 20, 10, 10, 6, { how: 2 }), block(150, 0, 10, 10, 60), block(-5, -5, 10, 10, 60)];
     expect(besides(p, near, new Set([4]))).toEqual({ n: 2, floors: 6, taller: 1 });
+  });
+});
+
+describe('how a building sits', () => {
+  const near = [...Array(8)].map((_, k) => block(-60 + (k % 4) * 30, k < 4 ? 30 : -40, 10, 10, 9)), at = (floors: number, z = 'RDM', tb: number | undefined = 6) => { const p = proposalOn({ r: rectangle(0, 5, 24, 20) }, floors), e = effectOf(p, near); return healthOf(p, e, besides(p, near, e.replaced), { z, tb }); };
+  it('is full when it is like its neighbours, and shrinks as it rises', () => {
+    const low = at(3), high = at(24);
+    expect(low.scores).toMatchObject({ rule: 100, height: 100 }); expect(low.level).toBe('fits');
+    for (const k of ['neighbours', 'open', 'traffic', 'rule', 'height'] as const) { expect(high.scores[k]).toBeLessThanOrEqual(low.scores[k]!); expect(high.scores[k]).toBeGreaterThanOrEqual(0); }
+    expect(high.scores).toMatchObject({ rule: 25, height: 13 }); expect(high.weakest).toBe('height'); expect(high.level).toBe('heavy');
+  });
+  it('says nothing where there is no data', () => {
+    const h = at(6, 'ZRE', 0); expect(h.scores.rule).toBeNull(); expect(h.scores.traffic).toBeNull();
+    const p = proposalOn({ r: rectangle(0, 0, 9, 9) }, 4), e = effectOf(p, []); expect(e.kept).toBeNull(); expect(e.open).toBeGreaterThan(0.5); expect(healthOf(p, e, besides(p, []), null)).toMatchObject({ weakest: 'open' });
   });
 });
 

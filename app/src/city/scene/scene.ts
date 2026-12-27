@@ -338,12 +338,18 @@ export class CityScene {
     const c = this.controls; c.enabled = false; c.enableRotate = !on; c.mouseButtons.LEFT = on ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE; c.touches.ONE = on ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE; 
     this.dirty = true;
   }
+  /** Turn around the point in view, so a newcomer sees that it is a model. Any touch of theirs comes first. */
+  turn(radians: number) {
+    if (this.plan || this.trip) return; const off = this.camera.position.clone().sub(this.controls.target), from = new THREE.Vector3(off.length(), this.controls.getPolarAngle(), this.controls.getAzimuthalAngle());
+    this.trip = { from, to: from.clone().setZ(from.z + radians), pan: this.controls.target.clone(), goal: null, at: performance.now(), free: true }; this.dirty = true;
+    this.renderer.domElement.addEventListener('pointerdown', () => { if (this.trip?.free) this.trip = null; }, { once: true });
+  }
   private plan = false;
   private home = new THREE.Vector3();
-  private trip: { from: THREE.Vector3; to: THREE.Vector3; pan: THREE.Vector3; goal: THREE.Vector3 | null; at: number } | null = null;
+  private trip: { from: THREE.Vector3; to: THREE.Vector3; pan: THREE.Vector3; goal: THREE.Vector3 | null; at: number; /** slower, and the reader can interrupt it */ free?: boolean } | null = null;
   private step() {
     const f = this.trip; if (!f) return;
-    const t = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : Math.min(1, (performance.now() - f.at) / 1000), e = t * t * (3 - 2 * t), v = f.from.clone().lerp(f.to, e), c = this.controls.target; if (f.goal) c.lerpVectors(f.pan, f.goal, e);
+    const t = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : Math.min(1, (performance.now() - f.at) / (f.free ? 2600 : 1000)), e = t * t * (3 - 2 * t), v = f.from.clone().lerp(f.to, e), c = this.controls.target; if (f.goal) c.lerpVectors(f.pan, f.goal, e);
     this.camera.position.set(c.x + v.x * Math.sin(v.y) * Math.sin(v.z), c.y - v.x * Math.sin(v.y) * Math.cos(v.z), v.x * Math.cos(v.y)); this.dirty = true;
     if (t === 1) { this.trip = null; this.controls.enabled = true; }
   }

@@ -1,6 +1,6 @@
 // What is measured on a tile, and what one new building changes. Pure, shared by scripts/city-facts.ts and the page.
 import { CELL, cellAt, inShape, raster, samplePoints, sunDay, sunHours, type Box, type Points, type Raster } from './light.ts';
-import { centre, pairs, ringOf } from './draw.ts';
+import { centre, pairs, ringOf, signedArea } from './draw.ts';
 import { CELLS, FLOOR, How, type Building, type RawFacts, type Shape, type Tile } from './types.ts';
 
 /** The equinox stands for the year: neither the best nor the worst day. */
@@ -45,13 +45,16 @@ export function rectangle(x: number, y: number, w: number, d: number, rot = 0): 
   const c = Math.cos((rot * Math.PI) / 180), s = Math.sin((rot * Math.PI) / 180), a = w / 2, b = d / 2;
   return [[-a, -b], [a, -b], [a, b], [-a, b]].flatMap(([u, v]) => [x + u * c - v * s, y + u * s + v * c]);
 }
+const middleOf = (s: Shape) => centre(pairs(s.r));
+/** m² of ground under a shape, without its courtyards. */
+export const footprintArea = (s: Shape) => Math.abs(signedArea(pairs(s.r))) - (s.i ?? []).reduce((a, h) => a + Math.abs(signedArea(pairs(h))), 0);
 /** Metres around a proposal that count as next to it, when heights are compared. */
 export const BESIDE = 100;
 export interface Beside { n: number; /** average floors, and how many are taller */ floors: number; taller: number }
 /** The buildings of known height around a proposal, without the ones it replaces. */
 export function besides(p: Proposal, near: Building[], replaced?: Set<number>): Beside {
   let n = 0, sum = 0, taller = 0;
-  near.forEach((b, k) => { if (b.how === How.unknown || replaced?.has(k) || Math.abs(b.r[0] - p.x) > 200) return; const [x, y] = centre(pairs(b.r)); if (Math.hypot(x - p.x, y - p.y) > BESIDE) return; n++; sum += b.h / FLOOR; if (b.h > p.floors * FLOOR + 0.5) taller++; });
+  near.forEach((b, k) => { if (b.how === How.unknown || replaced?.has(k) || Math.abs(b.r[0] - p.x) > 200) return; const [x, y] = middleOf(b); if (Math.hypot(x - p.x, y - p.y) > BESIDE) return; n++; sum += b.h / FLOOR; if (b.h > p.floors * FLOOR + 0.5) taller++; });
   return { n, floors: n ? sum / n : 0, taller };
 }
 export interface Effect {
@@ -61,6 +64,10 @@ export interface Effect {
   replaced: Set<number>;
   /** metres from its middle to the farthest wall that loses an hour */
   reach: number;
+  /** share of the neighbours within BESIDE that keep their sun; null without neighbours */
+  kept: number | null;
+  /** share of today's sun that stays on streets and open ground within BESIDE; null where there is none */
+  open: number | null;
 }
 /** Half the side of the measured square, in metres. An hour of shade falls about 3.2 times the height away; never less than a block around. */
 const around = (half: number, h: number) => Math.max(220, half + 60 + 3.2 * h);
@@ -74,12 +81,14 @@ export function effectOf(p: Proposal, near: Building[]): Effect {
   const replaced = new Set([...hit].filter(([k, n]) => n > 0.35 * near[k].area).map(([k]) => k));
   const all: (Shape & { h: number })[] = inside.map(([b]) => b), mine = { r: p.r, i: p.i, h: p.floors * FLOOR };
   const now = raster(box, all, (b) => b.h), then = raster(box, [...all, mine], (b, i) => (i < inside.length && replaced.has(inside[i][1]) ? 0 : b.h));
-  const P = samplePoints({ ...box, w: 0, h: 0 }, all), a = sunHours(now, P, DAY), z = sunHours(then, P, DAY), lost = new Map<number, number>();
-  let reach = 0;
-  for (let i = 0; i < P.n; i++) {
+  const P = samplePoints({ x0: p.x - BESIDE, y0: p.y - BESIDE, w: 2 * BESIDE, h: 2 * BESIDE }, all), a = sunHours(now, P, DAY), z = sunHours(then, P, DAY), lost = new Map<number, number>();
+  let reach = 0, was = 0, is = 0;
+  for (let i = 0; i < P.ground; i++) { const c = cellAt(now, P.x[i], P.y[i]); if (now.H[c] > 0 || then.H[c] > 0 || Math.hypot(P.x[i] - p.x, P.y[i] - p.y) > BESIDE) continue; was += a[i]; is += z[i]; }
+  for (let i = P.ground; i < P.n; i++) {
     const k = inside[P.own[i]][1], d = a[i] - z[i];
     if (d < 1 || replaced.has(k) || covered(P, i, now, then)) continue;
     lost.set(k, Math.max(d, lost.get(k) ?? 0)); reach = Math.max(reach, Math.hypot(P.x[i] - p.x, P.y[i] - p.y));
   }
-  return { lost, replaced, reach };
+  const next = inside.filter(([b, k]) => { const [x, y] = middleOf(b); return !replaced.has(k) && Math.hypot(x - p.x, y - p.y) <= BESIDE; });
+  return { lost, replaced, reach, kept: next.length ? 1 - next.filter(([, k]) => lost.has(k)).length / next.length : null, open: was ? is / was : null };
 }
