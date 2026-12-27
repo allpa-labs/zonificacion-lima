@@ -14,7 +14,7 @@ Cada cifra muestra la ordenanza de la que sale.
 
 - `data/rules.json` traduce las ordenanzas a reglas legibles por máquina: cuadros de altura, la fórmula 1.5(a+r), bonos, colindancia, VIS, retiros. Cada regla lleva su fuente (artículo y ordenanza).
 - `scripts/` descarga las capas públicas del IMP y de OpenStreetMap, une cada zona con su norma y genera `app/public/data/data.json`.
-- `app/` es la página: React y TypeScript con MapLibre, compilada a archivos estáticos (sin servidor ni base de datos). Evalúa las reglas en el navegador. El motor está en `app/src/domain/` y cada capa del mapa en `app/src/map/layers/`.
+- `app/` es la página: React y TypeScript con MapLibre, compilada a archivos estáticos (sin servidor ni base de datos). Evalúa las reglas en el navegador. El motor está en `app/src/domain/`, cada capa del mapa en `app/src/map/layers/` y el modelo 3D en `app/src/city/` y `app/src/preview/`.
 
 | Norma | Dónde aplica |
 |---|---|
@@ -25,6 +25,14 @@ Cada cifra muestra la ordenanza de la que sale.
 | Ord. 2361-2021-MML | Vivienda de interés social (VIS), fuera del ATN III |
 
 Lo que falta y los límites conocidos están en [`notes/data_check.md`](notes/data_check.md).
+
+## Alto: el modelo 3D del barrio (en prueba)
+
+![Alto en la Residencial San Felipe](docs/img/alto.jpg)
+
+`app/modelo.html` muestra en 3D el barrio de hoy y lo que la zonificación deja construir. Tiene cuatro capas (zonas, alturas, luz y calles) y permite dibujar un edificio para ver su efecto hipotético en los vecinos. El mapa principal todavía no lo enlaza. En desarrollo: http://localhost:5173/modelo.html.
+
+Funciona con archivos estáticos: la ciudad está cortada en mosaicos de 200 m y la página pide solo los cercanos. Cómo está armado, cómo agregar un distrito o una capa, y sus límites: [`docs/modelo-3d.md`](docs/modelo-3d.md).
 
 ## Verlo en tu computadora
 
@@ -56,6 +64,7 @@ python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
 python scripts/download.py          # capas del IMP → data/study/
 python scripts/osm_buildings.py all # edificios y calles de OpenStreetMap → data/raw/osm/
 python scripts/fetch_heights.py     # 3D-GloBFP (solo para priorizar el mapeo) → data/raw/heights/
+python scripts/fetch_overture.py    # huellas, calles y verde para el modelo 3D → data/raw/overture/
 python scripts/boundary_analysis.py # comparación de veredas en avenidas límite
 python scripts/tripoints.py         # esquinas de tres distritos y límite San Isidro–Magdalena
 python scripts/fetch_sentinel2.py   # fotos Sentinel-2 de 2022 y 2026 → data/raw/s2/
@@ -65,6 +74,8 @@ python scripts/mapillary_coverage.py # mejor foto por edificio → data/mapping/
 python scripts/mapping_tasks.py     # edificios sin pisos y calles prioritarias
 python scripts/build_app_data.py    # → app/public/data/data.json y rules.json
 python scripts/build_addresses.py   # números de casa de OpenStreetMap para la búsqueda → app/public/data/addresses.json
+python scripts/build_city_tiles.py  # mosaicos del modelo 3D → app/public/data/city/t/
+cd app && npm run city              # sol, pisos y calles de cada mosaico → app/public/data/city/f/
 ```
 
 El plano de alturas de San Isidro (`data/si_alturas_2024.geojson`) ya viene digitalizado. Para rehacerlo, descarga el PDF del IMP indicado en [DATA.md](DATA.md) a `data/raw/planos/san_isidro_alturas_2024.pdf` y corre `scripts/digitize_si_heights.py`.
@@ -97,4 +108,4 @@ Al abrir *issues* o enviar cambios:
 
 An open map of zoning rules in three districts of Lima, Peru: San Isidro, Jesús María and Magdalena del Mar. It helps first-time apartment buyers and neighbours check how many floors the published ordinances allow at a given lot. Buyers can compare that with a developer's advertised height, including density bonuses and the social-housing (VIS) height rule. Neighbours can see what may be built around them.
 
-All rules live in `data/rules.json`, each with its legal source. The front end is a static React + TypeScript app in `app/`. It is informational only and not a legal certificate. See the Spanish sections above for build steps and how to contribute; issues in English are welcome.
+All rules live in `data/rules.json`, each with its legal source. The front end is a static React + TypeScript app in `app/`. It includes *Alto*, a 3D model of the neighbourhood today and at full zoning height, still on trial at `modelo.html` (see [`docs/modelo-3d.md`](docs/modelo-3d.md), in Spanish). It is informational only and not a legal certificate. See the Spanish sections above for build steps and how to contribute; issues in English are welcome.
