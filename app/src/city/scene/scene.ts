@@ -1,0 +1,313 @@
+// The 3D neighbourhood. Streams tiles around the point it looks at and draws only when something changed.
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { around, type Key } from '../grid.ts';
+import { effectOf, footprint, type Effect, type Proposal } from '../facts.ts';
+import { CLASSES, classOf } from '../figures.ts';
+import { inShape as inside, sunDir } from '../light.ts';
+import { LOOKS, type Look } from '../looks.ts';
+import type { CitySource } from '../source.ts';
+import { CELLS, FLOOR, type Building, type CityIndex, type Tile } from '../types.ts';
+import { addPrism, buildingArrays, emptyLines, emptySolids, groundArrays, nameSpots, planLines, streamArrays, type Lines, type Solids } from './mesh.ts';
+import * as S from './shaders.ts';
+
+export type Lens = 'none' | 'sun' | 'height' | 'streets';
+export interface Hit { building: Building; x: number; y: number }
+interface Loaded { tile: Tile; group: THREE.Group; city: THREE.Mesh; edges: THREE.LineSegments; streets: { n: string; x: number; y: number; a: number; len: number }[] }
+
+const colour = (hex: string) => new THREE.Color().setStyle(hex, THREE.LinearSRGBColorSpace);   // the page works in screen values
+const geometry = (o: Record<string, number[]>, sizes: Record<string, number>, index?: number[]) => {
+  const g = new THREE.BufferGeometry();
+  for (const k in sizes) g.setAttribute(k, new THREE.Float32BufferAttribute(o[k], sizes[k]));
+  if (index) g.setIndex(index);
+  return g;
+};
+const solidGeometry = (s: Solids) => geometry(s as any, { position: 3, aN: 3, aH: 2, aB: 4 }, s.index);
+const lineGeometry = (l: Lines) => geometry(l as any, { position: 3, aH: 2, aW: 1 });
+const LENS_FOV = 8;   // a long lens: close to the parallel lines of an architect's axonometric
+
+export class CityScene {
+  readonly camera = new THREE.PerspectiveCamera(LENS_FOV, 1, 300, 16000);
+  readonly controls: OrbitControls;
+  index!: CityIndex;
+  look: Look = LOOKS[0];
+  lens: Lens = 'none';
+  proposal: Proposal | null = null;
+  effect: Effect | null = null;
+  /** called after tiles arrive, the view moves or a proposal is measured */
+  onChange: () => void = () => {};
+
+  private renderer: THREE.WebGLRenderer;
+  private scene = new THREE.Scene();
+  private overlay = new THREE.Scene();
+  private tiles = new Map<Key, Loaded | null>();
+  private known = new Set<Key>();
+  private source: CitySource;
+  private radius: number;
+  private target = 0;
+  private lensTarget = 0;
+  private dirty = true;
+  private relight = true;
+  private stopped = false;
+  private names = new Map<string, THREE.Mesh>();
+  private mine = new THREE.Group();
+  private dots: THREE.Mesh | null = null;
+  private U: Record<string, THREE.IUniform>;
+  private M: Record<'solid' | 'ground' | 'line' | 'depth' | 'height' | 'mask' | 'profile' | 'dot' | 'stream', THREE.ShaderMaterial>;
+  private sunCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 10, 4000);
+  private topCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1000);
+  private shadowRT: THREE.WebGLRenderTarget;
+  private heightRT: THREE.WebGLRenderTarget;
+  private maskRT = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+  private quad: THREE.Mesh;
+  private quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+
+  constructor(canvas: HTMLCanvasElement, source: CitySource, opts: { radius?: number; shadow?: number } = {}) {
+    this.source = source; this.radius = opts.radius ?? 560;
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: false });
+    this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace; this.renderer.autoClear = false;
+    const px = Math.min(this.renderer.capabilities.maxTextureSize, opts.shadow ?? 4096);
+    const depth = new THREE.DepthTexture(px, px, THREE.UnsignedIntType);
+    depth.compareFunction = THREE.LessEqualCompare; depth.minFilter = depth.magFilter = THREE.LinearFilter;
+    this.shadowRT = new THREE.WebGLRenderTarget(px, px, { depthTexture: depth });
+    this.heightRT = new THREE.WebGLRenderTarget(1024, 1024, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
+    const v = <T,>(value: T) => ({ value });
+    this.U = {
+      uGrow: v(0), uSunView: v(new THREE.Matrix4()), uFocus: v(new THREE.Vector2()), uFade: v(new THREE.Vector2(this.radius * 0.62, this.radius * 0.97)),
+      uSun: v(new THREE.Vector3(0, 0, 1)), uShadowMap: v(depth), uTexel: v(1 / px), uHeights: v(this.heightRT.texture), uArea: v(new THREE.Vector4()),
+      uLens: v(0), uLoss: v(0), uLimit: v(0), uMask: v(this.maskRT.texture), uPx: v(new THREE.Vector2()),
+      ...Object.fromEntries(['uPaper', 'uInk', 'uShade', 'uAdded', 'uLost', 'uOver', 'uWall', 'uRoof'].map((k) => [k, v(new THREE.Color())])),
+      ...Object.fromEntries(['uAo', 'uShadow', 'uHatch', 'uFloors', 'uEdges', 'uProfile'].map((k) => [k, v(0)])),
+    };
+    const mat = (vertexShader: string, fragmentShader: string, more: THREE.ShaderMaterialParameters = {}) => new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms: this.U, ...more });
+    const over = { transparent: true, depthWrite: false } as const;
+    this.M = {
+      solid: mat(S.SOLID_VERT, S.SOLID_FRAG), ground: mat(S.GROUND_VERT, S.GROUND_FRAG, { depthWrite: false, depthTest: false }),
+      line: mat(S.LINE_VERT, S.LINE_FRAG, over), depth: mat(S.DEPTH_VERT, S.DEPTH_FRAG, { side: THREE.DoubleSide, colorWrite: false }),
+      height: mat(S.HEIGHT_VERT, S.HEIGHT_FRAG), mask: mat(S.MASK_VERT, S.MASK_FRAG),
+      stream: mat(S.GROUND_VERT, S.PLAIN_FRAG, over),
+      profile: mat(S.QUAD_VERT, S.PROFILE_FRAG, { ...over, depthTest: false }), dot: mat(S.DOT_VERT, S.DOT_FRAG, over),
+    };
+    this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.M.profile); this.quad.frustumCulled = false; this.overlay.add(this.quad);
+    this.scene.add(this.mine);
+    this.camera.up.set(0, 0, 1); this.topCam.up.set(0, 1, 0);
+    this.controls = new OrbitControls(this.camera, canvas);
+    Object.assign(this.controls, { enableDamping: true, dampingFactor: 0.08, screenSpacePanning: false, minDistance: 1200, maxDistance: 8000, maxPolarAngle: 1.3, zoomToCursor: true });
+    this.controls.addEventListener('change', () => { this.dirty = true; });
+    this.setLook(LOOKS[0].id); this.setSun(3, 21, 15.5);
+  }
+
+  async start(x: number, y: number) {
+    this.index = await this.source.index();
+    this.known = new Set(this.index.tiles.map(([i, j]) => `${i}_${j}` as Key));
+    this.goTo(x, y, true);
+    const loop = () => { if (this.stopped) return; requestAnimationFrame(loop); this.frame(); };
+    requestAnimationFrame(loop);
+  }
+  dispose() { this.stopped = true; for (const k of [...this.tiles.keys()]) this.drop(k); this.controls.dispose(); this.renderer.dispose(); }
+
+  /* ---------- what the page can set ---------- */
+  goTo(x: number, y: number, reset = false) {
+    const c = this.controls.target, off = reset ? new THREE.Vector3(-2300, -2350, 2250) : this.camera.position.clone().sub(c);
+    c.set(x, y, 0); this.camera.position.copy(c).add(off); this.controls.update(); this.stream(); this.dirty = this.relight = true;
+  }
+  setLook(id: Look['id']) {
+    const l = (this.look = LOOKS.find((q) => q.id === id)!), U = this.U;
+    U.uPaper.value = colour(l.paper); U.uInk.value = colour(l.ink); U.uShade.value = colour(l.shade); U.uAdded.value = colour(l.added); U.uLost.value = colour(l.lost); U.uOver.value = colour(l.over); U.uWall.value = colour(l.wall); U.uRoof.value = colour(l.roof);
+    U.uAo.value = l.ao; U.uShadow.value = l.shadow; U.uHatch.value = l.hatch; U.uFloors.value = l.floors; U.uEdges.value = l.edges; U.uProfile.value = l.profile;
+    this.renderer.setClearColor(U.uPaper.value, 1);
+    for (const t of this.tiles.values()) if (t) this.dress(t);
+    this.redot(); this.dirty = true;
+  }
+  /** 0 today, 1 every building at its zoning height. The model grows over about a second. */
+  setTime(allowed: boolean, now = false) { this.target = allowed ? 1 : 0; this.aim(); this.redot(); if (now) { this.U.uLens.value = this.lensTarget; this.U.uGrow.value = this.target; this.relight = true; } this.dirty = true; }
+  setLens(l: Lens) { this.lens = l; this.aim(); this.redot(); this.dirty = true; }
+  /** The lens is a comparison, so it only tints when there is something to compare with. */
+  private aim() { this.lensTarget = (this.lens === 'sun' && (this.target || this.proposal)) || (this.lens === 'streets' && this.target) || this.lens === 'height' ? 1 : 0; this.U.uLoss.value = this.lens === 'sun' ? 1 : 0; }
+  setSun(month: number, day: number, hour: number) { const d = sunDir(month, day, hour); d[2] = Math.max(0.08, d[2]); this.U.uSun.value.set(...d).normalize(); this.relight = this.dirty = true; }
+  setProposal(p: Proposal | null) {
+    this.proposal = p; this.measure(); this.rebuild(); this.setLens(this.lens); this.relight = this.dirty = true; this.onChange();
+  }
+
+  /** The building or bare ground under a point of the screen, 0..1 from the top left. */
+  pick(u: number, v: number): { x: number; y: number; building: Building | null } | null {
+    const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(u * 2 - 1, 1 - v * 2), this.camera);
+    const o = ray.ray.origin, d = ray.ray.direction, g = this.U.uGrow.value;
+    if (d.z >= 0) return null;
+    // walk down the ray from the tallest possible roof to the ground
+    const near = this.near();
+    for (let z = 120; z > 0; z -= 0.75) { const t = (z - o.z) / d.z, x = o.x + d.x * t, y = o.y + d.y * t; for (const b of near) if (b.h + (b.allowed - b.h) * g >= z && Math.abs(b.r[0] - x) < 150 && Math.abs(b.r[1] - y) < 150 && inside(b, x, y)) return { x, y, building: b }; }
+    const t = -o.z / d.z; return { x: o.x + d.x * t, y: o.y + d.y * t, building: null };
+  }
+  near(): Building[] { const o: Building[] = []; for (const t of this.tiles.values()) if (t) o.push(...t.tile.buildings); return o; }
+  project(x: number, y: number, z: number): [number, number] { const v = new THREE.Vector3(x, y, z).project(this.camera); return [(v.x + 1) / 2, (1 - v.y) / 2]; }
+  get ready() { return this.known.size > 0 && this.wanted().every((k) => this.tiles.has(k) && this.tiles.get(k) !== undefined); }
+
+  /* ---------- tiles ---------- */
+  private wanted() { const c = this.controls.target; return around(this.index, (k) => this.known.has(k), c.x, c.y, this.radius); }
+  private pending = new Set<Key>();
+  private stream() {
+    const want = this.wanted(), keep = new Set(want);
+    for (const k of this.tiles.keys()) if (!keep.has(k)) this.drop(k);
+    for (const k of want) if (!this.tiles.has(k) && !this.pending.has(k)) {
+      this.pending.add(k);
+      this.source.tile(k).then((t) => { if (!this.stopped && this.wanted().includes(k)) this.add(k, t); }, (e) => console.warn(e)).finally(() => this.pending.delete(k));
+    }
+  }
+  private add(k: Key, tile: Tile | null) {
+    if (!tile) { this.tiles.set(k, null); return; }
+    const { solids, lines } = buildingArrays(tile.buildings), group = new THREE.Group();
+    const city = new THREE.Mesh(solidGeometry(solids), this.M.solid), edges = new THREE.LineSegments(lineGeometry(lines), this.M.line);
+    city.name = 'solid'; city.renderOrder = 2; edges.renderOrder = 3; city.frustumCulled = edges.frustumCulled = false;
+    group.add(city, edges); this.scene.add(group);
+    const t: Loaded = { tile, group, city, edges, streets: nameSpots(tile.streets) };
+    this.tiles.set(k, t); this.dress(t); this.letter();
+    if (this.proposal) { this.measure(); this.rebuild(); }
+    this.redot(); this.relight = this.dirty = true; this.onChange();
+  }
+  /** The parts of a tile that depend on the look. */
+  private dress(t: Loaded) {
+    for (const o of [...t.group.children]) if (o.userData.look) { t.group.remove(o); (o as THREE.Mesh).geometry.dispose(); }
+    const flat = groundArrays(t.tile, this.look), g = new THREE.Mesh(geometry(flat as any, { position: 3, aC: 3 }, flat.index), this.M.ground);
+    const plan = new THREE.LineSegments(lineGeometry(planLines(t.tile, this.index.size, this.look.axis)), this.M.line), n = t.tile.trees.length / 2;
+    g.renderOrder = 0; plan.renderOrder = 1;
+    const parts: THREE.Object3D[] = [g, plan];
+    if (n && !this.look.flatTrees) {
+      const o = emptySolids(), ball = new THREE.IcosahedronGeometry(1, 2), p = ball.attributes.position;
+      const c = colour(this.look.tree), flatC: number[] = [];
+      for (let i = 0; i < n; i++) { const r = 1.9 + ((i * 7) % 5) * 0.28; for (let q = 0; q < p.count; q++) { o.position.push(t.tile.trees[i * 2] + p.getX(q) * r, t.tile.trees[i * 2 + 1] + p.getY(q) * r, 3.4 + p.getZ(q) * r); flatC.push(c.r, c.g, c.b); } }
+      const m = new THREE.Mesh(geometry({ position: o.position, aC: flatC }, { position: 3, aC: 3 }), this.treeMat()); m.renderOrder = 2; parts.push(m);
+    }
+    for (const o of parts) { o.userData.look = true; o.frustumCulled = false; t.group.add(o); }
+  }
+  private treeMaterial?: THREE.ShaderMaterial;
+  private treeMat() { return (this.treeMaterial ??= new THREE.ShaderMaterial({ vertexShader: S.GROUND_VERT, fragmentShader: S.GROUND_FRAG, uniforms: this.U })); }
+  private drop(k: Key) {
+    const t = this.tiles.get(k); this.tiles.delete(k);
+    if (!t) return;
+    this.scene.remove(t.group); t.group.traverse((o) => (o as THREE.Mesh).geometry?.dispose()); this.letter(); this.redot(); this.relight = true;
+  }
+
+  /* ---------- a proposed building ---------- */
+  private measure() { this.effect = this.proposal ? effectOf(this.proposal, this.near()) : null; }
+  private touched = new Set<Loaded>();
+  /** Redraw the tiles a proposal changes: the ones that lose sun or a building, and the ones it has just left. */
+  private rebuild() {
+    let at = 0; const again = new Set<Loaded>();
+    for (const t of this.tiles.values()) if (t) {
+      const n = t.tile.buildings.length, start = at; at += n;
+      const hit = !!this.effect && Array.from({ length: n }, (_, k) => start + k).some((k) => this.effect!.lost.has(k) || this.effect!.replaced.has(k));
+      if (this.proposal || this.touched.has(t)) {
+        const e = this.effect, { solids, lines } = buildingArrays(t.tile.buildings, e ? (k) => e.replaced.has(start + k) : undefined, e ? (k) => e.lost.get(start + k) ?? 0 : undefined);
+        t.city.geometry.dispose(); t.edges.geometry.dispose(); t.city.geometry = solidGeometry(solids); t.edges.geometry = lineGeometry(lines);
+        if (hit || e) again.add(t);
+      }
+    }
+    this.touched = again;
+    for (const o of [...this.mine.children]) { (o as THREE.Mesh).geometry.dispose(); this.mine.remove(o); }
+    const p = this.proposal; if (!p) return;
+    const r = footprint(p), h = p.floors * FLOOR, s = emptySolids(), l = emptyLines(); addPrism(s, l, { r }, h, h, [0, 0, 0, 1]);
+    const m = new THREE.Mesh(solidGeometry(s), this.M.solid), e = new THREE.LineSegments(lineGeometry(l), this.M.line);
+    m.name = 'solid'; m.renderOrder = 2; e.renderOrder = 3; m.frustumCulled = e.frustumCulled = false; this.mine.add(m, e);
+    this.U.uLimit.value = (this.ruleAt(p.x, p.y)?.tm ?? 0) * FLOOR;
+  }
+  ruleAt(x: number, y: number) { for (const t of this.tiles.values()) if (t) for (const z of t.tile.zones) if (inside(z, x, y)) return { z: z.z, d: z.d, tb: z.tb, tm: Math.max(z.tm ?? 0, z.tb ?? 0) || undefined }; return null; }
+
+  /* ---------- dots and names ---------- */
+  private streams: THREE.Mesh[] = [];
+  private restream() {
+    for (const m of this.streams) { this.scene.remove(m); m.geometry.dispose(); }
+    this.streams = [];
+    if (this.lens !== 'streets' || !this.target) return;
+    for (const t of this.tiles.values()) if (t) { const a = streamArrays(t.tile, this.look.lost); if (!a.index.length) continue; const m = new THREE.Mesh(geometry(a as any, { position: 3, aC: 3 }, a.index), this.M.stream); m.renderOrder = 1; m.frustumCulled = false; this.streams.push(m); this.scene.add(m); }
+  }
+  /** Trees as overlapping circles, and the lens as a lattice of dots. One instanced draw for both. */
+  private redot() {
+    this.restream();
+    if (this.dots) { this.scene.remove(this.dots); this.dots.geometry.dispose(); this.dots = null; }
+    const at: number[] = [], hue: number[] = [], soft: number[] = [], L = this.look, size = this.index?.size ?? 200;
+    const put = (x: number, y: number, z: number, r: number, hex: THREE.Color, a: number, facing = 0) => { at.push(x, y, z, r); hue.push(hex.r, hex.g, hex.b); soft.push(a, facing); };
+    const classes = CLASSES.map((c) => colour(c.c)), tree = colour(L.tree), lost = colour(L.lost), sunny = colour(L.sun);
+    for (const t of this.tiles.values()) if (t) {
+      const T = t.tile;
+      if (L.flatTrees) for (let i = 0; i < T.trees.length; i += 2) { const r = 2.1 + ((i * 7) % 5) * 0.35; put(T.trees[i], T.trees[i + 1], 3.2, r, tree, 0.42); put(T.trees[i], T.trees[i + 1], 3.3, r * 0.36, tree, 0.85); }
+      if ((this.lens !== 'sun' && this.lens !== 'height') || !T.facts) continue;
+      const s = size / CELLS;
+      T.facts.c.forEach(([f0, f1, , s0, s1], q) => {
+        const x = (T.x * CELLS + (q % CELLS) + 0.5) * s, y = (T.y * CELLS + Math.floor(q / CELLS) + 0.5) * s;
+        if (this.lens === 'height') { if (!f0) return; const z = ((this.target ? Math.max(f0, f1) : f0) / 10) * FLOOR + 9; if (this.target && f1 > f0 + 5) put(x, y, z, Math.sqrt(f1 / 10) * 2.1, classes[classOf(f1 / 10)], 0.5, 1); put(x, y, z, Math.sqrt(f0 / 10) * 2.1, classes[classOf(f0 / 10)], 0.96, 1); }
+        else if (!this.target && !this.proposal) { if (s0 >= 0) { put(x, y, 0.4, 1 + (s0 / 120) * 6.5, sunny, 0.4); put(x, y, 0.5, 1.1, sunny, 0.95); } }
+        else if (this.target && s0 >= 0 && !this.proposal) { const d = Math.max(0, s0 - s1) / 10; if (d > 0.2) put(x, y, 0.4, 2 + Math.min(6, d) * 1.7, lost, 0.36); put(x, y, 0.5, 1.1, lost, 0.9); }
+      });
+    }
+    if (!soft.length) return;
+    const g = new THREE.InstancedBufferGeometry(), base = new THREE.PlaneGeometry(2, 2);
+    g.index = base.index; g.setAttribute('position', base.attributes.position);
+    g.setAttribute('aDot', new THREE.InstancedBufferAttribute(new Float32Array(at), 4)); g.setAttribute('aHue', new THREE.InstancedBufferAttribute(new Float32Array(hue), 3)); g.setAttribute('aSoft', new THREE.InstancedBufferAttribute(new Float32Array(soft), 2));
+    g.instanceCount = soft.length / 2;
+    this.dots = new THREE.Mesh(g, this.M.dot); this.dots.frustumCulled = false; this.dots.renderOrder = 5; this.scene.add(this.dots);
+  }
+  /** Each street name once, lying on its longest stretch in view. */
+  private letter() {
+    const best = new Map<string, { n: string; x: number; y: number; a: number; len: number }>();
+    for (const t of this.tiles.values()) if (t) for (const s of t.streets) if (s.len > (best.get(s.n)?.len ?? 0)) best.set(s.n, s);
+    for (const [n, m] of this.names) if (!best.has(n)) { this.scene.remove(m); (m.material as THREE.ShaderMaterial).uniforms.uText.value.dispose(); (m.material as THREE.Material).dispose(); m.geometry.dispose(); this.names.delete(n); }
+    for (const [n, s] of best) {
+      let m = this.names.get(n);
+      if (!m) {
+        const c = document.createElement('canvas'), x = c.getContext('2d')!, text = shortName(n), font = `500 44px ${getComputedStyle(document.body).fontFamily}`;
+        x.font = font; const w = Math.ceil(x.measureText(text).width) + 12; c.width = w; c.height = 60; x.font = font; x.textBaseline = 'middle'; x.textAlign = 'center'; x.fillText(text, w / 2, 32);
+        const tex = new THREE.CanvasTexture(c); tex.anisotropy = 8;
+        m = new THREE.Mesh(new THREE.PlaneGeometry(w / 60, 1), new THREE.ShaderMaterial({ vertexShader: S.NAME_VERT, fragmentShader: S.NAME_FRAG, uniforms: { ...this.U, uText: { value: tex } }, transparent: true, depthWrite: false }));
+        m.scale.setScalar(6.4); m.renderOrder = 1; m.frustumCulled = false; this.names.set(n, m); this.scene.add(m);
+      }
+      m.position.set(s.x, s.y, 0.05); m.userData.a = s.a;
+    }
+    this.turnNames();
+  }
+  /** Names read from the side the camera is on. */
+  private turnNames() {
+    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(this.camera.quaternion);
+    for (const m of this.names.values()) { const a = m.userData.a; m.rotation.z = Math.cos(a) * right.x + Math.sin(a) * right.y >= 0 ? a : a + Math.PI; }
+  }
+
+  /* ---------- drawing ---------- */
+  private last = { x: 1e9, y: 1e9, t: 0 };
+  frame(force = false) {
+    this.controls.update();
+    const el = this.renderer.domElement, w = el.clientWidth, h = el.clientHeight, dpr = Math.min(window.devicePixelRatio, 2), U = this.U, now = performance.now(), dt = Math.min(0.05, (now - this.last.t) / 1000); this.last.t = now;
+    if (!w || !h) return;
+    if (el.width !== Math.round(w * dpr) || el.height !== Math.round(h * dpr)) { this.renderer.setPixelRatio(dpr); this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); this.maskRT.setSize(Math.round(w * dpr), Math.round(h * dpr)); U.uPx.value.set(0.5 / w, 0.5 / h); this.dirty = true; }
+    const g = U.uGrow.value, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (g !== this.target) { const q = still ? this.target : g + (this.target - g) * (1 - Math.exp(-dt * 5)); U.uGrow.value = Math.abs(q - this.target) < 0.002 ? this.target : q; this.relight = this.dirty = true; }
+    const lens = U.uLens.value; if (lens !== this.lensTarget) { const q = still || force ? this.lensTarget : lens + (this.lensTarget - lens) * (1 - Math.exp(-dt * 6)); U.uLens.value = Math.abs(q - this.lensTarget) < 0.005 ? this.lensTarget : q; this.dirty = true; }
+    if (!this.dirty && !force) return;
+    this.dirty = false;
+    const c = this.controls.target; c.z = 0; U.uFocus.value.set(c.x, c.y);
+    if (Math.hypot(c.x - this.last.x, c.y - this.last.y) > 30) { this.last.x = c.x; this.last.y = c.y; this.stream(); this.relight = true; this.onChange(); }
+    this.turnNames();
+    const R = this.renderer;
+    if (this.relight) {
+      this.relight = false;
+      const r = this.radius + 60, s = U.uSun.value as THREE.Vector3, sc = this.sunCam;
+      Object.assign(sc, { left: -r, right: r, top: r, bottom: -r }); sc.position.set(c.x, c.y, 0).addScaledVector(s, 1800); sc.up.set(0, 0, 1); sc.lookAt(c.x, c.y, 0); sc.updateProjectionMatrix(); sc.updateMatrixWorld();
+      U.uSunView.value.multiplyMatrices(sc.projectionMatrix, sc.matrixWorldInverse);
+      this.solidsOnly(this.M.depth, sc, this.shadowRT);
+      const tc = this.topCam; Object.assign(tc, { left: -r, right: r, top: r, bottom: -r }); tc.position.set(c.x, c.y, 500); tc.lookAt(c.x, c.y, 0); tc.updateProjectionMatrix(); tc.updateMatrixWorld();
+      U.uArea.value.set(c.x - r, c.y - r, 2 * r, 2 * r);
+      this.solidsOnly(this.M.height, tc, this.heightRT);
+    }
+    if (this.look.profile) this.solidsOnly(this.M.mask, this.camera, this.maskRT);
+    R.setRenderTarget(null); R.clear(); R.render(this.scene, this.camera);
+    if (this.look.profile) R.render(this.overlay, this.quadCam);
+  }
+  private solidsOnly(m: THREE.ShaderMaterial, cam: THREE.Camera, to: THREE.WebGLRenderTarget) {
+    const hid: THREE.Object3D[] = [];
+    this.scene.traverse((o) => { if ((o as any).isMesh || (o as any).isLineSegments) if (o.name !== 'solid' && o.visible) { o.visible = false; hid.push(o); } });
+    this.scene.overrideMaterial = m; this.renderer.setRenderTarget(to); this.renderer.setClearColor(0, 0); this.renderer.clear(); this.renderer.render(this.scene, cam);
+    this.scene.overrideMaterial = null; this.renderer.setRenderTarget(null); this.renderer.setClearColor(this.U.uPaper.value, 1);
+    for (const o of hid) o.visible = true;
+  }
+}
+
+export const shortName = (n: string) => n.replace('Avenida', 'Av.').replace('Jirón', 'Jr.').replace(/^Calle /, 'Ca. ');

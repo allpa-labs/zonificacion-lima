@@ -26,6 +26,14 @@ Cada cifra muestra la ordenanza de la que sale.
 
 Lo que falta y los límites conocidos están en [`notes/data_check.md`](notes/data_check.md).
 
+## El modelo 3D del barrio (en prueba)
+
+`app/modelo.html` muestra el barrio en 3D. Todavía no está enlazado desde el mapa. En desarrollo: http://localhost:5173/modelo.html.
+
+- `scripts/build_city_tiles.py` corta la ciudad en mosaicos de 200 m (`app/public/data/city/t/`). Agregar un distrito no cambia el código: necesita su zonificación en `data.json` y una caja más grande en `scripts/fetch_overture.py`.
+- `npm run city` mide cada mosaico (sol, pisos, calles) con el mismo código que usa la página (`app/src/city/facts.ts`).
+- `app/src/city/` no depende de React: `source.ts` define de dónde vienen los mosaicos, `facts.ts`, `light.ts` y `flow.ts` calculan, `figures.ts` dibuja y `scene/` muestra. Pasar de archivos estáticos a un servidor es escribir otra clase `CitySource`.
+
 ## Verlo en tu computadora
 
 Necesitas Node 22 o más reciente.
@@ -56,6 +64,7 @@ python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
 python scripts/download.py          # capas del IMP → data/study/
 python scripts/osm_buildings.py all # edificios y calles de OpenStreetMap → data/raw/osm/
 python scripts/fetch_heights.py     # 3D-GloBFP (solo para priorizar el mapeo) → data/raw/heights/
+python scripts/fetch_overture.py    # huellas, calles y verde para el modelo 3D → data/raw/overture/
 python scripts/boundary_analysis.py # comparación de veredas en avenidas límite
 python scripts/tripoints.py         # esquinas de tres distritos y límite San Isidro–Magdalena
 python scripts/fetch_sentinel2.py   # fotos Sentinel-2 de 2022 y 2026 → data/raw/s2/
@@ -65,6 +74,8 @@ python scripts/mapillary_coverage.py # mejor foto por edificio → data/mapping/
 python scripts/mapping_tasks.py     # edificios sin pisos y calles prioritarias
 python scripts/build_app_data.py    # → app/public/data/data.json y rules.json
 python scripts/build_addresses.py   # números de casa de OpenStreetMap para la búsqueda → app/public/data/addresses.json
+python scripts/build_city_tiles.py  # mosaicos del modelo 3D → app/public/data/city/t/
+cd app && npm run city              # sol, pisos y calles de cada mosaico → app/public/data/city/f/
 ```
 
 El plano de alturas de San Isidro (`data/si_alturas_2024.geojson`) ya viene digitalizado. Para rehacerlo, descarga el PDF del IMP indicado en [DATA.md](DATA.md) a `data/raw/planos/san_isidro_alturas_2024.pdf` y corre `scripts/digitize_si_heights.py`.
