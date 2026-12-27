@@ -10,16 +10,16 @@ import type { Building } from '../city/types.ts';
 import { PLACES } from './places.ts';
 import './preview.css';
 
-const LOOK_NAME: Record<Look['id'], string> = { lamina: 'Lámina', maqueta: 'Maqueta', parcela: 'Parcela' };
+const LOOK_NAME: Record<Look['id'], string> = { linea: 'Línea', luna: 'Luna', sol: 'Sol' };
 const FAMILY_NAME: Record<Family, string> = { low: 'Vivienda baja', mid: 'Vivienda media', high: 'Vivienda alta', shops: 'Comercio', public: 'Salud, educación y otros usos', open: 'Parque', other: 'Reglamento especial' };
-const LENSES: [Lens, string][] = [['none', 'Nada'], ['height', 'Alturas'], ['sun', 'Sol'], ['streets', 'Calles']];
+const LENSES: [Lens, string][] = [['none', 'Nada'], ['height', 'Alturas'], ['sun', 'Luz'], ['streets', 'Calles']];
 const CLASS_NAME = ['1–2', '3–5', '6–9', '10–15', '16+'];
 const num = (v: number) => Math.round(v).toLocaleString('es-PE');
 const AROUND = 400;
 
 export function Neighbourhood({ source }: { source: CitySource }) {
   const canvas = useRef<HTMLCanvasElement>(null), scene = useRef<CityScene | null>(null);
-  const [place, setPlace] = useState(0), [look, setLook] = useState<Look['id']>('parcela'), [allowed, setAllowed] = useState(false), [lens, setLens] = useState<Lens>('none');
+  const [place, setPlace] = useState(0), [look, setLook] = useState<Look['id']>('sol'), [allowed, setAllowed] = useState(false), [lens, setLens] = useState<Lens>('none');
   const [hour, setHour] = useState(15.5), [placing, setPlacing] = useState(false), [floors, setFloors] = useState(17), [version, bump] = useState(0), [error, setError] = useState(false);
   const latest = useRef({ placing, floors }); latest.current = { placing, floors };
 
@@ -28,7 +28,7 @@ export function Neighbourhood({ source }: { source: CitySource }) {
     const el = canvas.current!, s = new CityScene(el, source, { shadow: innerWidth < 800 ? 2048 : 4096 });
     scene.current = s; (window as any).city = s;
     let queued = 0; s.onChange = () => { cancelAnimationFrame(queued); queued = requestAnimationFrame(() => live && bump((v) => v + 1)); };
-    s.setLook('parcela');
+    s.setLook('sol');
     source.index().then((ix) => (live ? s.start(...toMetres(ix, ...PLACES[0].at)) : undefined)).catch(() => live && setError(true));
     const start = (e: PointerEvent) => { down = { x: e.clientX, y: e.clientY }; };
     const click = (e: PointerEvent) => {
@@ -60,7 +60,7 @@ export function Neighbourhood({ source }: { source: CitySource }) {
     <main>
       <canvas ref={canvas} tabIndex={0} className={placing ? 'placing' : ''} aria-label="Modelo 3D del barrio. Arrastra para girar, clic derecho para mover, rueda para acercar." />
       <header>
-        <strong>Cuántos pisos</strong>
+        <strong>Alto, Lima</strong>
         <div className="seg looks" role="group" aria-label="Estilo del modelo">{LOOKS.map((l) => <button key={l.id} aria-pressed={look === l.id} onClick={() => setLook(l.id)}><i style={{ background: `linear-gradient(135deg, ${l.wall} 0 34%, ${l.blocks.mid === '#ffffff' ? l.ink : l.blocks.mid} 34% 67%, ${l.added} 67%)` }} />{LOOK_NAME[l.id]}</button>)}</div>
       </header>
       <footer>
@@ -75,8 +75,8 @@ export function Neighbourhood({ source }: { source: CitySource }) {
       <section>
         <h2>Ver sobre el modelo</h2>
         <div className="seg wide" role="group" aria-label="Capa">{LENSES.map(([k, n]) => <button key={k} aria-pressed={lens === k} onClick={() => setLens(k)}>{n}</button>)}</div>
-        <p>{lens === 'sun' ? (p ? 'Azul: paredes que perderían 1 h de sol o más por tu edificio.' : allowed ? 'Azul: el sol que perderían paredes y suelo si todo creciera hasta lo permitido.' : 'Cada punto crece con las horas de sol que hoy llegan al suelo.') : lens === 'height' ? (allowed ? 'Centro: pisos de hoy. Halo: pisos permitidos. Un punto cada 25 m.' : 'Cada punto crece con los pisos de hoy. Uno cada 25 m.') : lens === 'streets' ? (allowed ? 'Más ancho: más viviendas nuevas saldrían por esa calle hacia la avenida más cercana. No es un conteo de autos.' : 'Elige “Lo permitido” para ver qué calles recibirían más viajes.') : look === 'parcela' ? 'El color de cada manzana es su zonificación.' : 'Solo volumen, sombra y línea.'}</p>
-        {look === 'parcela' && lens === 'none' && <ul className="key">{FAMILIES.map((f) => <li key={f}><i style={{ background: L.blocks[f] }} />{FAMILY_NAME[f]}</li>)}</ul>}
+        <p>{lens === 'sun' ? (p ? 'Azul: paredes que perderían 1 h de sol o más por tu edificio.' : allowed ? 'Azul: el sol que perderían paredes y suelo si todo creciera hasta lo permitido.' : 'Cada punto crece con las horas de sol que hoy llegan al suelo.') : lens === 'height' ? (allowed ? 'Centro: pisos de hoy. Halo: pisos permitidos. Un punto cada 25 m.' : 'Cada punto crece con los pisos de hoy. Uno cada 25 m.') : lens === 'streets' ? (allowed ? 'Más ancho: más viviendas nuevas saldrían por esa calle hacia la avenida más cercana. No es un conteo de autos.' : 'Elige “Lo permitido” para ver qué calles recibirían más viajes.') : look === 'sol' ? 'El color de cada manzana es su zonificación.' : 'Solo volumen, sombra y línea.'}</p>
+        {look === 'sol' && lens === 'none' && <ul className="key">{FAMILIES.map((f) => <li key={f}><i style={{ background: L.blocks[f] }} />{FAMILY_NAME[f]}</li>)}</ul>}
       </section>
       <section className="try">
         {p ? <>

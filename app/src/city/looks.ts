@@ -15,7 +15,7 @@ export function familyOf(z?: string): Family {
 }
 
 export interface Look {
-  id: 'lamina' | 'maqueta' | 'parcela';
+  id: 'linea' | 'luna' | 'sol';
   paper: string; ink: string;
   /** block colour per zone family; streets are the paper between them */
   blocks: Record<Family, string>;
@@ -31,7 +31,7 @@ export interface Look {
 const all = (c: string): Record<Family, string> => ({ low: c, mid: c, high: c, shops: c, public: c, open: c, other: c });
 
 export const LOOKS: Look[] = [
-  { id: 'lamina', paper: '#fbfcfb', ink: '#16211d', blocks: all('#ffffff'), green: '#edf1ea', tree: '#a9b8a6', wall: '#ffffff', roof: '#ffffff', added: '#c9dc3c', sun: '#e2ab2f', lost: '#3a4fc0', over: '#c81e42', shade: '#2c3a35', ao: 0.1, shadow: 0.05, hatch: 1, floors: 0.3, edges: 0.62, profile: 0.9, axis: 0.5, flatTrees: true },
-  { id: 'maqueta', paper: '#e8ecec', ink: '#1d2826', blocks: all('#f3f5f4'), green: '#dbe4d8', tree: '#c3d0c0', wall: '#ffffff', roof: '#ffffff', added: '#d3e257', sun: '#e2ab2f', lost: '#4157c4', over: '#c81e42', shade: '#46565a', ao: 0.75, shadow: 0.42, hatch: 0, floors: 0.1, edges: 0.22, profile: 0.28, axis: 0, flatTrees: false },
-  { id: 'parcela', paper: '#fdfdfb', ink: '#24352d', blocks: { low: '#e4e7b9', mid: '#cdd6a4', high: '#afbf98', shops: '#ead79a', public: '#d8d3e2', open: '#93ab86', other: '#e9ebe4' }, green: '#8ca67e', tree: '#3f6b56', wall: '#fffffb', roof: '#fffffb', added: '#e3b13a', sun: '#e2ab2f', lost: '#3a4270', over: '#b5382a', shade: '#2f4a40', ao: 0.4, shadow: 0.4, hatch: 0, floors: 0.16, edges: 0.42, profile: 0.6, axis: 0.35, flatTrees: true },
+  { id: 'linea', paper: '#fbfcfb', ink: '#16211d', blocks: all('#ffffff'), green: '#edf1ea', tree: '#a9b8a6', wall: '#ffffff', roof: '#ffffff', added: '#c9dc3c', sun: '#e2ab2f', lost: '#3a4fc0', over: '#c81e42', shade: '#2c3a35', ao: 0.1, shadow: 0.05, hatch: 1, floors: 0.3, edges: 0.62, profile: 0.9, axis: 0.5, flatTrees: true },
+  { id: 'luna', paper: '#e8ecec', ink: '#1d2826', blocks: all('#f3f5f4'), green: '#dbe4d8', tree: '#c3d0c0', wall: '#ffffff', roof: '#ffffff', added: '#d3e257', sun: '#e2ab2f', lost: '#4157c4', over: '#c81e42', shade: '#46565a', ao: 0.75, shadow: 0.42, hatch: 0, floors: 0.1, edges: 0.22, profile: 0.28, axis: 0, flatTrees: false },
+  { id: 'sol', paper: '#fdfdfb', ink: '#24352d', blocks: { low: '#e4e7b9', mid: '#cdd6a4', high: '#afbf98', shops: '#ead79a', public: '#d8d3e2', open: '#93ab86', other: '#e9ebe4' }, green: '#8ca67e', tree: '#3f6b56', wall: '#fffffb', roof: '#fffffb', added: '#e3b13a', sun: '#e2ab2f', lost: '#3a4270', over: '#b5382a', shade: '#2f4a40', ao: 0.4, shadow: 0.4, hatch: 0, floors: 0.16, edges: 0.42, profile: 0.6, axis: 0.35, flatTrees: true },
 ];
