@@ -1,16 +1,19 @@
 // Alto: the neighbourhood in 3D. This file joins the scene to the panel and the controls.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lookAround } from '../city/around.ts';
 import { besides, moved, proposalOn, type Proposal } from '../city/facts.ts';
-import { classOf, floorsOf, measured } from '../city/figures.ts';
+import { floorsOf } from '../city/figures.ts';
 import { toMetres } from '../city/grid.ts';
 import { homesAdded } from '../city/flow.ts';
 import { inShape } from '../city/light.ts';
-import { familyOf, LOOKS, type Family, type Look } from '../city/looks.ts';
+import { LOOKS, type Family, type Look } from '../city/looks.ts';
 import { shortName, type Box } from '../city/names.ts';
 import { CityScene, type Focus, type Lens } from '../city/scene/scene.ts';
 import type { CitySource } from '../city/source.ts';
 import { FLOOR, type Building, type Shape } from '../city/types.ts';
-import { floorsText, lookAround, type Point, LensPanel, PlacePanel, TryPanel } from './panels.tsx';
+import { PlacePanel, TryPanel } from './BuildingPanels.tsx';
+import { describe } from './describe.ts';
+import { LensPanel } from './LensPanel.tsx';
 import { PLACES } from './places.ts';
 import { Switch, Tabs } from './ui/controls.tsx';
 import { GrowBar } from './ui/GrowBar.tsx';
@@ -21,6 +24,9 @@ import { Pin } from './ui/Pin.tsx';
 import { DrawLine, EditLine, type Stage } from './ui/Polyline.tsx';
 import { Search, type Found } from './ui/Search.tsx';
 import { SunArc } from './ui/SunArc.tsx';
+import { Tag } from './ui/Tag.tsx';
+import { usePointing } from './usePointing.ts';
+import { floorsText } from './words.ts';
 import linea from './looks/linea.jpg';
 import luna from './looks/luna.jpg';
 import sol from './looks/sol.jpg';
@@ -35,11 +41,10 @@ const LIMITS = { min: 20, max: 8000 };
 const wide = () => innerWidth > 800;
 
 export function Neighbourhood({ source }: { source: CitySource }) {
-  const canvas = useRef<HTMLCanvasElement>(null), names = useRef<HTMLCanvasElement>(null), scene = useRef<CityScene | null>(null), pin = useRef<HTMLDivElement>(null), panel = useRef<HTMLDivElement>(null), reach = useRef<HTMLDivElement>(null), followers = useRef(new Set<() => void>());
+  const main = useRef<HTMLElement>(null), canvas = useRef<HTMLCanvasElement>(null), names = useRef<HTMLCanvasElement>(null), scene = useRef<CityScene | null>(null), pin = useRef<HTMLDivElement>(null), panel = useRef<HTMLDivElement>(null), reach = useRef<HTMLDivElement>(null), followers = useRef(new Set<() => void>());
   const [name, setName] = useState(PLACES[0].n), [look, setLook] = useState<Look['id']>('sol'), /** 0 today, 1 all that zoning allows */ [grown, setGrown] = useState(0), [plan, setPlan] = useState(false), [lens, setLens] = useState<Lens>('none'), /** a new building opens on all its readings together */ [whole, setWhole] = useState(true), [guide, setGuide] = useState(() => !VISIT.seen()), [hour, setHour] = useState(15.5);
   const [spot, setSpot] = useState<Spot | null>(null), [version, bump] = useState(0), [error, setError] = useState(false), [note, setNote] = useState('Toca cualquier edificio'), [stale, setStale] = useState(false), /** drawing an outline, and whether to go back to 3D after it */ [drawing, setDrawing] = useState<{ back: boolean } | null>(null);
-  /** pointed at in the panel, and pointed at in the model */
-  const [over, setOver] = useState<Point | null>(null), [under, setUnder] = useState<Point | null>(null);
+  const pointing = usePointing(), { over, under, kept } = pointing;
   /** a searched house, until its tile has arrived */
   const looking = useRef<[number, number] | null>(null), held = useRef<{ x: number; y: number; z: () => number } | null>(null), settling = useRef(0);
 
@@ -58,13 +63,12 @@ export function Neighbourhood({ source }: { source: CitySource }) {
     const el = canvas.current!, o = el.getBoundingClientRect();
     scene.current?.setCovered([...el.parentElement!.parentElement!.querySelectorAll('main>header>*,.dock>*,.stack *,.note,aside')].map((q) => q.getBoundingClientRect()).filter((r) => r.width).map((r) => [r.left - o.left, r.top - o.top, r.right - o.left, r.bottom - o.top].map(Math.round) as Box));
   };
-  /** What stands under the mouse, in the words of the open layer. */
+  /** What stands under the mouse, in the words of the open layer, and what a click there would do. */
   const sweep = useRef<(u: number, v: number) => void>(() => {});
   sweep.current = (u, v) => {
-    const c = scene.current; if (!c?.index || drawing || c.proposal || spot) return setUnder(null);
-    const q = c.pick(u, v), b = q?.building ?? null, row = (r: string | null | undefined): Point | null => (r == null ? null : { row: r });
-    const next = !q ? null : lens === 'none' ? row(b ? (b.zone ? familyOf(b.zone) : null) : c.ruleAt(q.x, q.y) && familyOf(c.ruleAt(q.x, q.y)!.z)) : lens === 'height' ? row(b && measured(b) ? String(classOf(floorsOf(allowed ? b.allowed : b.h))) : null) : lens === 'sun' ? (b?.sun ? { b } : null) : row(b ? null : a?.streets.find((t) => t.n === c.streetAt(q.x, q.y))?.n);
-    setUnder((was) => (was && next && ('row' in was ? 'row' in next && was.row === next.row : 'b' in next && was.b === next.b) ? was : next));
+    const c = scene.current; if (!c?.index || drawing || c.proposal || spot) return pointing.sweep(null);
+    const q = c.pick(u, v), b = q?.building ?? null; if (!q) return pointing.sweep(null);
+    pointing.sweep({ ...describe(lens, allowed, b, b ? b.zone : c.ruleAt(q.x, q.y)?.z, lens === 'streets' && !b ? c.streetAt(q.x, q.y) : null, busy), b, hint: b ? 'Clic para ver este edificio' : 'Clic para ver este lugar' });
   };
 
   useEffect(() => {
@@ -90,24 +94,26 @@ export function Neighbourhood({ source }: { source: CitySource }) {
     source.index().then((ix) => (live ? c.start(...toMetres(ix, ...PLACES[0].at)) : undefined)).catch(() => live && setError(true));
     const start = (e: PointerEvent) => { down = { x: e.clientX, y: e.clientY }; };
     const click = (e: PointerEvent) => { if (e.button || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) return; const r = el.getBoundingClientRect(); tap.current((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); };
-    let waiting = 0; const move = (e: PointerEvent) => { if (e.pointerType !== 'mouse') return; clearTimeout(waiting); if (e.buttons) return; const r = el.getBoundingClientRect(), u = (e.clientX - r.left) / r.width, v = (e.clientY - r.top) / r.height; waiting = window.setTimeout(() => sweep.current(u, v), 30); }, out = () => { clearTimeout(waiting); setUnder(null); };
+    // at most one look under the mouse every 40 ms, always ending where it stopped; none while it drags
+    let waiting = 0, at = [0, 0]; const move = (e: PointerEvent) => { if (e.pointerType !== 'mouse') return; if (e.buttons) return out(); const r = el.getBoundingClientRect(); at = [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; waiting ||= window.setTimeout(() => { waiting = 0; sweep.current(at[0], at[1]); }, 40); }, out = () => { clearTimeout(waiting); waiting = 0; pointing.sweep(null); };
     el.addEventListener('pointermove', move); el.addEventListener('pointerleave', out);
     el.addEventListener('pointerdown', start); el.addEventListener('pointerup', click);
     return () => { live = false; clearTimeout(settling.current); clearTimeout(waiting); el.removeEventListener('pointermove', move); el.removeEventListener('pointerleave', out); removeEventListener('resize', inset); el.removeEventListener('pointerdown', start); el.removeEventListener('pointerup', click); c.dispose(); };
   }, [source, choose]);
   useEffect(() => { scene.current?.setLook(look); document.documentElement.dataset.look = look; }, [look]);
   useEffect(() => { scene.current?.setLens(lens); }, [lens]);
-  useEffect(() => { setOver(null); setUnder(null); }, [lens, spot, drawing, s?.proposal]);
+  useEffect(pointing.clear, [lens, spot, drawing, s?.proposal]);
   useEffect(() => {
     const c = scene.current; if (!c) return;
-    const f: Focus | null = !over || !('row' in over) ? null : lens === 'none' ? { kind: 'family', id: over.row as Family } : lens === 'height' ? { kind: 'class', id: +over.row } : lens === 'streets' ? { kind: 'street', id: over.row } : null;
-    c.focus(f); if (!spot && !c.proposal) c.select(over && 'b' in over ? over.b : null);
-  }, [over]);
+    const lit = over ?? kept, row = lit && 'row' in lit ? lit.row : null;
+    const f: Focus | null = row === null ? null : lens === 'none' ? { kind: 'family', id: row as Family } : lens === 'height' ? { kind: 'class', id: +row } : lens === 'streets' ? { kind: 'street', id: row } : null;
+    c.focus(f); if (!spot && !c.proposal) c.select(over && 'b' in over ? over.b : under?.b ?? null);
+  }, [over, kept, under]);
   useEffect(() => { scene.current?.setSun(3, 21, hour); }, [hour]);
 
   const time = (v: boolean) => { scene.current?.setTime(v); setGrown(v ? 1 : 0); }, hold = (v: number) => { scene.current?.hold(v); setGrown(v); };
   const view = (v: boolean) => { scene.current?.setPlan(v); setPlan(v); };
-  const show = (l: Lens | 'all') => { setWhole(l === 'all'); if (l === 'all') { setLens('sun'); return; } setLens(l); if (l === 'streets' && !grown && !p) time(true); };
+  const show = (l: Lens | 'all') => { setWhole(l === 'all'); if (l === 'all') { setLens('sun'); return; } setLens(l); };
   const settle = () => { clearTimeout(settling.current); if (!stale) return; const c = scene.current!; c.setProposal(c.proposal); setStale(false); };
   /** The building follows the hand at once; what it does to the others is measured when the hand rests. */
   const change = (q: Proposal) => { const c = scene.current!; c.draft(q); setStale(true); bump((v) => v + 1); clearTimeout(settling.current); settling.current = window.setTimeout(() => { c.setProposal(c.proposal); setStale(false); }, 220); };
@@ -117,8 +123,8 @@ export function Neighbourhood({ source }: { source: CitySource }) {
     const c = scene.current!, q = proposalOn(s, 8); q.floors = Math.min(30, c.ruleAt(q.x, q.y)?.tb ?? 8);
     c.select(null); setSpot(null); setNote(''); time(false); setLens('sun'); setWhole(true); c.setProposal(q); panel.current?.scrollTo(0, 0); return q;
   };
-  const leave = () => { clearTimeout(settling.current); setStale(false); const c = scene.current!; if (c.proposal) { c.setProposal(null); if (whole || lens === 'streets') setLens('none'); } choose(null); };
-  const escape = useRef(leave); escape.current = () => { if (guide) { if (!drawing) endGuide(); } else if (!drawing && (spot || p)) leave(); };
+  const leave = () => { clearTimeout(settling.current); setStale(false); const c = scene.current!; if (c.proposal) { c.setProposal(null); if (whole) setLens('none'); } choose(null); };
+  const escape = useRef(leave); escape.current = () => { if (guide) { if (!drawing) endGuide(); } else if (!drawing && (spot || p)) leave(); else pointing.clear(); };
   useEffect(() => { const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && !(e.target as HTMLElement).closest?.('.search,.stack')) escape.current(); }; addEventListener('keydown', key); return () => removeEventListener('keydown', key); }, []);
   /** Leave the page as a newcomer would find it: today, no building, the first question. */
   const reset = () => { leave(); setLens('none'); time(false); };
@@ -130,9 +136,9 @@ export function Neighbourhood({ source }: { source: CitySource }) {
     if (best) { const m = middle(best); place(best); s.turn(0.15, [m.x, m.y]); }
   };
   const steps: Step[] = [
-    { title: 'Así es el barrio hoy', text: `${matchMedia('(pointer:coarse)').matches ? 'Gíralo con un dedo y acércate con dos.' : 'Arrastra para girarlo y usa la rueda para acercarte.'} Toca un edificio para ver cuántos pisos podría tener.`, enter: () => { reset(); s?.turn(0.5); } },
+    { title: 'Así es el barrio hoy', text: `${matchMedia('(pointer:coarse)').matches ? 'Gíralo con un dedo y acércate con dos.' : 'Arrastra para girarlo y usa la rueda para acercarte.'} Toca un edificio para ver cuántos pisos tiene y cuántos permite la zona.`, enter: () => { reset(); s?.turn(0.5); } },
     { title: 'Así podría crecer', text: 'En dorado, lo que la zonificación deja construir. Mueve la barra para ir de hoy a lo permitido.', target: '.grow', clear: true, enter: () => { choose(null); time(true); } },
-    { title: 'Míralo por capas', text: 'Cada una responde una pregunta sobre ese futuro.', target: 'aside', clear: true, enter: () => choose(null), parts: [
+    { title: 'Míralo por capas', text: 'Con la barra en hoy describen el presente. Al moverla, dicen qué cambiaría.', target: 'aside', clear: true, enter: () => choose(null), parts: [
       { name: 'Zonas', text: 'qué se puede construir', show: () => show('none') }, { name: 'Alturas', text: 'qué tan alto sería', show: () => show('height') },
       { name: 'Luz', text: 'quién perdería sol', show: () => show('sun') }, { name: 'Calles', text: 'cuáles se llenarían primero', show: () => show('streets') }] },
     { title: '¿Y si se construye esto?', text: 'Un edificio de ejemplo. El balance resume cómo le cae al barrio: más lleno es mejor. La i explica cada puntaje.', target: 'aside', clear: true, enter: example },
@@ -149,7 +155,7 @@ export function Neighbourhood({ source }: { source: CitySource }) {
     looking.current = f.house ? [x, y] : null; s.goTo(x, y); s.onChange();
   };
 
-  const a = useMemo(() => (s?.index ? lookAround(s) : null), [version, s]);
+  const a = useMemo(() => (s?.index ? lookAround(s.loaded(), s.controls.target.x, s.controls.target.y) : null), [version, s]), busy = a ? (allowed ? a.streets.added : a.streets.today) : [];
   /** The guide waits for the first view, then stays through every later load. */
   const opened = useRef(false); if (a && s?.ready) opened.current = true;
   const here = p ?? spot, rule = here && s?.index ? s.ruleAt(here.x, here.y) : null;
@@ -160,9 +166,10 @@ export function Neighbourhood({ source }: { source: CitySource }) {
   const perFloor = () => { const c = scene.current!, q = c.proposal!, H = canvas.current!.clientHeight; return ((c.project(q.x, q.y, 0)[1] - c.project(q.x, q.y, 10 * FLOOR)[1]) * H) / 10; };
 
   return <div className="alto" data-drawing={!!drawing} data-mine={!!p} data-under={!!under}>
-    <main>
+    <main ref={main}>
       <canvas ref={canvas} tabIndex={0} aria-label="Modelo 3D del barrio. En 3D, arrastra para girar y usa el clic derecho para mover. En plano, arrastra para mover. Rueda para acercar. Toca un edificio, o pulsa Entrar para elegir el del centro." onKeyDown={(e) => { if (e.key === 'Enter') { const c = scene.current!; tap.current(...c.project(c.controls.target.x, c.controls.target.y, 0)); } }} />
       <canvas className="names" ref={names} aria-hidden="true" />
+      <Tag stage={main} title={under?.title ?? ''} hint={under?.hint ?? ''} />
       {held.current && <Pin ref={pin} text={floorsText(p ? p.floors : floorsOf(spot!.b!.h + (spot!.b!.allowed - spot!.b!.h) * grown))} {...(p && !plan ? { floors: p.floors, perFloor, onPull: pull, onSettle: settle } : {})} />}
       {p && <div className="reach" ref={reach} hidden><span>{ringText}</span></div>}
       {drawing && <DrawLine stage={stage} limits={LIMITS} grain={grain} onDone={drawn} onCancel={() => drawn(null)} />}
@@ -172,14 +179,14 @@ export function Neighbourhood({ source }: { source: CitySource }) {
         <button className="tool" aria-pressed={!!drawing} onClick={() => (drawing ? drawn(null) : draw())}><DrawIcon /><span>Dibujar</span></button></header>
       {(error || (note && !guide)) && <p className="note" role="status">{error ? 'No se pudo cargar la ciudad. Recarga la página para intentarlo otra vez.' : note}</p>}
       <LayerStack label="Estilo del modelo" layers={LAYERS} value={look} onChange={setLook} />
-      <div className="dock">{!p && <GrowBar mix={a?.mix ?? []} now={a?.floorsNow ?? 0} then={a?.floorsThen ?? 0} homes={a?.homes ?? 0} grown={grown} onHold={hold} onGo={(v) => time(v === 1)} />}<SunArc hour={hour} onChange={setHour} /></div>
+      <div className="dock">{!p && <GrowBar n={a?.n ?? 0} mix={a?.mix ?? []} now={a?.floorsNow ?? 0} then={a?.floorsThen ?? 0} homes={a?.homes ?? 0} grown={grown} onHold={hold} onGo={(v) => time(v === 1)} />}<SunArc hour={hour} onChange={setHour} /></div>
     </main>
     <aside>
       {(p || !spot) && <Tabs<Lens | 'all'> label="Preguntas" value={p && whole ? 'all' : lens} tabs={p ? [{ id: 'all', name: 'Balance', icon: BalanceIcon }, ...TABS] : TABS} onChange={show} />}
       <div className="body" ref={panel} key={p ? 'try' : spot ? 'spot' : lens}>
         {p ? <TryPanel whole={whole} onOpen={show} lens={lens} p={p} effect={s!.effect} beside={beside!} route={route} rule={rule} stale={stale} editing={plan} onFloors={pull} onSettle={settle} onEdit={() => view(true)} onAgain={draw} onClose={leave} />
-          : spot ? <PlacePanel b={spot.b} rule={rule} onTry={() => (spot.b ? place(spot.b) : draw())} onClose={leave} />
-          : a && a.n > 0 ? <LensPanel lens={lens} allowed={allowed} look={L} a={a} at={over ?? under} onPoint={setOver} onStreet={(x, y) => s!.goTo(x, y)} /> : a && s?.ready ? <p>Aquí no tenemos zonificación. Busca una calle de San Isidro, Jesús María o Magdalena del Mar.</p> : null}
+          : spot ? <PlacePanel b={spot.b} rule={rule} allowed={allowed} onTry={() => (spot.b ? place(spot.b) : draw())} onClose={leave} />
+          : a && a.n > 0 ? <LensPanel lens={lens} allowed={allowed} look={L} a={a} at={over ?? under?.point ?? kept} kept={kept} onPoint={pointing.point} onKeep={pointing.keep} onStreet={(x, y) => s!.goTo(x, y)} /> : a && s?.ready ? <p>Aquí no tenemos zonificación. Busca una calle de San Isidro, Jesús María o Magdalena del Mar.</p> : null}
         {!spot && !p && <details><summary>Cómo se calcula</summary><p>Contamos los edificios a 400 m del centro de la vista. El promedio de pisos usa solo los de altura contada o estimada. Los números del plano son pisos; donde nadie los ha contado no ponemos ninguno. El sol se simula con cielo despejado el 21 de marzo. La altura permitida se aplica a la huella actual de cada edificio. Los edificios sin altura conocida se dibujan de dos pisos{a ? `: aquí son ${a.n - a.known} de ${a.n}` : ''}. Datos: IMP, OpenStreetMap, Overture Maps, 3D-GloBFP.</p><button className="again" onClick={() => setGuide(true)}>Ver la guía otra vez</button></details>}
       </div>
     </aside>

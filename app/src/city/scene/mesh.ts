@@ -73,10 +73,10 @@ export function planLines(t: Tile, size: number, axis: number): Lines {
   }
   return l;
 }
-/** Side streets as ribbons that widen with the homes added behind them. */
-export function streamArrays(t: Tile, hex: string): Flat {
+/** Side streets as ribbons that widen with the homes behind them. */
+export function streamArrays(t: Tile, hex: string, of: 'today' | 'added'): Flat {
   const o: Flat = { position: [], aC: [], index: [] }, c = rgb(hex);
-  for (const s of t.streets) s.load?.forEach((v, i) => {
+  for (const s of t.streets) s[of]?.forEach((v, i) => {
     if (v < 3) return;
     const x = s.p[i * 2], y = s.p[i * 2 + 1], dx = s.p[i * 2 + 2] - x, dy = s.p[i * 2 + 3] - y, len = Math.hypot(dx, dy); if (len < 0.1) return;
     const w = 0.5 + Math.min(6, Math.sqrt(v) * 0.2), nx = (-dy / len) * w, ny = (dx / len) * w, ex = (dx / len) * w * 0.4, ey = (dy / len) * w * 0.4, b = o.position.length / 3;

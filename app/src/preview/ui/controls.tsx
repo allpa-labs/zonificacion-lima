@@ -19,17 +19,16 @@ export function Stats({ rows }: { rows: [string, ReactNode][] }) {
   return <dl className="stats">{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>;
 }
 
-/** Rows that point at something in the model. `on` is the one brought forward, from here or from the model. */
-export interface Pointing { on?: string | null; onPoint?: (id: string | null) => void }
-/** A mouse points by hovering, the keyboard by focus, a finger by tapping once on and once off. */
-const pointer = (id: string, { on, onPoint }: Pointing) => onPoint && ({
+/** Rows that point at something in the model. `on` is the one brought forward, from here or from the model; `kept` stays lit until it is clicked again. */
+export interface Pointing { on: string | null; kept: string | null; onPoint: (id: string | null) => void; onKeep: (id: string) => void }
+/** A mouse points by hovering and the keyboard by focus. A click or a tap keeps it. */
+const pointer = (id: string, { onPoint, onKeep }: Pointing) => ({
   onPointerEnter: (e: React.PointerEvent) => { if (e.pointerType === 'mouse') onPoint(id); }, onPointerLeave: (e: React.PointerEvent) => { if (e.pointerType === 'mouse') onPoint(null); },
-  onFocus: (e: React.FocusEvent) => { if (e.target.matches(':focus-visible')) onPoint(id); }, onBlur: () => onPoint(null),
-  onClick: (e: React.MouseEvent) => { if ((e.nativeEvent as PointerEvent).pointerType === 'touch') onPoint(on === id ? null : id); },
+  onFocus: (e: React.FocusEvent) => { if (e.target.matches(':focus-visible')) onPoint(id); }, onBlur: () => onPoint(null), onClick: () => onKeep(id),
 });
 export interface Part { id: string; name: string; colour: string; value: string; share?: number }
 export function Legend({ items, inline, ...point }: { items: Part[]; inline?: boolean } & Pointing) {
-  return <ul className={inline ? 'legend inline' : 'legend'} data-some={items.some((i) => i.id === point.on)}>{items.map((i) => <li key={i.id} data-on={i.id === point.on}><button aria-pressed={i.id === point.on} {...pointer(i.id, point)}><i style={{ background: i.colour }} />{i.name}<b>{i.value}</b></button></li>)}</ul>;
+  return <ul className={inline ? 'legend inline' : 'legend'} data-some={items.some((i) => i.id === point.on)}>{items.map((i) => <li key={i.id} data-on={i.id === point.on}><button aria-pressed={i.id === point.kept} {...pointer(i.id, point)}><i style={{ background: i.colour }} />{i.name}<b>{i.value}</b></button></li>)}</ul>;
 }
 /** A whole split into its parts. The legend under it carries the names and numbers. */
 export function Split({ items, ...point }: { items: Part[] } & Pointing) {
@@ -39,7 +38,7 @@ export function Split({ items, ...point }: { items: Part[] } & Pointing) {
 /** Things in order, each with its weight as a line. Choosing one takes you there. */
 export function Ranking({ rows, ...point }: { rows: { id: string; name: string; value: number; text: string; onClick: () => void }[] } & Pointing) {
   const top = Math.max(1, ...rows.map((r) => r.value));
-  return <ol className="ranking" data-some={rows.some((r) => r.id === point.on)}>{rows.map((r) => <li key={r.id} data-on={r.id === point.on}><button {...pointer(r.id, point)} onClick={() => { r.onClick(); point.onPoint?.(r.id); }}><span>{r.name}</span><b>{r.text}</b><i style={{ width: `${(100 * r.value) / top}%` }} /></button></li>)}</ol>;
+  return <ol className="ranking" data-some={rows.some((r) => r.id === point.on)}>{rows.map((r) => <li key={r.id} data-on={r.id === point.on}><button {...pointer(r.id, point)} aria-pressed={r.id === point.kept} onClick={() => { point.onKeep(r.id); if (r.id !== point.kept) r.onClick(); }}><span>{r.name}</span><b>{r.text}</b><i style={{ width: `${(100 * r.value) / top}%` }} /></button></li>)}</ol>;
 }
 
 /** One of two or three ways to see the same thing. */

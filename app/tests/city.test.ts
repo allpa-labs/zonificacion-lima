@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { centre, crosses, faultOf, ringOf, signedArea, snap, type Pt } from '../src/city/draw.ts';
+import { lookAround } from '../src/city/around.ts';
 import { besides, effectOf, measureTile, moved, proposalOn, rectangle } from '../src/city/facts.ts';
-import { classOf, floorsOf, hundred, lattice, measured, streetSection, threadOrder } from '../src/city/figures.ts';
+import { classOf, floorsOf, hundred, lattice, measured, threadOrder, threads } from '../src/city/figures.ts';
 import { healthOf } from '../src/city/health.ts';
-import { homesAdded, homesIn, routeFrom, streetLoads, waysOut } from '../src/city/flow.ts';
+import { homesAdded, homesIn, homesToday, routeFrom, streetLoads, waysOut } from '../src/city/flow.ts';
 import { around, decode, keyOf, toLngLat, toMetres } from '../src/city/grid.ts';
 import { cellAt, raster, shadowTop, sunDir, type Vec } from '../src/city/light.ts';
 import { FAMILIES, familyOf } from '../src/city/looks.ts';
@@ -133,11 +134,6 @@ describe('streets', () => {
 });
 
 describe('drawing', () => {
-  it('unrolls a street with each building on one side only', () => {
-    const t = (b: Building): Tile[] => [{ x: 0, y: 0, buildings: [b], streets: [], greens: [], zones: [], trees: [], facts: null }];
-    const over = t(block(20, -3, 20, 20, 30));   // its corner crosses the axis, its middle is on the left
-    expect(streetSection(over, [0, 0, 100, 0], 1, 100, 200).max).toBe(30); expect(streetSection(over, [0, 0, 100, 0], -1, 100, 200).max).toBe(12);
-  });
   it('a hundred points keep the shares of the group', () => {
     const m = hundred([...Array(30).fill(block(0, 0, 9, 9, 6)), ...Array(10).fill(block(0, 0, 9, 9, 30))]);
     expect(m).toHaveLength(100); expect(m.filter((p) => p.now === 10)).toHaveLength(25); expect(hundred([])).toEqual([]);
@@ -146,6 +142,24 @@ describe('drawing', () => {
   it('builds a closed prism with outward walls', () => {
     const { solids } = buildingArrays([block(0, 0, 10, 10, 6, { allowed: 9 })]);
     expect(solids.position).toHaveLength((16 + 4) * 3); expect(solids.index).toHaveLength(30); expect(solids.aN.slice(0, 3)).toEqual([0, -1, 0].map((v) => v)); expect(solids.aH.slice(0, 2)).toEqual([6, 9]);
+  });
+});
+
+describe('today and allowed', () => {
+  const street = { c: 'residential', n: 'Calle Uno', p: [0, 0, 50, 0, 100, 0] }, avenue = { c: 'primary', n: 'Avenida Dos', p: [100, -50, 100, 0, 100, 50] };
+  const tile: Tile = { x: 0, y: 0, buildings: [block(0, 5, 20, 20, 6, { zone: 'RDM', allowed: 18 })], streets: [street, avenue], greens: [], zones: [], trees: [], facts: null };
+  it('sends the homes of today and the added ones down the same way', () => {
+    const b = tile.buildings[0]; expect(homesToday(b) * 2).toBeCloseTo(homesAdded(b));
+    const [[today]] = streetLoads([tile], homesToday), [[added]] = streetLoads([tile]);
+    expect(today).toEqual([Math.round(homesToday(b)), Math.round(homesToday(b))]); expect(added).toEqual([Math.round(homesAdded(b)), Math.round(homesAdded(b))]);
+  });
+  it('lists the busiest streets for each', () => {
+    const a = lookAround([{ ...tile, streets: [{ ...street, today: [12, 30], added: [0, 0] }] }], 50, 0);
+    expect(a.streets).toEqual({ today: [{ n: 'Calle Uno', v: 30, x: 75, y: 0 }], added: [] }); expect(a).toMatchObject({ n: 1, grow: 1, floorsNow: 2, floorsThen: 6, hours: null, dark: null });
+  });
+  it('draws what would be lost only when asked', () => {
+    const list = [{ ...tile.buildings[0], sun: { now: 5, then: 2, lost: 3 } }];
+    expect(threads(list, 100, 50, false).match(/<circle/g)).toHaveLength(1); expect(threads(list, 100, 50, true).match(/<circle/g)).toHaveLength(2);
   });
 });
 

@@ -33,7 +33,7 @@ export interface RawBuilding extends Shape {
   /** zone code; floors on an ordinary lot; most floors any lot reaches, when that differs */
   z?: string; tb?: number; tm?: number;
 }
-export interface Street { c: string; n?: string; p: number[]; load?: number[] }
+export interface Street { c: string; n?: string; p: number[]; /** per leg, homes whose shortest way to an avenue it is: today, and what zoning would add */ today?: number[]; added?: number[] }
 export interface Green extends Shape { k: string }
 export interface Zone extends Shape { z: string; d: string; tb?: number; tm?: number }
 export interface RawTile { b: RawBuilding[]; r: Street[]; g: Green[]; z: Zone[]; t: number[] }
@@ -50,6 +50,8 @@ export interface RawFacts {
   /** per street, same order as the tile, and per leg: homes added that would drive through it to reach an avenue.
    *  An empty list where nothing would. */
   r: number[][];
+  /** the same for the homes that stand there today */
+  n?: number[][];
 }
 
 export interface Building extends Shape {

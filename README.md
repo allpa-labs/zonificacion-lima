@@ -14,7 +14,7 @@ Cada cifra muestra la ordenanza de la que sale.
 
 - `data/rules.json` traduce las ordenanzas a reglas legibles por máquina: cuadros de altura, la fórmula 1.5(a+r), bonos, colindancia, VIS, retiros. Cada regla lleva su fuente (artículo y ordenanza).
 - `scripts/` descarga las capas públicas del IMP y de OpenStreetMap, une cada zona con su norma y genera `app/public/data/data.json`.
-- `app/` es la página: React y TypeScript con MapLibre, compilada a archivos estáticos (sin servidor ni base de datos). Evalúa las reglas en el navegador. El motor está en `app/src/domain/` y cada capa del mapa en `app/src/map/layers/`.
+- `app/` es la página: React y TypeScript con MapLibre, compilada a archivos estáticos (sin servidor ni base de datos). Evalúa las reglas en el navegador. El motor está en `app/src/domain/`, cada capa del mapa en `app/src/map/layers/` y el modelo 3D en `app/src/city/` y `app/src/preview/`.
 
 | Norma | Dónde aplica |
 |---|---|
@@ -26,13 +26,13 @@ Cada cifra muestra la ordenanza de la que sale.
 
 Lo que falta y los límites conocidos están en [`notes/data_check.md`](notes/data_check.md).
 
-## El modelo 3D del barrio (en prueba)
+## Alto: el modelo 3D del barrio (en prueba)
 
-`app/modelo.html` muestra el barrio en 3D. Todavía no está enlazado desde el mapa. En desarrollo: http://localhost:5173/modelo.html.
+![Alto en la Residencial San Felipe](docs/img/alto.jpg)
 
-- `scripts/build_city_tiles.py` corta la ciudad en mosaicos de 200 m (`app/public/data/city/t/`). Agregar un distrito no cambia el código: necesita su zonificación en `data.json` y una caja más grande en `scripts/fetch_overture.py`.
-- `npm run city` mide cada mosaico (sol, pisos, calles) con el mismo código que usa la página (`app/src/city/facts.ts`).
-- `app/src/city/` no depende de React: `source.ts` define de dónde vienen los mosaicos, `facts.ts`, `light.ts` y `flow.ts` calculan, `figures.ts` dibuja y `scene/` muestra. Pasar de archivos estáticos a un servidor es escribir otra clase `CitySource`.
+`app/modelo.html` muestra en 3D el barrio de hoy y lo que la zonificación deja construir. Tiene cuatro capas (zonas, alturas, luz y calles) y permite dibujar un edificio para ver su efecto hipotético en los vecinos. El mapa principal todavía no lo enlaza. En desarrollo: http://localhost:5173/modelo.html.
+
+Funciona con archivos estáticos: la ciudad está cortada en mosaicos de 200 m y la página pide solo los cercanos. Cómo está armado, cómo agregar un distrito o una capa, y sus límites: [`docs/modelo-3d.md`](docs/modelo-3d.md).
 
 ## Verlo en tu computadora
 
@@ -108,4 +108,4 @@ Al abrir *issues* o enviar cambios:
 
 An open map of zoning rules in three districts of Lima, Peru: San Isidro, Jesús María and Magdalena del Mar. It helps first-time apartment buyers and neighbours check how many floors the published ordinances allow at a given lot. Buyers can compare that with a developer's advertised height, including density bonuses and the social-housing (VIS) height rule. Neighbours can see what may be built around them.
 
-All rules live in `data/rules.json`, each with its legal source. The front end is a static React + TypeScript app in `app/`. It is informational only and not a legal certificate. See the Spanish sections above for build steps and how to contribute; issues in English are welcome.
+All rules live in `data/rules.json`, each with its legal source. The front end is a static React + TypeScript app in `app/`. It includes *Alto*, a 3D model of the neighbourhood today and at full zoning height, still on trial at `modelo.html` (see [`docs/modelo-3d.md`](docs/modelo-3d.md), in Spanish). It is informational only and not a legal certificate. See the Spanish sections above for build steps and how to contribute; issues in English are welcome.

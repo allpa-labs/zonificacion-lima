@@ -20,7 +20,7 @@ export function decode(x: number, y: number, size: number, raw: RawTile, facts: 
   const known = facts?.b.length === raw.b.length ? facts : null;   // facts measured on another build are worse than none
   return {
     x, y, facts: known, trees: flat(raw.t),
-    streets: raw.r.map((s, k) => ({ ...s, p: flat(s.p), ...(known?.r[k]?.length ? { load: known.r[k] } : {}) })), greens: raw.g.map(shape), zones: raw.z.map(shape),
+    streets: raw.r.map((s, k) => ({ ...s, p: flat(s.p), ...(known?.r[k]?.length ? { added: known.r[k] } : {}), ...(known?.n?.[k]?.length ? { today: known.n[k] } : {}) })), greens: raw.g.map(shape), zones: raw.z.map(shape),
     buildings: raw.b.map((b, k): Building => {
       const { r, i } = shape(b), h = b.h / 10, f = known?.b[k];
       const area = ringArea(r) - (i ?? []).reduce((a, q) => a + ringArea(q), 0);

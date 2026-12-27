@@ -1,5 +1,5 @@
 // Where the extra trips would go: from every building that may grow, by the shortest way, to the nearest avenue.
-// It says which side streets would carry more, relative to each other. It is not a traffic count and it stops at the avenue.
+// The same count runs on the homes of today. It says which side streets carry more, relative to each other. It is not a traffic count and it stops at the avenue.
 import type { Pt } from './draw.ts';
 import { familyOf } from './looks.ts';
 import { FLOOR, type Building, type Tile } from './types.ts';
@@ -17,6 +17,9 @@ export function homesAdded(b: Building): number {
   if (f !== 'low' && f !== 'mid' && f !== 'high' && f !== 'shops') return 0;
   return ((((b.allowed - b.h) / FLOOR) * b.area * SALEABLE) / HOME) * (f === 'shops' ? 0.5 : 1);
 }
+
+/** Homes in the floors that stand today, counted the same way: a building nobody has measured counts as two floors. */
+export const homesToday = (b: Building) => homesAdded({ ...b, h: 0, allowed: b.h });
 
 /** Homes in a new building of so many floors on so much ground, where its zone lets people live. */
 export function homesIn(area: number, floors: number, zone?: string): number { return homesAdded({ r: [], how: 0, h: 0, allowed: floors * FLOOR, area, zone }); }
@@ -56,10 +59,10 @@ export function waysOut(tiles: Tile[]): Ways {
   return { X, Y, next, order, name, legs, nearest };
 }
 
-/** Homes added behind every leg of every street, per tile: `load[tile][street][leg]`. */
-export function streetLoads(tiles: Tile[]): number[][][] {
+/** Homes behind every leg of every street, per tile: `load[tile][street][leg]`. */
+export function streetLoads(tiles: Tile[], homes: (b: Building) => number = homesAdded): number[][][] {
   const { X, next, order, legs, nearest } = waysOut(tiles), flow = new Float64Array(X.length);
-  for (const t of tiles) for (const b of t.buildings) { const h = homesAdded(b); if (!(h > 0)) continue; const at = nearest(b.r[0], b.r[1]); if (at >= 0) flow[at] += h; }
+  for (const t of tiles) for (const b of t.buildings) { const h = homes(b); if (!(h > 0)) continue; const at = nearest(b.r[0], b.r[1]); if (at >= 0) flow[at] += h; }
   for (let i = order.length - 1; i >= 0; i--) { const u = order[i]; if (next[u] >= 0) flow[next[u]] += flow[u]; }
   return legs.map((t) => t.map((s) => s.map(([a, b]) => Math.round(next[a] === b ? flow[a] : next[b] === a ? flow[b] : 0))));
 }

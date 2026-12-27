@@ -3,7 +3,7 @@
 
     python scripts/fetch_overture.py        # once: footprints, streets and green areas -> data/raw/overture/
     python scripts/build_city_tiles.py      # -> app/public/data/city/index.json and app/public/data/city/t/<x>_<y>.json
-    cd app && node scripts/city-facts.ts    # sunlight per building, today and at what zoning allows
+    cd app && npm run city                  # sun, floors and street loads, today and at what zoning allows
 
 Adding a district changes no code: it needs its zoning in data.json, and a wider box in fetch_overture.py.
 The tile format is documented, and typed, in app/src/city/types.ts.

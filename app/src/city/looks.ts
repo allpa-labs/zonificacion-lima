@@ -1,5 +1,4 @@
 // The three looks of the model, as data. A look changes colours and weights, never geometry or numbers.
-export type Rgb = [number, number, number];
 /** What a block is for. Every zone code of Lima's rules falls into one of these. */
 export const FAMILIES = ['low', 'mid', 'high', 'shops', 'public', 'open', 'other'] as const;
 export type Family = (typeof FAMILIES)[number];

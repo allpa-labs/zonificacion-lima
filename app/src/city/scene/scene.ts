@@ -17,7 +17,6 @@ import * as S from './shaders.ts';
 export type Lens = 'none' | 'sun' | 'height' | 'streets';
 /** What a reader points at, in the panel or in the model. */
 export type Focus = { kind: 'family'; id: Family } | { kind: 'class'; id: number } | { kind: 'street'; id: string };
-export interface Hit { building: Building; x: number; y: number }
 interface Loaded { tile: Tile; group: THREE.Group; city: THREE.Mesh; edges: THREE.LineSegments; /** which building stands on each cell */ roofs: Raster }
 
 const colour = (hex: string) => new THREE.Color().setStyle(hex, THREE.LinearSRGBColorSpace);   // the page works in screen values
@@ -146,7 +145,7 @@ export class CityScene {
       const m = new THREE.Mesh(solidGeometry(s), this.M.solid), e = new THREE.LineSegments(lineGeometry(l), this.M.line);
       m.name = 'solid'; m.renderOrder = 2; e.renderOrder = 3; m.frustumCulled = e.frustumCulled = false; this.marked.add(m, e); this.U.uLimit.value = 0;
     }
-    this.relight = this.dirty = true;
+    this.dirty = true;   // it stands where the building stands: no shadow changes
   }
   /** Bring one zone family, height class or street forward, and let the rest step back. */
   focus(f: Focus | null) {
@@ -172,8 +171,8 @@ export class CityScene {
   }
   private marked = new THREE.Group();
   setLens(l: Lens) { this.lens = l; this.aim(); this.redot(); this.dirty = true; }
-  /** The lens is a comparison, so it only tints when there is something to compare with. */
-  private aim() { this.lensTarget = (this.lens === 'sun' && (this.target || this.proposal)) || (this.lens === 'streets' && (this.target || this.proposal)) || this.lens === 'height' ? 1 : 0; this.U.uLoss.value = this.lens === 'sun' ? 1 : 0; this.encircle(); }
+  /** Lost sun is a comparison, so that lens only tints when there is something to compare with. */
+  private aim() { this.lensTarget = (this.lens === 'sun' && (this.target || this.proposal)) || this.lens === 'streets' || this.lens === 'height' ? 1 : 0; this.U.uLoss.value = this.lens === 'sun' ? 1 : 0; this.encircle(); }
   /** How far the proposal reaches under each lens: the farthest wall that loses an hour of sun, the neighbours its height is compared with, or the way out to an avenue. */
   private encircle() {
     const p = this.proposal, R = this.U.uRing.value as THREE.Vector4; if (p) { if (R.w < 0.01) R.z = 0; R.x = p.x; R.y = p.y; }
@@ -300,8 +299,7 @@ export class CityScene {
     if (this.lens !== 'streets') return;
     const lay = (a: Flat) => { if (!a.index.length) return; const m = new THREE.Mesh(geometry(a as any, { position: 3, aC: 3 }, a.index), this.M.stream); m.renderOrder = 1; m.frustumCulled = false; this.streams.push(m); this.scene.add(m); };
     if (this.proposal) { const w = this.route; if (w) lay(wayArrays(w.p, this.look.lost)); return; }
-    if (!this.target) return;
-    for (const t of this.tiles.values()) if (t) lay(streamArrays(t.tile, this.look.lost));
+    for (const t of this.tiles.values()) if (t) lay(streamArrays(t.tile, this.look.lost, this.target ? 'added' : 'today'));
   }
   /** Trees as overlapping circles, and the lens as a lattice of dots. One instanced draw for both. */
   private redot() {
