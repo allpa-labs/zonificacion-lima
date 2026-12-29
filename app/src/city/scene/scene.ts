@@ -34,7 +34,9 @@ const solidGeometry = (s: Solids) => geometry(s as any, { position: 3, aN: 3, aH
 const lineGeometry = (l: Lines) => geometry(l as any, { position: 3, aH: 2, aW: 1 });
 /** What a new rule would add to today's: warmer than what is allowed, and not the red of a broken limit. */
 const ADDED = '#c9702f';
-const LENS_FOV = 8;   // a long lens: close to the parallel lines of an architect's axonometric
+const LENS_FOV = 8;
+/** ms between shadow redraws while the model grows or a proposal is pulled: about 10 a second */
+const SHADOW_EVERY = 100;   // a long lens: close to the parallel lines of an architect's axonometric
 
 export class CityScene {
   readonly camera = new THREE.PerspectiveCamera(LENS_FOV, 1, 300, 16000);
@@ -165,7 +167,11 @@ export class CityScene {
   setTime(allowed: boolean, now = false) { this.target = allowed ? 1 : 0; this.aim(); this.redot(); if (now) { this.U.uLens.value = this.lensTarget; this.U.uGrow.value = this.target; this.relight = true; } this.dirty = true; }
   get grown(): number { return this.U.uGrow.value; }
   /** Hold the model anywhere between today and allowed, while a hand is on the control. */
-  hold(v: number) { const was = !!this.target; this.target = this.U.uGrow.value = v; if (was !== !!v) { this.aim(); this.redot(); } this.relight = this.dirty = true; }
+  hold(v: number) { const was = !!this.target; this.target = this.U.uGrow.value = v; if (was !== !!v) { this.aim(); this.redot(); } this.rushed = performance.now(); this.relight = this.dirty = true; }
+  /** When the model last grew or a proposal was last pulled. While that goes on, shadows follow at most every
+   *  SHADOW_EVERY ms; once it rests they are drawn in full. Drawing them costs as much as the rest of the frame. */
+  private rushed = -1e9;
+  private litAt = -1e9;
   /** Pixels at the right that a panel covers: the model centres itself in what is left. */
   setInset(right: number) { this.inset = right; this.frameView(); }
   private inset = 0;
@@ -228,7 +234,7 @@ export class CityScene {
     const was = this.proposal; this.proposal = p; this.raise();
     const R = this.U.uRing.value as THREE.Vector4; R.x = p.x; R.y = p.y;
     if (was && this.lens === 'sun') this.circle.r *= p.floors / was.floors;   // a shadow is as long as its building is tall: close enough until it is measured
-    this.relight = this.dirty = true;
+    this.rushed = performance.now(); this.relight = this.dirty = true;
   }
   get isPlan() { return this.plan; }
   setProposal(p: Proposal | null) {
@@ -466,12 +472,15 @@ export class CityScene {
     if (!w || !h) return false;   // no room yet: the ResizeObserver wakes the loop when there is
     if (el.width !== Math.round(w * dpr) || el.height !== Math.round(h * dpr)) { this.renderer.setPixelRatio(dpr); this.renderer.setSize(w, h, false); this.frameView(); this.maskRT.setSize(Math.round(w * dpr), Math.round(h * dpr)); U.uPx.value.set(0.5 / w, 0.5 / h); U.uTall.value = h / 2; this.dirty = true; }
     const g = U.uGrow.value, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (g !== this.target) { const q = still ? this.target : g + (this.target - g) * (1 - Math.exp(-dt * 5)); U.uGrow.value = Math.abs(q - this.target) < 0.002 ? this.target : q; this.relight = this.dirty = true; }
+    if (g !== this.target) { const q = still ? this.target : g + (this.target - g) * (1 - Math.exp(-dt * 5)); U.uGrow.value = Math.abs(q - this.target) < 0.002 ? this.target : q; if (U.uGrow.value !== this.target) this.rushed = now; this.relight = this.dirty = true; }
     const lens = U.uLens.value; if (lens !== this.lensTarget) { const q = still || force ? this.lensTarget : lens + (this.lensTarget - lens) * (1 - Math.exp(-dt * 6)); U.uLens.value = Math.abs(q - this.lensTarget) < 0.005 ? this.lensTarget : q; this.dirty = true; }
     const P = U.uPick.value as THREE.Vector4; if (P.z !== this.picked) { P.z = still || force ? this.picked : P.z + (this.picked - P.z) * (1 - Math.exp(-dt * 14)); if (Math.abs(P.z - this.picked) < 0.01) P.z = this.picked; this.road.visible = P.z > 0.3; this.dirty = true; }
     const R0 = U.uRing.value as THREE.Vector4, C = this.circle;
     if (R0.z !== C.r || R0.w !== C.on) { const k = still || force ? 1 : 1 - Math.exp(-dt * 5); R0.z += (C.r - R0.z) * k; R0.w += (C.on - R0.w) * k; if (Math.abs(C.r - R0.z) < 0.1) R0.z = C.r; if (Math.abs(C.on - R0.w) < 0.01) R0.w = C.on; this.dirty = true; }
-    const more = moved || !!this.trip || U.uGrow.value !== this.target || U.uLens.value !== this.lensTarget || P.z !== this.picked || R0.z !== C.r || R0.w !== C.on;
+    // shadows lag a little while the model grows or a proposal is pulled, and catch up once it rests
+    const later = this.relight && !force && now - this.rushed < SHADOW_EVERY * 1.5 && now - this.litAt < SHADOW_EVERY;
+    if (this.relight && !later) this.dirty = true;
+    const more = later || moved || !!this.trip || U.uGrow.value !== this.target || U.uLens.value !== this.lensTarget || P.z !== this.picked || R0.z !== C.r || R0.w !== C.on;
     if (!this.dirty && !force) return more;
     this.stale = false;
     if (this.relabel) { this.relabel = false; if (this.lettering) this.lettering.list = chains(this.loaded().flatMap((t) => t.streets)); this.redot(); this.recount(); }
@@ -481,8 +490,8 @@ export class CityScene {
     if (reach !== this.radius) { this.radius = reach; U.uFade.value.set(reach * 0.8, reach * 0.98); this.last.x = 1e9; }
     if (Math.hypot(c.x - this.last.x, c.y - this.last.y) > 30) { this.last.x = c.x; this.last.y = c.y; this.stream(); this.relight = true; this.onChange(); }
     const R = this.renderer;
-    if (this.relight) {
-      this.relight = false;
+    if (this.relight && !later) {
+      this.relight = false; this.litAt = now;
       const r = this.radius + 60, s = U.uSun.value as THREE.Vector3, sc = this.sunCam;
       Object.assign(sc, { left: -r, right: r, top: r, bottom: -r }); sc.position.set(c.x, c.y, 0).addScaledVector(s, 1800); sc.up.set(0, 0, 1); sc.lookAt(c.x, c.y, 0); sc.updateProjectionMatrix(); sc.updateMatrixWorld();
       U.uSunView.value.multiplyMatrices(sc.projectionMatrix, sc.matrixWorldInverse);
