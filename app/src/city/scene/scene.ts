@@ -438,11 +438,13 @@ export class CityScene {
     this.renderer.domElement.addEventListener('pointerdown', () => { if (this.trip?.free) this.trip = null; }, { once: true });
   }
   private plan = false;
+  /** the reader asked for less motion; read once, and its answer follows the setting */
+  private calm = typeof matchMedia === 'undefined' ? null : matchMedia('(prefers-reduced-motion: reduce)');
   private home = new THREE.Vector3();
   private trip: { from: THREE.Vector3; to: THREE.Vector3; pan: THREE.Vector3; goal: THREE.Vector3 | null; at: number; /** slower, and the reader can interrupt it */ free?: boolean } | null = null;
   private step() {
     const f = this.trip; if (!f) return;
-    const t = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : Math.min(1, (performance.now() - f.at) / (f.free ? 2600 : 1000)), e = t * t * (3 - 2 * t), v = f.from.clone().lerp(f.to, e), c = this.controls.target; if (f.goal) c.lerpVectors(f.pan, f.goal, e);
+    const t = this.calm?.matches ? 1 : Math.min(1, (performance.now() - f.at) / (f.free ? 2600 : 1000)), e = t * t * (3 - 2 * t), v = f.from.clone().lerp(f.to, e), c = this.controls.target; if (f.goal) c.lerpVectors(f.pan, f.goal, e);
     this.camera.position.set(c.x + v.x * Math.sin(v.y) * Math.sin(v.z), c.y - v.x * Math.sin(v.y) * Math.cos(v.z), v.x * Math.cos(v.y)); this.dirty = true;
     if (t === 1) { this.trip = null; this.controls.enabled = true; }
   }
@@ -471,7 +473,7 @@ export class CityScene {
     const el = this.renderer.domElement, w = el.clientWidth, h = el.clientHeight, dpr = Math.min(window.devicePixelRatio, this.quality.dpr), U = this.U, now = performance.now(), dt = Math.min(0.05, (now - this.last.t) / 1000); this.last.t = now;
     if (!w || !h) return false;   // no room yet: the ResizeObserver wakes the loop when there is
     if (el.width !== Math.round(w * dpr) || el.height !== Math.round(h * dpr)) { this.renderer.setPixelRatio(dpr); this.renderer.setSize(w, h, false); this.frameView(); this.maskRT.setSize(Math.round(w * dpr), Math.round(h * dpr)); U.uPx.value.set(0.5 / w, 0.5 / h); U.uTall.value = h / 2; this.dirty = true; }
-    const g = U.uGrow.value, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const g = U.uGrow.value, still = !!this.calm?.matches;
     if (g !== this.target) { const q = still ? this.target : g + (this.target - g) * (1 - Math.exp(-dt * 5)); U.uGrow.value = Math.abs(q - this.target) < 0.002 ? this.target : q; if (U.uGrow.value !== this.target) this.rushed = now; this.relight = this.dirty = true; }
     const lens = U.uLens.value; if (lens !== this.lensTarget) { const q = still || force ? this.lensTarget : lens + (this.lensTarget - lens) * (1 - Math.exp(-dt * 6)); U.uLens.value = Math.abs(q - this.lensTarget) < 0.005 ? this.lensTarget : q; this.dirty = true; }
     const P = U.uPick.value as THREE.Vector4; if (P.z !== this.picked) { P.z = still || force ? this.picked : P.z + (this.picked - P.z) * (1 - Math.exp(-dt * 14)); if (Math.abs(P.z - this.picked) < 0.01) P.z = this.picked; this.road.visible = P.z > 0.3; this.dirty = true; }

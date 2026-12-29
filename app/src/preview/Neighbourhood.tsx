@@ -105,8 +105,12 @@ export function Neighbourhood({ source, counts }: { source: CitySource; counts: 
       if (c.ready) arrive.current();
       cancelAnimationFrame(queued); queued = requestAnimationFrame(() => live && bump((v) => v + 1));
     };
+    let bar: HTMLElement | null = null, g = '';
     c.onFrame = () => {
-      document.documentElement.style.setProperty('--g', c.grown.toFixed(3));
+      // the growth bar follows the model without waiting for React; written only when it changes, and only on the bar,
+      // so the browser restyles that one element and not the whole page
+      const on = main.current?.querySelector<HTMLElement>('.grow') ?? null, v = c.grown.toFixed(3);
+      if (on && (on !== bar || v !== g)) on.style.setProperty('--g', v); bar = on; g = v;
       const put = (o: HTMLElement | null, at: [number, number, number] | null) => { if (!o) return; o.hidden = !at; if (at) { const [u, v] = c.project(...at); o.style.transform = `translate(${(u * el.clientWidth).toFixed(1)}px,${(v * el.clientHeight).toFixed(1)}px)`; } };
       const h = held.current; put(pin.current, h && [h.x, h.y, h.z()]);
       // the circle's label sits on its near side, or on the first side that the controls leave free
