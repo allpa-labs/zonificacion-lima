@@ -26,6 +26,7 @@ import { Sheet, type Summary } from './Sheet.tsx';
 import { summaryOf } from './summary.ts';
 import { Switch, Tabs } from './ui/controls.tsx';
 import { GrowBar } from './ui/GrowBar.tsx';
+import { Unavailable } from './Fallback.tsx';
 import { Guide, once, type Step } from './ui/Guide.tsx';
 import { BalanceIcon, DrawIcon, HeightsIcon, ModelIcon, PlanIcon, StreetsIcon, SunIcon, ZoningIcon } from './ui/icons.tsx';
 import { LayerStack, type Layer } from './ui/LayerStack.tsx';
@@ -59,6 +60,8 @@ export function Neighbourhood({ source, counts }: { source: CitySource; counts: 
   const /** a published change being read */ [change, setChange] = useState<Change | null>(null), [counting, setCounting] = useState(false), [paper, setPaper] = useState<{ s: Summary; picture: string; url: string } | null>(null), [changes, setChanges] = useState<Change[]>([]), [shades, setShades] = useState<{ b: Building; list: Shade[] } | null>(null);
   /** a point inside each block under the rule being tried */ const blocks = useRef<{ at: [number, number]; list: Building[] }[]>([]);
   const [spot, setSpot] = useState<Spot | null>(null), [version, bump] = useState(0), [error, setError] = useState(false), [note, setNote] = useState('Toca cualquier edificio'), [stale, setStale] = useState(false), /** drawing an outline, and whether to go back to 3D after it */ [drawing, setDrawing] = useState<{ back: boolean } | null>(null);
+  /** the device cannot draw 3D at all, or the browser took the drawing away for a while ('lost') or for good ('gone') */
+  const [broken, setBroken] = useState<'device' | 'lost' | 'gone' | null>(null);
   const pointing = usePointing(), { over, under, kept } = pointing;
   /** a searched house, until its tile has arrived */
   const looking = useRef<[number, number] | null>(null), held = useRef<{ x: number; y: number; z: () => number } | null>(null), settling = useRef(0);
@@ -76,6 +79,7 @@ export function Neighbourhood({ source, counts }: { source: CitySource; counts: 
   /** Tell the model where the controls are, so no street name is written under them. */
   const cover = useRef(() => {});
   cover.current = () => {
+    if (!scene.current) return;
     const el = canvas.current!, o = el.getBoundingClientRect();
     scene.current?.setCovered([...el.parentElement!.parentElement!.querySelectorAll('main>header>*,.dock>*,.stack *,.note,aside')].map((q) => q.getBoundingClientRect()).filter((r) => r.width).map((r) => [r.left - o.left, r.top - o.top, r.right - o.left, r.bottom - o.top].map(Math.round) as Box));
   };
@@ -90,16 +94,23 @@ export function Neighbourhood({ source, counts }: { source: CitySource; counts: 
 
   useEffect(() => {
     let live = true, queued = 0, down = { x: 0, y: 0 };
-    const el = canvas.current!, c = new CityScene(el, source, wide() ? { shadow: 4096 } : { shadow: 2048, share: 0.75 });
+    const el = canvas.current!; let c: CityScene;
+    try { c = new CityScene(el, source, wide() ? {} : { share: 0.75 }); } catch (e) { console.error(e); setBroken('device'); return; }
     scene.current = c; (window as any).city = c;
+    let given = 0;   // how long to wait for the browser to give the drawing back before asking for a reload
+    c.onLost = (lost) => { clearTimeout(given); setBroken(lost ? 'lost' : null); if (lost) given = window.setTimeout(() => setBroken('gone'), 5000); };
     c.onChange = () => {
       const w = looking.current;
       if (w) { const b = c.near().find((k) => inShape(k, ...w)); if (b) { looking.current = null; choose({ x: w[0], y: w[1], b }); } else if (c.ready) { looking.current = null; setNote('Estás en tu calle. Toca tu edificio.'); } }
       if (c.ready) arrive.current();
       cancelAnimationFrame(queued); queued = requestAnimationFrame(() => live && bump((v) => v + 1));
     };
+    let bar: HTMLElement | null = null, g = '';
     c.onFrame = () => {
-      document.documentElement.style.setProperty('--g', c.grown.toFixed(3));
+      // the growth bar follows the model without waiting for React; written only when it changes, and only on the bar,
+      // so the browser restyles that one element and not the whole page
+      const on = main.current?.querySelector<HTMLElement>('.grow') ?? null, v = c.grown.toFixed(3);
+      if (on && (on !== bar || v !== g)) on.style.setProperty('--g', v); bar = on; g = v;
       const put = (o: HTMLElement | null, at: [number, number, number] | null) => { if (!o) return; o.hidden = !at; if (at) { const [u, v] = c.project(...at); o.style.transform = `translate(${(u * el.clientWidth).toFixed(1)}px,${(v * el.clientHeight).toFixed(1)}px)`; } };
       const h = held.current; put(pin.current, h && [h.x, h.y, h.z()]);
       // the circle's label sits on its near side, or on the first side that the controls leave free
@@ -123,7 +134,7 @@ export function Neighbourhood({ source, counts }: { source: CitySource; counts: 
     let waiting = 0, at = [0, 0]; const move = (e: PointerEvent) => { if (e.pointerType !== 'mouse') return; if (e.buttons) return out(); const r = el.getBoundingClientRect(); at = [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; waiting ||= window.setTimeout(() => { waiting = 0; sweep.current(at[0], at[1]); }, 40); }, out = () => { clearTimeout(waiting); waiting = 0; pointing.sweep(null); };
     el.addEventListener('pointermove', move); el.addEventListener('pointerleave', out);
     el.addEventListener('pointerdown', start); el.addEventListener('pointerup', click);
-    return () => { live = false; clearTimeout(settling.current); clearTimeout(waiting); el.removeEventListener('pointermove', move); el.removeEventListener('pointerleave', out); removeEventListener('resize', inset); el.removeEventListener('pointerdown', start); el.removeEventListener('pointerup', click); c.dispose(); };
+    return () => { live = false; clearTimeout(given); clearTimeout(settling.current); clearTimeout(waiting); el.removeEventListener('pointermove', move); el.removeEventListener('pointerleave', out); removeEventListener('resize', inset); el.removeEventListener('pointerdown', start); el.removeEventListener('pointerup', click); c.dispose(); };
   }, [source, choose]);
   /** The rest of the link, once the city it speaks of is on screen. */
   const arrive = useRef(() => {});
@@ -273,6 +284,8 @@ export function Neighbourhood({ source, counts }: { source: CitySource; counts: 
   const centreRule = change && s?.index ? s.ruleAt(...toMetres(s.index, ...middleOf(change))) : null;
   const perFloor = () => { const c = scene.current!, q = c.proposal!, H = canvas.current!.clientHeight; return ((c.project(q.x, q.y, 0)[1] - c.project(q.x, q.y, 10 * FLOOR)[1]) * H) / 10; };
 
+  if (broken === 'device') return <Unavailable why="device" />;
+
   return <div className="alto" data-drawing={!!drawing} data-mine={!!p} data-paper={!!paper} data-under={!!under}>
     <main ref={main}>
       <canvas ref={canvas} tabIndex={0} aria-label="Modelo 3D del barrio. En 3D, arrastra para girar y usa el clic derecho para mover. En plano, arrastra para mover. Rueda para acercar. Toca un edificio, o pulsa Entrar para elegir el del centro." onKeyDown={(e) => { if (e.key === 'Enter') { const c = scene.current!; tap.current(...c.project(c.controls.target.x, c.controls.target.y, 0)); } }} />
@@ -287,7 +300,8 @@ export function Neighbourhood({ source, counts }: { source: CitySource; counts: 
         <Switch label="Vista" value={plan ? 'plan' : 'model'} options={[{ id: 'model', name: '3D', icon: ModelIcon }, { id: 'plan', name: 'Plano', icon: PlanIcon }]} onChange={(v) => view(v === 'plan')} />
         <button className="tool" aria-pressed={!!drawing} onClick={() => (drawing ? drawn(null) : draw())}><DrawIcon /><span>Dibujar</span></button><ShareMenu onLink={() => copy()} onSheet={sheet} /></header>
       {said && <p className="note said" role="status">{said}</p>}
-      {(error || (note && !guide)) && <p className="note" role="status">{error ? 'No se pudo cargar la ciudad. Recarga la página para intentarlo otra vez.' : note}</p>}
+      {broken ? <p className="note" role="status">{broken === 'lost' ? 'El modelo 3D se detuvo. Estamos intentando recuperarlo…' : <>El modelo 3D se detuvo.<button onClick={() => location.reload()}>Recargar la página</button></>}</p>
+        : (error || (note && !guide)) && <p className="note" role="status">{error ? 'No se pudo cargar la ciudad. Recarga la página para intentarlo otra vez.' : note}</p>}
       <LayerStack label="Estilo del modelo" layers={LAYERS} value={look} onChange={setLook} />
       <div className="dock">{!p && <GrowBar n={a?.n ?? 0} mix={a?.mix ?? []} now={a?.floorsNow ?? 0} then={a?.floorsThen ?? 0} homes={a?.homes ?? 0} grown={grown} onHold={hold} onGo={(v) => time(v === 1)} />}<SunArc hour={hour} onChange={setHour} /></div>
     </main>

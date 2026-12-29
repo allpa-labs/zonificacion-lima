@@ -39,7 +39,7 @@ main>header{position:absolute;left:20px;top:20px;display:flex;align-items:center
 
 /* how much it could grow, and the sun */
 .dock{position:absolute;left:calc((100% - 304px)/2);bottom:20px;transform:translateX(-50%);display:flex;align-items:flex-end;gap:8px;transition:opacity .2s}
-.grow,.arc{border-radius:15px;background:var(--glass);box-shadow:var(--lift);backdrop-filter:blur(14px)}
+.grow,.arc{border-radius:15px;background:var(--card);box-shadow:var(--lift)}   /* opaque, with no backdrop blur: the canvas under it redraws, and the blur with it */
 .grow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 18px;width:476px;padding:10px 15px 4px}.grow h2{grid-column:1/-1;color:var(--ink);font-variant-numeric:tabular-nums}
 .grow dl{display:grid;align-content:center;gap:0;width:152px}.grow dl div{display:flex;align-items:baseline;gap:5px}.grow dd{font-size:16px;font-weight:500;letter-spacing:-.02em;line-height:1.35;font-variant-numeric:tabular-nums}.grow dt{font-size:12px;color:var(--soft);white-space:nowrap}
 .skyline{position:relative;height:40px;margin-top:2px}
@@ -152,3 +152,9 @@ details{font-size:12px}summary{cursor:pointer;color:var(--soft);padding:3px 0}de
   .actions :is(button,a){min-height:42px}.stepper button{width:44px;height:44px}.stepper input{height:44px}.news button{min-height:40px;align-items:center}.sheetbar button{height:42px}.sheetbar .icononly{width:42px;padding:0 12px}.share{position:absolute;right:0;top:calc(100% + 8px)}}
 @media print{@page{size:A4;margin:0}html,body,#root,.alto{height:auto!important;overflow:visible!important;background:#fff}.alto{display:block!important}.alto>:not(.sheet),.sheetbar{display:none!important}.sheet{position:static;padding:0;background:none;overflow:visible;animation:none}.paper{width:210mm;min-height:0;height:296mm;padding:14mm 15mm;box-shadow:none;border-radius:0;overflow:hidden;animation:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* when the model cannot be drawn: a plain card with the way to the map */
+.unavailable{--c:36px;display:grid;place-items:center;height:100%;padding:24px}.unavailable>div{display:grid;gap:10px;max-width:420px}.unavailable h1{justify-self:start;margin-bottom:8px}
+.unavailable h2{font-size:20px;font-weight:600;letter-spacing:-.02em;line-height:1.25}.unavailable p{font-size:15px}
+.unavailable .ways{display:flex;align-items:center;gap:16px;margin-top:8px}.unavailable .go{display:inline-grid;place-items:center;min-height:40px;padding:0 16px;border-radius:11px;background:var(--ink);color:var(--card);font-weight:600;text-decoration:none}.unavailable .again{margin:0}
+.note button{pointer-events:auto;margin-left:6px;text-decoration:underline;text-underline-offset:3px}

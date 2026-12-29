@@ -1,5 +1,5 @@
 // What would the neighbourhood look like if it grew as zoning allows? The sentence and both figures follow the hand.
-// Each bar is one building. --g (0 to 1) is set on the document by the scene, so the bars never wait for React.
+// Each bar is one building. --g (0 to 1) is set on this element by the scene, so the bars never wait for React.
 import type { Mix } from '../../city/figures.ts';
 
 const BARS = 46, TALL = 18;

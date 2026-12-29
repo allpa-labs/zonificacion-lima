@@ -1,6 +1,7 @@
 import { inPoly } from '../../domain/geometry';
 import type { LngLat } from '../../domain/types';
 import { mapRef } from '../../map/mapRef';
+import { needTodo } from '../../data/later';
 import { useApp } from '../../state/store';
 import { feedback, hideSheet, showMap } from '../../ui/feedback';
 import { Ext } from '../../ui/Ext';
@@ -13,11 +14,13 @@ export function MapearView() {
   const { D, cur } = useApp();
   const M = D?.mapping;
   const pickStreet = (s: any) => { mapRef.current?.flyTo({ center: [s.lon, s.lat], zoom: 16.4 }); hideSheet(); showMap(); };
-  const pickNew = (n: any) => {
+  const pickNew = async (n: any) => {
     if (!D) return;
+    await needTodo();   // the new buildings are in the list of those without floors
+    const D2 = useApp.getState().D ?? D;
     // select the building itself: a point inside its outline, so its card shows
     let p: LngLat = [n.lon, n.lat];
-    const f = [...(D.todo ? D.todo.features : []), ...D.osm.features].find((f) => f.properties.id === n.id);
+    const f = [...(D2.todo ? D2.todo.features : []), ...D2.osm.features].find((f) => f.properties.id === n.id);
     if (f && !inPoly(p, f.geometry)) {
       const r = f.geometry.type === 'Polygon' ? f.geometry.coordinates[0] : f.geometry.coordinates[0][0];
       const q: LngLat = [r.reduce((a, v) => a + v[0], 0) / r.length, r.reduce((a, v) => a + v[1], 0) / r.length];

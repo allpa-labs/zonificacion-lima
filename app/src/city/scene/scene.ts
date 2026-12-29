@@ -1,4 +1,5 @@
-// The 3D neighbourhood. Streams tiles around the point it looks at and draws only when something changed.
+// The 3D neighbourhood. Streams tiles around the point it looks at and draws only when something changed: the frame
+// loop runs while something moves and stops when the picture is still, so an idle page costs nothing.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { around, type Key } from '../grid.ts';
@@ -13,7 +14,9 @@ import type { CitySource } from '../source.ts';
 import { CELLS, FLOOR, How, type Building, type CityIndex, type Tile } from '../types.ts';
 import { addPrism, buildingArrays, emptyLines, emptySolids, groundArrays, planLines, streamArrays, wayArrays, type Flat, type Lines, type Solids } from './mesh.ts';
 import { Lettering } from './lettering.ts';
+import { pickAlong, walk } from './pick.ts';
 import * as S from './shaders.ts';
+import { qualityOf, thisDevice, type Quality } from './tier.ts';
 
 export type Lens = 'none' | 'sun' | 'height' | 'streets';
 /** What a reader points at, in the panel or in the model. */
@@ -31,7 +34,9 @@ const solidGeometry = (s: Solids) => geometry(s as any, { position: 3, aN: 3, aH
 const lineGeometry = (l: Lines) => geometry(l as any, { position: 3, aH: 2, aW: 1 });
 /** What a new rule would add to today's: warmer than what is allowed, and not the red of a broken limit. */
 const ADDED = '#c9702f';
-const LENS_FOV = 8;   // a long lens: close to the parallel lines of an architect's axonometric
+const LENS_FOV = 8;
+/** ms between shadow redraws while the model grows or a proposal is pulled: about 10 a second */
+const SHADOW_EVERY = 100;   // a long lens: close to the parallel lines of an architect's axonometric
 
 export class CityScene {
   readonly camera = new THREE.PerspectiveCamera(LENS_FOV, 1, 300, 16000);
@@ -45,6 +50,8 @@ export class CityScene {
   onChange: () => void = () => {};
   /** called after every drawn frame, so labels on the page can follow the model */
   onFrame: () => void = () => {};
+  /** called when the browser takes the drawing away (a phone short of memory, a tab put aside) and when it gives it back */
+  onLost: (lost: boolean) => void = () => {};
 
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
@@ -57,7 +64,10 @@ export class CityScene {
   private share: number;
   private target = 0;
   private lensTarget = 0;
-  private dirty = true;
+  /** the picture is out of date. Setting it wakes the frame loop, so every reason to draw again goes through here. */
+  private get dirty() { return this.stale; }
+  private set dirty(v: boolean) { this.stale = v; if (v) this.wake(); }
+  private stale = true;
   private relight = true;
   private stopped = false;
   private mine = new THREE.Group();
@@ -72,11 +82,14 @@ export class CityScene {
   private quad: THREE.Mesh;
   private quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
-  constructor(canvas: HTMLCanvasElement, source: CitySource, opts: { /** 1 draws the full reach; phones ask for less */ share?: number; shadow?: number } = {}) {
+  /** pixels, shadow size and passes for this device */
+  readonly quality: Quality;
+  constructor(canvas: HTMLCanvasElement, source: CitySource, opts: { /** 1 draws the full reach; phones ask for less */ share?: number; quality?: Quality } = {}) {
     this.source = source; this.share = opts.share ?? 1; this.radius = 1100 * this.share;
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: false });
+    const q = (this.quality = opts.quality ?? qualityOf(thisDevice()));
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: q.antialias, preserveDrawingBuffer: false });
     this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace; this.renderer.autoClear = false;
-    const px = Math.min(this.renderer.capabilities.maxTextureSize, opts.shadow ?? 4096);
+    const px = Math.min(this.renderer.capabilities.maxTextureSize, q.shadow);
     const depth = new THREE.DepthTexture(px, px, THREE.UnsignedIntType);
     depth.compareFunction = THREE.LessEqualCompare; depth.minFilter = depth.magFilter = THREE.LinearFilter;
     this.shadowRT = new THREE.WebGLRenderTarget(px, px, { depthTexture: depth });
@@ -103,18 +116,39 @@ export class CityScene {
     this.camera.up.set(0, 0, 1); this.topCam.up.set(0, 1, 0);
     this.controls = new OrbitControls(this.camera, canvas);
     Object.assign(this.controls, { enableDamping: true, dampingFactor: 0.08, screenSpacePanning: false, minDistance: 900, maxDistance: 8000, maxPolarAngle: 1.3, zoomToCursor: true });
-    this.controls.addEventListener('change', () => { this.dirty = true; });
+    this.controls.addEventListener('change', () => { this.dirty = true; }); this.controls.addEventListener('start', this.wake);
     this.setLook(LOOKS[0].id); this.setSun(3, 21, 15.5);
+    canvas.addEventListener('webglcontextlost', this.lose); canvas.addEventListener('webglcontextrestored', this.restore);
+    if (typeof ResizeObserver !== 'undefined') (this.sized = new ResizeObserver(this.wake)).observe(canvas);
+    addEventListener('resize', this.wake);   // also when the window moves to a screen with another pixel ratio
   }
+  private sized: ResizeObserver | null = null;
+  /* ---------- the frame loop ---------- */
+  private running = false;
+  private raf = 0;
+  private ticked = -1e9;
+  /** Ask for a frame. Cheap to call often: there is at most one waiting. */
+  readonly wake = () => { if (!this.raf && this.running && !this.stopped && !this.lost) this.raf = requestAnimationFrame(this.tick); };
+  private tick = (t: number) => {
+    this.raf = 0; if (this.stopped || this.lost) return;
+    // at most 60 frames a second: a 120 Hz screen would otherwise draw twice as often for the same motion
+    if (t - this.ticked < 14) { this.wake(); return; }
+    this.ticked = t;
+    if (this.frame()) this.wake();
+  };
+  /** The browser can take the drawing away at any time. Wait for it to come back instead of drawing into nothing. */
+  private lost = false;
+  private lose = (e: Event) => { e.preventDefault(); this.lost = true; cancelAnimationFrame(this.raf); this.raf = 0; this.onLost(true); };
+  /** three.js uploads everything again by itself; the shadows and heights are drawn again here. */
+  private restore = () => { this.lost = false; this.relight = this.dirty = true; this.onLost(false); };
 
   async start(x: number, y: number) {
     this.index = await this.source.index();
     this.known = new Set(this.index.tiles.map(([i, j]) => `${i}_${j}` as Key));
     this.goTo(x, y, true);
-    const loop = () => { if (this.stopped) return; requestAnimationFrame(loop); this.frame(); };
-    requestAnimationFrame(loop);
+    this.running = true; this.wake();
   }
-  dispose() { this.stopped = true; for (const k of [...this.tiles.keys()]) this.drop(k); this.controls.dispose(); this.renderer.dispose(); }
+  dispose() { this.stopped = true; cancelAnimationFrame(this.raf); this.sized?.disconnect(); removeEventListener('resize', this.wake); const el = this.renderer.domElement; el.removeEventListener('webglcontextlost', this.lose); el.removeEventListener('webglcontextrestored', this.restore); for (const k of [...this.tiles.keys()]) this.drop(k); this.controls.dispose(); this.renderer.dispose(); }
 
   /* ---------- what the page can set ---------- */
   goTo(x: number, y: number, reset = false) {
@@ -133,7 +167,11 @@ export class CityScene {
   setTime(allowed: boolean, now = false) { this.target = allowed ? 1 : 0; this.aim(); this.redot(); if (now) { this.U.uLens.value = this.lensTarget; this.U.uGrow.value = this.target; this.relight = true; } this.dirty = true; }
   get grown(): number { return this.U.uGrow.value; }
   /** Hold the model anywhere between today and allowed, while a hand is on the control. */
-  hold(v: number) { const was = !!this.target; this.target = this.U.uGrow.value = v; if (was !== !!v) { this.aim(); this.redot(); } this.relight = this.dirty = true; }
+  hold(v: number) { const was = !!this.target; this.target = this.U.uGrow.value = v; if (was !== !!v) { this.aim(); this.redot(); } this.rushed = performance.now(); this.relight = this.dirty = true; }
+  /** When the model last grew or a proposal was last pulled. While that goes on, shadows follow at most every
+   *  SHADOW_EVERY ms; once it rests they are drawn in full. Drawing them costs as much as the rest of the frame. */
+  private rushed = -1e9;
+  private litAt = -1e9;
   /** Pixels at the right that a panel covers: the model centres itself in what is left. */
   setInset(right: number) { this.inset = right; this.frameView(); }
   private inset = 0;
@@ -196,27 +234,27 @@ export class CityScene {
     const was = this.proposal; this.proposal = p; this.raise();
     const R = this.U.uRing.value as THREE.Vector4; R.x = p.x; R.y = p.y;
     if (was && this.lens === 'sun') this.circle.r *= p.floors / was.floors;   // a shadow is as long as its building is tall: close enough until it is measured
-    this.relight = this.dirty = true;
+    this.rushed = performance.now(); this.relight = this.dirty = true;
   }
   get isPlan() { return this.plan; }
   setProposal(p: Proposal | null) {
     this.proposal = p; this.measure(); this.rebuild(); this.setLens(this.lens); this.relight = this.dirty = true; this.onChange();
   }
 
-  /** The building or bare ground under a point of the screen, 0..1 from the top left. */
-  pick(u: number, v: number): { x: number; y: number; building: Building | null } | null {
-    const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(u * 2 - 1, 1 - v * 2), this.camera);
-    const o = ray.ray.origin, d = ray.ray.direction, g = this.U.uGrow.value;
-    if (d.z >= 0) return null;
-    // walk down the ray from the tallest possible roof to the ground
-    const near = this.near();
-    for (let z = 120; z > 0; z -= 0.75) { const t = (z - o.z) / d.z, x = o.x + d.x * t, y = o.y + d.y * t; for (const b of near) if (b.h + (b.allowed - b.h) * g >= z && Math.abs(b.r[0] - x) < 150 && Math.abs(b.r[1] - y) < 150 && inside(b, x, y)) return { x, y, building: b }; }
-    const t = -o.z / d.z; return { x: o.x + d.x * t, y: o.y + d.y * t, building: null };
+  /** The building or bare ground under a point of the screen, 0..1 from the top left. `every` walks every loaded
+   *  building instead of only those along the ray: the same answer, slowly, for tests. */
+  pick(u: number, v: number, every = false): { x: number; y: number; building: Building | null } | null {
+    this.ray.setFromCamera(new THREE.Vector2(u * 2 - 1, 1 - v * 2), this.camera);
+    const o = this.ray.ray.origin, d = this.ray.ray.direction, g = this.U.uGrow.value;
+    return (every ? walk : pickAlong)(o, d, g, this.near());
   }
+  private ray = new THREE.Raycaster();
   /** The ground under a point of the screen, whatever stands on it. */
   ground(u: number, v: number): [number, number] | null { const a = new THREE.Vector3(u * 2 - 1, 1 - v * 2, -1).unproject(this.camera), d = new THREE.Vector3(u * 2 - 1, 1 - v * 2, 1).unproject(this.camera).sub(a); if (d.z >= 0) return null; const t = -a.z / d.z; return [a.x + d.x * t, a.y + d.y * t]; }
   loaded(): Tile[] { return [...this.tiles.values()].flatMap((t) => (t ? [t.tile] : [])); }
-  near(): Building[] { const o: Building[] = []; for (const t of this.tiles.values()) if (t) o.push(...t.tile.buildings); return o; }
+  /** Every building loaded, tile by tile. Kept until a tile comes or goes: read it, do not change it. */
+  near(): Building[] { if (!this.all) { this.all = []; for (const t of this.tiles.values()) if (t) this.all.push(...t.tile.buildings); } return this.all; }
+  private all: Building[] | null = null;
   project(x: number, y: number, z: number): [number, number] { const v = new THREE.Vector3(x, y, z).project(this.camera); return [(v.x + 1) / 2, (1 - v.y) / 2]; }
   get ready() { return this.known.size > 0 && this.wanted().every((k) => this.tiles.has(k) && this.tiles.get(k) !== undefined); }
 
@@ -232,13 +270,13 @@ export class CityScene {
     }
   }
   private add(k: Key, tile: Tile | null) {
-    if (!tile) { this.tiles.set(k, null); return; }
+    if (!tile) { this.tiles.set(k, null); return; }   // nothing there: `near` stays the same
     const { solids, lines } = buildingArrays(tile.buildings), group = new THREE.Group();
     const city = new THREE.Mesh(solidGeometry(solids), this.M.solid), edges = new THREE.LineSegments(lineGeometry(lines), this.M.line);
     city.name = 'solid'; city.renderOrder = 2; edges.renderOrder = 3; city.frustumCulled = edges.frustumCulled = false;
     group.add(city, edges); this.scene.add(group);
     const size = this.index.size, t: Loaded = { tile, group, city, edges, roofs: raster({ x0: tile.x * size, y0: tile.y * size, w: size, h: size }, tile.buildings, (b) => Math.max(b.h, b.allowed)) };
-    this.tiles.set(k, t); this.dress(t); this.relabel = true; this.ways = null;
+    this.tiles.set(k, t); this.dress(t); this.relabel = true; this.ways = null; this.all = null;
     if (this.proposal) { this.measure(); this.rebuild(); this.encircle(); }
     this.relight = this.dirty = true; this.onChange();
   }
@@ -264,6 +302,7 @@ export class CityScene {
   private drop(k: Key) {
     const t = this.tiles.get(k); this.tiles.delete(k);
     if (!t) return;
+    this.all = null;
     this.scene.remove(t.group); t.group.traverse((o) => (o as THREE.Mesh).geometry?.dispose()); this.hits.delete(t); this.ways = null; this.relabel = this.relight = true;
   }
 
@@ -399,11 +438,13 @@ export class CityScene {
     this.renderer.domElement.addEventListener('pointerdown', () => { if (this.trip?.free) this.trip = null; }, { once: true });
   }
   private plan = false;
+  /** the reader asked for less motion; read once, and its answer follows the setting */
+  private calm = typeof matchMedia === 'undefined' ? null : matchMedia('(prefers-reduced-motion: reduce)');
   private home = new THREE.Vector3();
   private trip: { from: THREE.Vector3; to: THREE.Vector3; pan: THREE.Vector3; goal: THREE.Vector3 | null; at: number; /** slower, and the reader can interrupt it */ free?: boolean } | null = null;
   private step() {
     const f = this.trip; if (!f) return;
-    const t = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : Math.min(1, (performance.now() - f.at) / (f.free ? 2600 : 1000)), e = t * t * (3 - 2 * t), v = f.from.clone().lerp(f.to, e), c = this.controls.target; if (f.goal) c.lerpVectors(f.pan, f.goal, e);
+    const t = this.calm?.matches ? 1 : Math.min(1, (performance.now() - f.at) / (f.free ? 2600 : 1000)), e = t * t * (3 - 2 * t), v = f.from.clone().lerp(f.to, e), c = this.controls.target; if (f.goal) c.lerpVectors(f.pan, f.goal, e);
     this.camera.position.set(c.x + v.x * Math.sin(v.y) * Math.sin(v.z), c.y - v.x * Math.sin(v.y) * Math.cos(v.z), v.x * Math.cos(v.y)); this.dirty = true;
     if (t === 1) { this.trip = null; this.controls.enabled = true; }
   }
@@ -424,19 +465,26 @@ export class CityScene {
   }
 
   private last = { x: 1e9, y: 1e9, t: 0 };
-  frame(force = false) {
-    this.step(); this.controls.update();
-    const el = this.renderer.domElement, w = el.clientWidth, h = el.clientHeight, dpr = Math.min(window.devicePixelRatio, 2), U = this.U, now = performance.now(), dt = Math.min(0.05, (now - this.last.t) / 1000); this.last.t = now;
-    if (!w || !h) return;
+  /** Bring the picture up to date. True while something is still on its way (an easing, damping after a drag, a
+   *  trip, names fading), so the loop asks for another frame. */
+  frame(force = false): boolean {
+    if (this.lost) return false;
+    this.step(); const moved = this.controls.update();
+    const el = this.renderer.domElement, w = el.clientWidth, h = el.clientHeight, dpr = Math.min(window.devicePixelRatio, this.quality.dpr), U = this.U, now = performance.now(), dt = Math.min(0.05, (now - this.last.t) / 1000); this.last.t = now;
+    if (!w || !h) return false;   // no room yet: the ResizeObserver wakes the loop when there is
     if (el.width !== Math.round(w * dpr) || el.height !== Math.round(h * dpr)) { this.renderer.setPixelRatio(dpr); this.renderer.setSize(w, h, false); this.frameView(); this.maskRT.setSize(Math.round(w * dpr), Math.round(h * dpr)); U.uPx.value.set(0.5 / w, 0.5 / h); U.uTall.value = h / 2; this.dirty = true; }
-    const g = U.uGrow.value, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (g !== this.target) { const q = still ? this.target : g + (this.target - g) * (1 - Math.exp(-dt * 5)); U.uGrow.value = Math.abs(q - this.target) < 0.002 ? this.target : q; this.relight = this.dirty = true; }
+    const g = U.uGrow.value, still = !!this.calm?.matches;
+    if (g !== this.target) { const q = still ? this.target : g + (this.target - g) * (1 - Math.exp(-dt * 5)); U.uGrow.value = Math.abs(q - this.target) < 0.002 ? this.target : q; if (U.uGrow.value !== this.target) this.rushed = now; this.relight = this.dirty = true; }
     const lens = U.uLens.value; if (lens !== this.lensTarget) { const q = still || force ? this.lensTarget : lens + (this.lensTarget - lens) * (1 - Math.exp(-dt * 6)); U.uLens.value = Math.abs(q - this.lensTarget) < 0.005 ? this.lensTarget : q; this.dirty = true; }
     const P = U.uPick.value as THREE.Vector4; if (P.z !== this.picked) { P.z = still || force ? this.picked : P.z + (this.picked - P.z) * (1 - Math.exp(-dt * 14)); if (Math.abs(P.z - this.picked) < 0.01) P.z = this.picked; this.road.visible = P.z > 0.3; this.dirty = true; }
     const R0 = U.uRing.value as THREE.Vector4, C = this.circle;
     if (R0.z !== C.r || R0.w !== C.on) { const k = still || force ? 1 : 1 - Math.exp(-dt * 5); R0.z += (C.r - R0.z) * k; R0.w += (C.on - R0.w) * k; if (Math.abs(C.r - R0.z) < 0.1) R0.z = C.r; if (Math.abs(C.on - R0.w) < 0.01) R0.w = C.on; this.dirty = true; }
-    if (!this.dirty && !force) return;
-    this.dirty = false;
+    // shadows lag a little while the model grows or a proposal is pulled, and catch up once it rests
+    const later = this.relight && !force && now - this.rushed < SHADOW_EVERY * 1.5 && now - this.litAt < SHADOW_EVERY;
+    if (this.relight && !later) this.dirty = true;
+    const more = later || moved || !!this.trip || U.uGrow.value !== this.target || U.uLens.value !== this.lensTarget || P.z !== this.picked || R0.z !== C.r || R0.w !== C.on;
+    if (!this.dirty && !force) return more;
+    this.stale = false;
     if (this.relabel) { this.relabel = false; if (this.lettering) this.lettering.list = chains(this.loaded().flatMap((t) => t.streets)); this.redot(); this.recount(); }
     const c = this.controls.target; c.z = 0; U.uFocus.value.set(c.x, c.y);
     U.uPlan.value = 1 - THREE.MathUtils.smoothstep(this.controls.getPolarAngle(), 0.02, 0.35);
@@ -444,8 +492,8 @@ export class CityScene {
     if (reach !== this.radius) { this.radius = reach; U.uFade.value.set(reach * 0.8, reach * 0.98); this.last.x = 1e9; }
     if (Math.hypot(c.x - this.last.x, c.y - this.last.y) > 30) { this.last.x = c.x; this.last.y = c.y; this.stream(); this.relight = true; this.onChange(); }
     const R = this.renderer;
-    if (this.relight) {
-      this.relight = false;
+    if (this.relight && !later) {
+      this.relight = false; this.litAt = now;
       const r = this.radius + 60, s = U.uSun.value as THREE.Vector3, sc = this.sunCam;
       Object.assign(sc, { left: -r, right: r, top: r, bottom: -r }); sc.position.set(c.x, c.y, 0).addScaledVector(s, 1800); sc.up.set(0, 0, 1); sc.lookAt(c.x, c.y, 0); sc.updateProjectionMatrix(); sc.updateMatrixWorld();
       U.uSunView.value.multiplyMatrices(sc.projectionMatrix, sc.matrixWorldInverse);
@@ -454,11 +502,13 @@ export class CityScene {
       U.uArea.value.set(c.x - r, c.y - r, 2 * r, 2 * r);
       this.solidsOnly(this.M.height, tc, this.heightRT);
     }
-    if (this.look.profile) this.solidsOnly(this.M.mask, this.camera, this.maskRT);
+    const outline = this.look.profile > 0 && this.quality.profile;
+    if (outline) this.solidsOnly(this.M.mask, this.camera, this.maskRT);
     R.setRenderTarget(null); R.clear(); R.render(this.scene, this.camera);
-    if (this.look.profile) R.render(this.overlay, this.quadCam);
-    this.write(w, h, dpr, still || force);
+    if (outline) R.render(this.overlay, this.quadCam);
+    this.write(w, h, Math.min(window.devicePixelRatio, 2), still || force);   // names stay sharp: a flat canvas is cheap
     this.onFrame();
+    return more || this.dirty;
   }
   private solidsOnly(m: THREE.ShaderMaterial, cam: THREE.Camera, to: THREE.WebGLRenderTarget) {
     const hid: THREE.Object3D[] = [];
