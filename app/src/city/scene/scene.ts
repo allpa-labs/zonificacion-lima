@@ -13,6 +13,7 @@ import type { CitySource } from '../source.ts';
 import { CELLS, FLOOR, How, type Building, type CityIndex, type Tile } from '../types.ts';
 import { addPrism, buildingArrays, emptyLines, emptySolids, groundArrays, planLines, streamArrays, wayArrays, type Flat, type Lines, type Solids } from './mesh.ts';
 import { Lettering } from './lettering.ts';
+import { pickAlong, walk } from './pick.ts';
 import * as S from './shaders.ts';
 import { qualityOf, thisDevice, type Quality } from './tier.ts';
 
@@ -215,20 +216,20 @@ export class CityScene {
     this.proposal = p; this.measure(); this.rebuild(); this.setLens(this.lens); this.relight = this.dirty = true; this.onChange();
   }
 
-  /** The building or bare ground under a point of the screen, 0..1 from the top left. */
-  pick(u: number, v: number): { x: number; y: number; building: Building | null } | null {
-    const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(u * 2 - 1, 1 - v * 2), this.camera);
-    const o = ray.ray.origin, d = ray.ray.direction, g = this.U.uGrow.value;
-    if (d.z >= 0) return null;
-    // walk down the ray from the tallest possible roof to the ground
-    const near = this.near();
-    for (let z = 120; z > 0; z -= 0.75) { const t = (z - o.z) / d.z, x = o.x + d.x * t, y = o.y + d.y * t; for (const b of near) if (b.h + (b.allowed - b.h) * g >= z && Math.abs(b.r[0] - x) < 150 && Math.abs(b.r[1] - y) < 150 && inside(b, x, y)) return { x, y, building: b }; }
-    const t = -o.z / d.z; return { x: o.x + d.x * t, y: o.y + d.y * t, building: null };
+  /** The building or bare ground under a point of the screen, 0..1 from the top left. `every` walks every loaded
+   *  building instead of only those along the ray: the same answer, slowly, for tests. */
+  pick(u: number, v: number, every = false): { x: number; y: number; building: Building | null } | null {
+    this.ray.setFromCamera(new THREE.Vector2(u * 2 - 1, 1 - v * 2), this.camera);
+    const o = this.ray.ray.origin, d = this.ray.ray.direction, g = this.U.uGrow.value;
+    return (every ? walk : pickAlong)(o, d, g, this.near());
   }
+  private ray = new THREE.Raycaster();
   /** The ground under a point of the screen, whatever stands on it. */
   ground(u: number, v: number): [number, number] | null { const a = new THREE.Vector3(u * 2 - 1, 1 - v * 2, -1).unproject(this.camera), d = new THREE.Vector3(u * 2 - 1, 1 - v * 2, 1).unproject(this.camera).sub(a); if (d.z >= 0) return null; const t = -a.z / d.z; return [a.x + d.x * t, a.y + d.y * t]; }
   loaded(): Tile[] { return [...this.tiles.values()].flatMap((t) => (t ? [t.tile] : [])); }
-  near(): Building[] { const o: Building[] = []; for (const t of this.tiles.values()) if (t) o.push(...t.tile.buildings); return o; }
+  /** Every building loaded, tile by tile. Kept until a tile comes or goes: read it, do not change it. */
+  near(): Building[] { if (!this.all) { this.all = []; for (const t of this.tiles.values()) if (t) this.all.push(...t.tile.buildings); } return this.all; }
+  private all: Building[] | null = null;
   project(x: number, y: number, z: number): [number, number] { const v = new THREE.Vector3(x, y, z).project(this.camera); return [(v.x + 1) / 2, (1 - v.y) / 2]; }
   get ready() { return this.known.size > 0 && this.wanted().every((k) => this.tiles.has(k) && this.tiles.get(k) !== undefined); }
 
@@ -244,13 +245,13 @@ export class CityScene {
     }
   }
   private add(k: Key, tile: Tile | null) {
-    if (!tile) { this.tiles.set(k, null); return; }
+    if (!tile) { this.tiles.set(k, null); return; }   // nothing there: `near` stays the same
     const { solids, lines } = buildingArrays(tile.buildings), group = new THREE.Group();
     const city = new THREE.Mesh(solidGeometry(solids), this.M.solid), edges = new THREE.LineSegments(lineGeometry(lines), this.M.line);
     city.name = 'solid'; city.renderOrder = 2; edges.renderOrder = 3; city.frustumCulled = edges.frustumCulled = false;
     group.add(city, edges); this.scene.add(group);
     const size = this.index.size, t: Loaded = { tile, group, city, edges, roofs: raster({ x0: tile.x * size, y0: tile.y * size, w: size, h: size }, tile.buildings, (b) => Math.max(b.h, b.allowed)) };
-    this.tiles.set(k, t); this.dress(t); this.relabel = true; this.ways = null;
+    this.tiles.set(k, t); this.dress(t); this.relabel = true; this.ways = null; this.all = null;
     if (this.proposal) { this.measure(); this.rebuild(); this.encircle(); }
     this.relight = this.dirty = true; this.onChange();
   }
@@ -276,6 +277,7 @@ export class CityScene {
   private drop(k: Key) {
     const t = this.tiles.get(k); this.tiles.delete(k);
     if (!t) return;
+    this.all = null;
     this.scene.remove(t.group); t.group.traverse((o) => (o as THREE.Mesh).geometry?.dispose()); this.hits.delete(t); this.ways = null; this.relabel = this.relight = true;
   }
 
