@@ -14,6 +14,7 @@ import { CELLS, FLOOR, How, type Building, type CityIndex, type Tile } from '../
 import { addPrism, buildingArrays, emptyLines, emptySolids, groundArrays, planLines, streamArrays, wayArrays, type Flat, type Lines, type Solids } from './mesh.ts';
 import { Lettering } from './lettering.ts';
 import * as S from './shaders.ts';
+import { qualityOf, thisDevice, type Quality } from './tier.ts';
 
 export type Lens = 'none' | 'sun' | 'height' | 'streets';
 /** What a reader points at, in the panel or in the model. */
@@ -74,11 +75,14 @@ export class CityScene {
   private quad: THREE.Mesh;
   private quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
-  constructor(canvas: HTMLCanvasElement, source: CitySource, opts: { /** 1 draws the full reach; phones ask for less */ share?: number; shadow?: number } = {}) {
+  /** pixels, shadow size and passes for this device */
+  readonly quality: Quality;
+  constructor(canvas: HTMLCanvasElement, source: CitySource, opts: { /** 1 draws the full reach; phones ask for less */ share?: number; quality?: Quality } = {}) {
     this.source = source; this.share = opts.share ?? 1; this.radius = 1100 * this.share;
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: false });
+    const q = (this.quality = opts.quality ?? qualityOf(thisDevice()));
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: q.antialias, preserveDrawingBuffer: false });
     this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace; this.renderer.autoClear = false;
-    const px = Math.min(this.renderer.capabilities.maxTextureSize, opts.shadow ?? 4096);
+    const px = Math.min(this.renderer.capabilities.maxTextureSize, q.shadow);
     const depth = new THREE.DepthTexture(px, px, THREE.UnsignedIntType);
     depth.compareFunction = THREE.LessEqualCompare; depth.minFilter = depth.magFilter = THREE.LinearFilter;
     this.shadowRT = new THREE.WebGLRenderTarget(px, px, { depthTexture: depth });
@@ -435,7 +439,7 @@ export class CityScene {
   frame(force = false) {
     if (this.lost) return;
     this.step(); this.controls.update();
-    const el = this.renderer.domElement, w = el.clientWidth, h = el.clientHeight, dpr = Math.min(window.devicePixelRatio, 2), U = this.U, now = performance.now(), dt = Math.min(0.05, (now - this.last.t) / 1000); this.last.t = now;
+    const el = this.renderer.domElement, w = el.clientWidth, h = el.clientHeight, dpr = Math.min(window.devicePixelRatio, this.quality.dpr), U = this.U, now = performance.now(), dt = Math.min(0.05, (now - this.last.t) / 1000); this.last.t = now;
     if (!w || !h) return;
     if (el.width !== Math.round(w * dpr) || el.height !== Math.round(h * dpr)) { this.renderer.setPixelRatio(dpr); this.renderer.setSize(w, h, false); this.frameView(); this.maskRT.setSize(Math.round(w * dpr), Math.round(h * dpr)); U.uPx.value.set(0.5 / w, 0.5 / h); U.uTall.value = h / 2; this.dirty = true; }
     const g = U.uGrow.value, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -463,10 +467,11 @@ export class CityScene {
       U.uArea.value.set(c.x - r, c.y - r, 2 * r, 2 * r);
       this.solidsOnly(this.M.height, tc, this.heightRT);
     }
-    if (this.look.profile) this.solidsOnly(this.M.mask, this.camera, this.maskRT);
+    const outline = this.look.profile > 0 && this.quality.profile;
+    if (outline) this.solidsOnly(this.M.mask, this.camera, this.maskRT);
     R.setRenderTarget(null); R.clear(); R.render(this.scene, this.camera);
-    if (this.look.profile) R.render(this.overlay, this.quadCam);
-    this.write(w, h, dpr, still || force);
+    if (outline) R.render(this.overlay, this.quadCam);
+    this.write(w, h, Math.min(window.devicePixelRatio, 2), still || force);   // names stay sharp: a flat canvas is cheap
     this.onFrame();
   }
   private solidsOnly(m: THREE.ShaderMaterial, cam: THREE.Camera, to: THREE.WebGLRenderTarget) {

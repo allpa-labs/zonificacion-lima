@@ -95,7 +95,7 @@ export function Neighbourhood({ source, counts }: { source: CitySource; counts: 
   useEffect(() => {
     let live = true, queued = 0, down = { x: 0, y: 0 };
     const el = canvas.current!; let c: CityScene;
-    try { c = new CityScene(el, source, wide() ? { shadow: 4096 } : { shadow: 2048, share: 0.75 }); } catch (e) { console.error(e); setBroken('device'); return; }
+    try { c = new CityScene(el, source, wide() ? {} : { share: 0.75 }); } catch (e) { console.error(e); setBroken('device'); return; }
     scene.current = c; (window as any).city = c;
     let given = 0;   // how long to wait for the browser to give the drawing back before asking for a reload
     c.onLost = (lost) => { clearTimeout(given); setBroken(lost ? 'lost' : null); if (lost) given = window.setTimeout(() => setBroken('gone'), 5000); };
