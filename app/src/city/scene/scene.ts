@@ -1,4 +1,5 @@
-// The 3D neighbourhood. Streams tiles around the point it looks at and draws only when something changed.
+// The 3D neighbourhood. Streams tiles around the point it looks at and draws only when something changed: the frame
+// loop runs while something moves and stops when the picture is still, so an idle page costs nothing.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { around, type Key } from '../grid.ts';
@@ -61,7 +62,10 @@ export class CityScene {
   private share: number;
   private target = 0;
   private lensTarget = 0;
-  private dirty = true;
+  /** the picture is out of date. Setting it wakes the frame loop, so every reason to draw again goes through here. */
+  private get dirty() { return this.stale; }
+  private set dirty(v: boolean) { this.stale = v; if (v) this.wake(); }
+  private stale = true;
   private relight = true;
   private stopped = false;
   private mine = new THREE.Group();
@@ -110,13 +114,29 @@ export class CityScene {
     this.camera.up.set(0, 0, 1); this.topCam.up.set(0, 1, 0);
     this.controls = new OrbitControls(this.camera, canvas);
     Object.assign(this.controls, { enableDamping: true, dampingFactor: 0.08, screenSpacePanning: false, minDistance: 900, maxDistance: 8000, maxPolarAngle: 1.3, zoomToCursor: true });
-    this.controls.addEventListener('change', () => { this.dirty = true; });
+    this.controls.addEventListener('change', () => { this.dirty = true; }); this.controls.addEventListener('start', this.wake);
     this.setLook(LOOKS[0].id); this.setSun(3, 21, 15.5);
     canvas.addEventListener('webglcontextlost', this.lose); canvas.addEventListener('webglcontextrestored', this.restore);
+    if (typeof ResizeObserver !== 'undefined') (this.sized = new ResizeObserver(this.wake)).observe(canvas);
+    addEventListener('resize', this.wake);   // also when the window moves to a screen with another pixel ratio
   }
+  private sized: ResizeObserver | null = null;
+  /* ---------- the frame loop ---------- */
+  private running = false;
+  private raf = 0;
+  private ticked = -1e9;
+  /** Ask for a frame. Cheap to call often: there is at most one waiting. */
+  readonly wake = () => { if (!this.raf && this.running && !this.stopped && !this.lost) this.raf = requestAnimationFrame(this.tick); };
+  private tick = (t: number) => {
+    this.raf = 0; if (this.stopped || this.lost) return;
+    // at most 60 frames a second: a 120 Hz screen would otherwise draw twice as often for the same motion
+    if (t - this.ticked < 14) { this.wake(); return; }
+    this.ticked = t;
+    if (this.frame()) this.wake();
+  };
   /** The browser can take the drawing away at any time. Wait for it to come back instead of drawing into nothing. */
   private lost = false;
-  private lose = (e: Event) => { e.preventDefault(); this.lost = true; this.onLost(true); };
+  private lose = (e: Event) => { e.preventDefault(); this.lost = true; cancelAnimationFrame(this.raf); this.raf = 0; this.onLost(true); };
   /** three.js uploads everything again by itself; the shadows and heights are drawn again here. */
   private restore = () => { this.lost = false; this.relight = this.dirty = true; this.onLost(false); };
 
@@ -124,10 +144,9 @@ export class CityScene {
     this.index = await this.source.index();
     this.known = new Set(this.index.tiles.map(([i, j]) => `${i}_${j}` as Key));
     this.goTo(x, y, true);
-    const loop = () => { if (this.stopped) return; requestAnimationFrame(loop); this.frame(); };
-    requestAnimationFrame(loop);
+    this.running = true; this.wake();
   }
-  dispose() { this.stopped = true; const el = this.renderer.domElement; el.removeEventListener('webglcontextlost', this.lose); el.removeEventListener('webglcontextrestored', this.restore); for (const k of [...this.tiles.keys()]) this.drop(k); this.controls.dispose(); this.renderer.dispose(); }
+  dispose() { this.stopped = true; cancelAnimationFrame(this.raf); this.sized?.disconnect(); removeEventListener('resize', this.wake); const el = this.renderer.domElement; el.removeEventListener('webglcontextlost', this.lose); el.removeEventListener('webglcontextrestored', this.restore); for (const k of [...this.tiles.keys()]) this.drop(k); this.controls.dispose(); this.renderer.dispose(); }
 
   /* ---------- what the page can set ---------- */
   goTo(x: number, y: number, reset = false) {
@@ -438,11 +457,13 @@ export class CityScene {
   }
 
   private last = { x: 1e9, y: 1e9, t: 0 };
-  frame(force = false) {
-    if (this.lost) return;
-    this.step(); this.controls.update();
+  /** Bring the picture up to date. True while something is still on its way (an easing, damping after a drag, a
+   *  trip, names fading), so the loop asks for another frame. */
+  frame(force = false): boolean {
+    if (this.lost) return false;
+    this.step(); const moved = this.controls.update();
     const el = this.renderer.domElement, w = el.clientWidth, h = el.clientHeight, dpr = Math.min(window.devicePixelRatio, this.quality.dpr), U = this.U, now = performance.now(), dt = Math.min(0.05, (now - this.last.t) / 1000); this.last.t = now;
-    if (!w || !h) return;
+    if (!w || !h) return false;   // no room yet: the ResizeObserver wakes the loop when there is
     if (el.width !== Math.round(w * dpr) || el.height !== Math.round(h * dpr)) { this.renderer.setPixelRatio(dpr); this.renderer.setSize(w, h, false); this.frameView(); this.maskRT.setSize(Math.round(w * dpr), Math.round(h * dpr)); U.uPx.value.set(0.5 / w, 0.5 / h); U.uTall.value = h / 2; this.dirty = true; }
     const g = U.uGrow.value, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (g !== this.target) { const q = still ? this.target : g + (this.target - g) * (1 - Math.exp(-dt * 5)); U.uGrow.value = Math.abs(q - this.target) < 0.002 ? this.target : q; this.relight = this.dirty = true; }
@@ -450,8 +471,9 @@ export class CityScene {
     const P = U.uPick.value as THREE.Vector4; if (P.z !== this.picked) { P.z = still || force ? this.picked : P.z + (this.picked - P.z) * (1 - Math.exp(-dt * 14)); if (Math.abs(P.z - this.picked) < 0.01) P.z = this.picked; this.road.visible = P.z > 0.3; this.dirty = true; }
     const R0 = U.uRing.value as THREE.Vector4, C = this.circle;
     if (R0.z !== C.r || R0.w !== C.on) { const k = still || force ? 1 : 1 - Math.exp(-dt * 5); R0.z += (C.r - R0.z) * k; R0.w += (C.on - R0.w) * k; if (Math.abs(C.r - R0.z) < 0.1) R0.z = C.r; if (Math.abs(C.on - R0.w) < 0.01) R0.w = C.on; this.dirty = true; }
-    if (!this.dirty && !force) return;
-    this.dirty = false;
+    const more = moved || !!this.trip || U.uGrow.value !== this.target || U.uLens.value !== this.lensTarget || P.z !== this.picked || R0.z !== C.r || R0.w !== C.on;
+    if (!this.dirty && !force) return more;
+    this.stale = false;
     if (this.relabel) { this.relabel = false; if (this.lettering) this.lettering.list = chains(this.loaded().flatMap((t) => t.streets)); this.redot(); this.recount(); }
     const c = this.controls.target; c.z = 0; U.uFocus.value.set(c.x, c.y);
     U.uPlan.value = 1 - THREE.MathUtils.smoothstep(this.controls.getPolarAngle(), 0.02, 0.35);
@@ -475,6 +497,7 @@ export class CityScene {
     if (outline) R.render(this.overlay, this.quadCam);
     this.write(w, h, Math.min(window.devicePixelRatio, 2), still || force);   // names stay sharp: a flat canvas is cheap
     this.onFrame();
+    return more || this.dirty;
   }
   private solidsOnly(m: THREE.ShaderMaterial, cam: THREE.Camera, to: THREE.WebGLRenderTarget) {
     const hid: THREE.Object3D[] = [];
