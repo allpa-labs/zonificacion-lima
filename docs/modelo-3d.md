@@ -88,6 +88,36 @@ Todo es opcional, y lo que está mal escrito se ignora.
 | `r` | Otra regla: pisos y un punto dentro de cada manzana |
 | `cambio`, `ejemplo` | Un cambio de zonificación, y si se muestra su ejemplo |
 
+## Rendimiento
+
+La escena dibuja solo cuando algo cambia: si nada se mueve, no gasta nada. Cada motivo para volver a dibujar pasa por `dirty` y `wake()` en `scene/scene.ts`; el ciclo sigue mientras haya algo en camino (una transición, la inercia después de arrastrar, nombres que aparecen) y se detiene solo. Dibuja como mucho 60 cuadros por segundo.
+
+Al abrir, `scene/tier.ts` elige un nivel según el equipo:
+
+| Nivel | Para quién | Píxeles por punto | Mapa de sombras | Contorno |
+|---|---|---|---|---|
+| `normal` | computadoras | hasta 1,5 | 2048 | sí |
+| `low` | teléfonos, equipos con 4 GB o menos, 4 núcleos o menos, pantallas chicas | hasta 1,25 | 1024 | no |
+
+`?tier=low` o `?tier=normal` en la dirección fuerza uno, para probar. Si el navegador no puede dibujar en 3D, la página lo dice y enlaza al mapa. Si el navegador quita el dibujo (pasa en teléfonos con poca memoria), la escena espera a que vuelva.
+
+### Revisión automática
+
+```bash
+cd app && npm run build && npm run perf
+```
+
+`tests/perf/check.mjs` abre las dos páginas en Chromium sin ventana. Falla si, tras 2 s sin tocar nada, hay cuadros o dibujos; si el lienzo pasa de 3,2 MP en una computadora o de 1,2 MP en un teléfono; si el mapa de sombras pasa de 2048 (1024 en teléfono); si un cuadro pasa de 1000 llamadas de dibujo; si al elegir un punto la respuesta rápida difiere de la lenta; o si el código de `modelo.html` pasa de 210 kB comprimido (260 kB el de `index.html`). Los tiempos solo avisan cuando pasan en más de 30 % la mediana guardada en `tests/perf/baseline.json`: Chromium sin ventana dibuja con el procesador, así que sirven para comparar, no como tiempos reales. `PERF_UPDATE=1 npm run perf` guarda los nuevos. La misma revisión corre en GitHub con cada pull request (`.github/workflows/perf.yml`).
+
+### Revisión a mano, antes de publicar
+
+En una versión de publicación (`npm run build && npm run preview`), no en `npm run dev`.
+
+- **Mac.** Monitor de Actividad, pestaña CPU y Energía. Con la página quieta 10 s, "Google Chrome Helper (GPU)" y "(Renderer)" deben bajar a casi 0 %. Al girar el modelo suben y vuelven a bajar unos 2 s después de soltar. Repite en Safari y con una pantalla externa 4K si la hay. La Mac no debe calentarse ni encender el ventilador con la página quieta.
+- **iPhone** (Safari, de preferencia un modelo de hace 3 o 4 años). Abre `modelo.html`, gira, acerca con dos dedos, toca edificios, mueve la barra de "Así podría crecer" y la del sol. Cambia a otra app un minuto y vuelve: el modelo debe seguir ahí o avisar que se recupera. Prueba también con Modo de bajo consumo.
+- **Android de gama media** (por ejemplo Moto G o Galaxy A, con 3 o 4 GB). Lo mismo que en iPhone, en Chrome. Navega 5 minutos por distintos barrios: no debe cerrarse la pestaña ni quedar en blanco. En `chrome://inspect` se puede ver la memoria.
+- **En todos.** El mapa principal (`index.html`) debe responder al primer toque mientras termina de cargar; tocar un edificio sin pisos poco después de abrir debe mostrar su tarjeta igual.
+
 ## Cómo ampliarlo
 
 - **Otro distrito.** Agrega su zonificación a `data.json`, su nombre a `COVERED` en `city/lima.ts`, amplía `BOX` en `scripts/fetch_overture.py` y vuelve a generar los mosaicos.
@@ -106,4 +136,4 @@ Todo es opcional, y lo que está mal escrito se ignora.
 - La lista de cambios se actualiza a mano, cuando se vuelven a bajar las capas del IMP.
 - El sol se simula con cielo despejado el 21 de marzo.
 - Los viajes en auto del Balance usan una referencia de Estados Unidos: no encontramos una para Lima.
-- Se revisó en navegadores de escritorio con tamaños de computadora y de teléfono, no en teléfonos reales.
+- Se revisó en navegadores de escritorio con tamaños de computadora y de teléfono, no en teléfonos reales. Ver la revisión a mano en Rendimiento.

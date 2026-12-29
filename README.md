@@ -58,6 +58,8 @@ cd app && npm test && npm run build
 
 Las pruebas comparan el motor y los paneles con los resultados de la página anterior, guardados en `app/tests/fixtures/golden.json.gz`.
 
+Después de `npm run build`, `npm run perf` revisa que el modelo 3D no dibuje cuando nada se mueve y que no pase de su presupuesto de píxeles, sombras, llamadas de dibujo y tamaño de código. Detalle y revisión a mano en `docs/modelo-3d.md`, sección Rendimiento.
+
 ## Reconstruir los datos
 
 Necesitas Python 3.11 o más reciente.

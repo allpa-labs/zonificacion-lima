@@ -1,0 +1,9 @@
+{
+  "frame1440x900@2xMs": 588.4,
+  "frameWithShadowsMs": 637.6,
+  "pickMs": 0.49,
+  "index.html long tasks at 4x CPU, total ms": 3367,
+  "index.html longest task at 4x CPU, ms": 300,
+  "modelo.html long tasks at 4x CPU, total ms": 1804,
+  "modelo.html longest task at 4x CPU, ms": 340
+}
