@@ -45,6 +45,8 @@ export class CityScene {
   onChange: () => void = () => {};
   /** called after every drawn frame, so labels on the page can follow the model */
   onFrame: () => void = () => {};
+  /** called when the browser takes the drawing away (a phone short of memory, a tab put aside) and when it gives it back */
+  onLost: (lost: boolean) => void = () => {};
 
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
@@ -105,7 +107,13 @@ export class CityScene {
     Object.assign(this.controls, { enableDamping: true, dampingFactor: 0.08, screenSpacePanning: false, minDistance: 900, maxDistance: 8000, maxPolarAngle: 1.3, zoomToCursor: true });
     this.controls.addEventListener('change', () => { this.dirty = true; });
     this.setLook(LOOKS[0].id); this.setSun(3, 21, 15.5);
+    canvas.addEventListener('webglcontextlost', this.lose); canvas.addEventListener('webglcontextrestored', this.restore);
   }
+  /** The browser can take the drawing away at any time. Wait for it to come back instead of drawing into nothing. */
+  private lost = false;
+  private lose = (e: Event) => { e.preventDefault(); this.lost = true; this.onLost(true); };
+  /** three.js uploads everything again by itself; the shadows and heights are drawn again here. */
+  private restore = () => { this.lost = false; this.relight = this.dirty = true; this.onLost(false); };
 
   async start(x: number, y: number) {
     this.index = await this.source.index();
@@ -114,7 +122,7 @@ export class CityScene {
     const loop = () => { if (this.stopped) return; requestAnimationFrame(loop); this.frame(); };
     requestAnimationFrame(loop);
   }
-  dispose() { this.stopped = true; for (const k of [...this.tiles.keys()]) this.drop(k); this.controls.dispose(); this.renderer.dispose(); }
+  dispose() { this.stopped = true; const el = this.renderer.domElement; el.removeEventListener('webglcontextlost', this.lose); el.removeEventListener('webglcontextrestored', this.restore); for (const k of [...this.tiles.keys()]) this.drop(k); this.controls.dispose(); this.renderer.dispose(); }
 
   /* ---------- what the page can set ---------- */
   goTo(x: number, y: number, reset = false) {
@@ -425,6 +433,7 @@ export class CityScene {
 
   private last = { x: 1e9, y: 1e9, t: 0 };
   frame(force = false) {
+    if (this.lost) return;
     this.step(); this.controls.update();
     const el = this.renderer.domElement, w = el.clientWidth, h = el.clientHeight, dpr = Math.min(window.devicePixelRatio, 2), U = this.U, now = performance.now(), dt = Math.min(0.05, (now - this.last.t) / 1000); this.last.t = now;
     if (!w || !h) return;
