@@ -4,7 +4,7 @@ import { at } from './dataset';
 import { bb, inPoly, KX, KY } from './geometry';
 import type { BBox, Dataset, Feature, LngLat, OsmProps, PolyGeometry, Rules } from './types';
 
-/** osm: floors from OpenStreetMap · estimado: 3D-GloBFP height · none: no height yet (drawn flat) */
+/** osm: floors from OpenStreetMap · estimado: read from satellite images · none: no height yet (drawn flat) */
 export type HeightSrc = 'osm' | 'estimado' | 'none';
 export type Scenario = 'hoy' | 'max';
 
@@ -31,7 +31,7 @@ export interface Building {
 }
 
 export const FLOOR_M = 3;
-/** Estimated heights from scripts/build_heights.py: OSM id → metres. */
+/** Estimated heights from scripts/enrich_city_tiles.py: OSM id → metres. */
 export type HeightEstimates = Record<string, number>;
 
 const RES = /^(R|C|VT)/;

@@ -134,6 +134,7 @@ export function App() {
         <section className={`view${view === 'mapear' ? ' on' : ''}`} id="v-mapear"><MapearView /></section>
         <section className={`view${view === 'bordes' ? ' on' : ''}`} id="v-bordes"><BordesView /></section>
         <p className="about">Magdalena del Mar, Jesús María y San Isidro. Zonificación vigente del IMP con las ordenanzas convertidas en reglas, y la fuente de cada cifra.</p>
+        <p className="more"><a href="./modelo.html">El barrio en 3D</a><a href="./cambios.html">Cambios de zonificación</a></p>
         <Sources />
       </aside>
     </div>

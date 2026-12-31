@@ -123,11 +123,11 @@ export function Dock() {
       {sc([['hoy', 'Hoy'], ['max', 'Con lo permitido']])}
       <div className="keys">
         <span><i style={{ background: C.osm }} />Altura de OpenStreetMap{n ? ` (${n0(n.osm)})` : ''}</span>
-        <span><i style={{ background: C.est }} />Estimada, 3D-GloBFP{n ? ` (${n0(n.estimado)})` : ''}</span>
+        <span><i style={{ background: C.est }} />Estimada por satélite{n ? ` (${n0(n.estimado)})` : ''}</span>
         <span><i style={{ background: C.ghost, opacity: 0.45 }} />Lo que permite la zonificación</span>
       </div>
     </>);
-    note = 'Pisos de 3 m. La estimada subestima las torres y exagera las casas bajas; el fantasma es el lote típico de 300 m² sin bonos.';
+    note = 'Pisos de 3 m. La estimada suele ver bajas las torres; el fantasma es el lote típico de 300 m² sin bonos.';
   }
   return (
     <div className="dock" role="region" aria-label={title}>

@@ -7,7 +7,7 @@ import type { Dataset, Rules } from './types';
 
 export interface Model {
   B: Building[]; bins: Bins<Building>; grid: Grid; G: Graph; flows: Flows; K: ImpactK; TK: TrafficK;
-  /** how many outlines have a height from OSM, from 3D-GloBFP, or none yet */
+  /** how many outlines have a height from OSM, estimated by satellite, or none yet */
   count: { osm: number; estimado: number; none: number };
 }
 

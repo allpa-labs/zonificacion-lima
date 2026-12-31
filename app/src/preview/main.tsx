@@ -1,5 +1,9 @@
 import '@fontsource-variable/geist';
 import { createRoot } from 'react-dom/client';
+import { CountedCity, Counts } from '../city/counts.ts';
+import { SMALLEST_LOT } from '../city/grid.ts';
 import { StaticCity } from '../city/source.ts';
 import { Neighbourhood } from './Neighbourhood.tsx';
-createRoot(document.getElementById('root')!).render(<Neighbourhood source={new StaticCity('./data/city/')} />);
+const store = () => { try { return localStorage; } catch { return null; } };   // blocked in some private windows
+const counts = new Counts(store()), source = new CountedCity(new StaticCity('./data/city/'), counts, SMALLEST_LOT);
+createRoot(document.getElementById('root')!).render(<Neighbourhood source={source} counts={counts} />);

@@ -1,6 +1,6 @@
 # Alto: el modelo 3D del barrio
 
-Alto muestra en 3D qué hay hoy en un barrio de Lima, qué deja construir la zonificación y qué le haría eso al sol, a las alturas y a las calles. Está en `app/modelo.html`. Se publica con el resto del sitio, pero el mapa principal todavía no lo enlaza.
+Alto muestra en 3D qué hay hoy en un barrio de Lima, qué deja construir la zonificación y qué le haría eso al sol, a las alturas y a las calles. Está en `app/modelo.html`. El mapa principal lo enlaza desde cada lugar elegido.
 
 En desarrollo: `cd app && npm run dev` y abre http://localhost:5173/modelo.html.
 
@@ -12,13 +12,23 @@ En desarrollo: `cd app && npm run dev` y abre http://localhost:5173/modelo.html.
 - **Leerlo por capas.** Zonas, Alturas, Luz y Calles responden una pregunta cada una.
 - **Señalar en los dos sentidos.** Una fila del panel enciende sus edificios o su calle, y el modelo enciende su fila. Un clic la deja encendida; otro clic o Escape la apaga.
 - **Probar un edificio.** Se dibuja con una línea o se parte de uno que existe. El Balance resume su efecto en cinco lecturas de 0 a 100, y la «i» de cada una explica su puntaje.
+- **Probar otra regla.** Desde un edificio, se eligen los pisos para su manzana y se suman otras. El panel compara la regla de hoy con la nueva.
+- **Ver qué puede pasar al lado.** Con lo permitido, el panel de un edificio nombra a los vecinos que le quitarían más sol, cada uno por separado.
+- **Contar pisos.** Con una foto de Mapillary. El conteo se guarda solo en ese navegador; para compartirlo hay un enlace al editor de OpenStreetMap.
+- **Seguir los cambios de zonificación.** `cambios.html` los lista, y cada uno se abre en 3D con lo que dice la ordenanza y lo que no sabemos.
+- **Compartir.** El enlace guarda la vista y el escenario. La hoja de una página se imprime o se guarda en PDF.
 - **Cambiar la vista.** 3D o plano, y tres estilos: Sol, Luna y Línea.
+
+![Otra regla en dos manzanas](img/regla.jpg)
+
+Quién hace qué, paso a paso: [`recorridos.md`](recorridos.md).
 
 ## Reglas del texto
 
 1. **Hoy se dice en presente.** Mientras la barra está en «Hoy» y no hay un edificio de prueba, nada dice «perdería», «cabrían» o «se llenarían». `app/tests/alto.test.tsx` lo comprueba en cada capa.
 2. **Un estimado se nombra como estimado.** Solo se cuentan alturas contadas o estimadas por satélite. Los demás edificios se dibujan de dos pisos y el panel dice cuántos son.
 3. **No se juzga un proyecto.** El Balance es una guía propia, no una evaluación oficial.
+4. **Lo que no se leyó se dice.** `data/cambios_notas.json` separa lo que dice la ordenanza de lo que cuenta la prensa, y nombra lo que falta.
 
 ## Cómo está armado
 
@@ -32,12 +42,18 @@ Los datos van en una sola dirección: archivos → `city/` → escena y panel.
 | `app/src/city/light.ts`, `facts.ts` | Horas de sol, y qué cambia con un edificio nuevo |
 | `app/src/city/flow.ts` | Camino más corto de cada vivienda a una avenida, hoy y con lo permitido |
 | `app/src/city/around.ts` | Los números del panel a 400 m del centro de la vista |
+| `app/src/city/block.ts`, `rule.ts` | La manzana que comparte una regla, y la comparación entre la regla de hoy y otra |
+| `app/src/city/counts.ts` | Pisos contados por quien mira, puestos sobre los mosaicos |
+| `app/src/city/lima.ts` | Lo propio de Lima: distritos, lugares de inicio y límites |
 | `app/src/city/health.ts` | Las cinco lecturas del Balance |
 | `app/src/city/names.ts` | Qué nombres de calle escribir en cada acercamiento, y dónde |
 | `app/src/city/draw.ts`, `figures.ts`, `looks.ts` | Geometría del dibujo a mano, gráficos en SVG y estilos |
 | `app/src/city/scene/` | Escena en three.js: mallas, sombreadores y letras |
 | `app/src/preview/Neighbourhood.tsx` | Une la escena con el panel y los controles |
 | `app/src/preview/LensPanel.tsx`, `BuildingPanels.tsx` | Texto de las capas y de un edificio |
+| `app/src/preview/ChangePanel.tsx`, `CountPanel.tsx`, `Sheet.tsx`, `summary.ts` | Un cambio publicado, el conteo de pisos y la hoja de una página |
+| `app/src/preview/link.ts` | Qué guarda un enlace y cómo se lee |
+| `app/src/preview/cambios.tsx`, `app/scripts/cambios.ts` | La página de cambios, y el programa que escribe la lista y el canal |
 | `app/src/preview/usePointing.ts`, `describe.ts` | Qué se señala, con una pausa corta para no reaccionar al pasar de largo |
 | `app/src/preview/ui/` | Componentes sin lógica de la ciudad |
 
@@ -51,14 +67,31 @@ La ciudad se divide en mosaicos de 200 m. La página pide solo los que rodean la
 |---|---|---|
 | `index.json` | Origen, escala y lista de mosaicos | `scripts/build_city_tiles.py` |
 | `t/<x>_<y>.json` | Edificios, calles, zonas, verde y árboles | `scripts/build_city_tiles.py` |
+| los mismos `t/` | Altura estimada de 2023, id de OpenStreetMap (`o`), foto (`p`) y si conviene contarlo primero (`q`) | `scripts/enrich_city_tiles.py` |
 | `f/<x>_<y>.json` | Sol y pisos, y viviendas que salen por cada calle: hoy (`n`) y las que se sumarían (`r`) | `npm run city` |
 | `streets.json` | Calles y números de casa para la búsqueda | `npm run city` |
 
-Los números de `f/` siguen el orden de `t/`. Si cambias `t/`, vuelve a correr `npm run city`.
+Los números de `f/` siguen el orden de `t/`. Si cambias `t/`, corre `enrich_city_tiles.py` y después `npm run city`.
+
+`app/public/data/cambios.json` y `cambios.xml` salen de `data.json` y `data/cambios_notas.json` con `npm run cambios`. La dirección pública del sitio está en `SITE`, en `app/scripts/cambios.ts`: cámbiala si el sitio se muda.
+
+## El enlace
+
+Todo es opcional, y lo que está mal escrito se ignora.
+
+| Parte | Qué dice |
+|---|---|
+| `v`, `n` | Vista (longitud, latitud, distancia, inclinación, giro) y nombre del lugar |
+| `capa`, `g`, `h`, `estilo`, `plano` | Capa, cuánto ha crecido (0 a 100), hora, estilo y plano |
+| `p`, `f` | Un lugar, y cuántos pisos probar ahí |
+| `e` | Un edificio dibujado: pisos, primera esquina y las demás en decímetros |
+| `r` | Otra regla: pisos y un punto dentro de cada manzana |
+| `cambio`, `ejemplo` | Un cambio de zonificación, y si se muestra su ejemplo |
 
 ## Cómo ampliarlo
 
-- **Otro distrito.** Agrega su zonificación a `data.json`, amplía `BOX` en `scripts/fetch_overture.py` y vuelve a generar los mosaicos. El código no cambia.
+- **Otro distrito.** Agrega su zonificación a `data.json`, su nombre a `COVERED` en `city/lima.ts`, amplía `BOX` en `scripts/fetch_overture.py` y vuelve a generar los mosaicos.
+- **Otra ciudad.** Además, su propia versión de `city/lima.ts` y de `data/rules.json`. Las alturas de Google cubren gran parte de América Latina, África y Asia del Sur.
 - **Otra capa.** Agrega su nombre a `Lens` (`scene/scene.ts`), su vista en `LensPanel.tsx` con un texto para hoy y otro para lo permitido, su pestaña en `Neighbourhood.tsx` y su frase en `describe.ts`. Agrégala también a la prueba de `alto.test.tsx`.
 - **Otro estilo.** Es un objeto más en `looks.ts`. Un estilo cambia colores y trazos, nunca geometría ni números.
 - **Un servidor en lugar de archivos.** Escribe otra clase que cumpla `CitySource`. La escena y el panel no cambian.
@@ -68,6 +101,9 @@ Los números de `f/` siguen el orden de `t/`. Si cambias `t/`, vuelve a correr `
 - La altura permitida se aplica a la huella actual de cada edificio, para un lote común y sin bonos. No tenemos lotes.
 - Las viviendas se estiman con 70 m² por vivienda y 80 % de área vendible. Donde nadie contó los pisos se suponen dos.
 - **Calles** compara calles entre sí. No es un conteo de autos y se detiene en la avenida.
+- Las alturas estimadas son de 2023 y ven bajos los edificios altos: de los edificios de 21 pisos o más, solo 1 de cada 10 queda a dos pisos de lo contado. Detalle en `notes/data_check.md`.
+- Al probar otra regla se supone que todo se construye hasta ella, sobre las huellas de hoy.
+- La lista de cambios se actualiza a mano, cuando se vuelven a bajar las capas del IMP.
 - El sol se simula con cielo despejado el 21 de marzo.
 - Los viajes en auto del Balance usan una referencia de Estados Unidos: no encontramos una para Lima.
 - Se revisó en navegadores de escritorio con tamaños de computadora y de teléfono, no en teléfonos reales.

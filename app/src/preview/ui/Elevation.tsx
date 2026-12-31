@@ -1,6 +1,6 @@
 // One building seen from the side, floor by floor: what stands, what zoning allows, and the most any lot reaches.
 // With onChange it is also the control: drag up or down to set the floors.
-export function Elevation({ now, allowed, most, value, onChange, onSettle }: { now?: number; allowed?: number; most?: number; value?: number; onChange?: (floors: number) => void; onSettle?: () => void }) {
+export function Elevation({ now, allowed, most, value, onChange, onSettle, label = 'Pisos de tu edificio' }: { label?: string; now?: number; allowed?: number; most?: number; value?: number; onChange?: (floors: number) => void; onSettle?: () => void }) {
   const top = onChange ? 30 : Math.max(10, (now ?? 0) + 2, (allowed ?? 0) + 2, (most ?? 0) + 2), H = 150, u = H / top, y = (f: number) => H - f * u;
   const roof = allowed && Math.max(allowed, most ?? 0);
   const lines = (from: number, to: number) => Array.from({ length: Math.max(0, Math.round(to - from) - 1) }, (_, i) => `M0 ${y(from + i + 1)}H52`).join('');
@@ -15,6 +15,6 @@ export function Elevation({ now, allowed, most, value, onChange, onSettle }: { n
       <path className="ground" d={`M-1 ${H + 0.5}H83`} />
       {allowed && <text x="63" y={y(allowed) + 4}>{allowed}</text>}{limit && (limit - allowed!) * u > 12 && <text x="63" y={y(limit) + 4} className="far">{limit}</text>}{!onChange && now && (!allowed || (allowed - now) * u > 12) && <text x="63" y={y(now) + 4}>{now}</text>}
     </svg>
-    {onChange && <input type="range" min={1} max={30} value={Math.min(30, value ?? 1)} aria-label="Pisos de tu edificio" aria-valuetext={`${value} pisos`} onChange={(e) => onChange(+e.target.value)} onPointerUp={onSettle} onKeyUp={onSettle} />}
+    {onChange && <input type="range" min={1} max={30} value={Math.min(30, value ?? 1)} aria-label={label} aria-valuetext={`${value} pisos`} onChange={(e) => onChange(+e.target.value)} onPointerUp={onSettle} onKeyUp={onSettle} />}
   </div>;
 }

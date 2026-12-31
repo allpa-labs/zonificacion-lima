@@ -11,10 +11,11 @@ import { edgeNear, exitNear, hourFactor } from '../domain/traffic';
 import type { Dataset, Rules } from '../domain/types';
 import { buildingAt } from '../map/layers/analysis';
 import { sunAsync } from '../state/compute';
-import { useApp, type Analysis } from '../state/store';
+import { formFloors, useApp, type Analysis } from '../state/store';
 import { NO_DATA_COLOR, ZC } from './palette';
 import { phone, useToast } from './feedback';
-import { IconClose, IconShare } from './icons';
+import { IconClose, IconCube, IconDensity, IconShare, IconSun } from './icons';
+import { ALTO_MOST, altoURL } from './links';
 
 export interface PlaceMetrics {
   allowed: number | null; zone: string | null;
@@ -64,7 +65,7 @@ function shareURL(p: [number, number], fl: string, example: boolean) {
 
 export function PlaceCard({ D, R, cur }: { D: Dataset; R: Rules; cur: Ctx }) {
   const model = useApp((s) => s.model), day = useApp((s) => s.day), analysis = useApp((s) => s.analysis), clear = useApp((s) => s.clearSelection);
-  const fl = useApp((s) => s.form.fl), example = useApp((s) => s.example);
+  const form = useApp((s) => s.form), fl = form.fl, view = useApp((s) => s.view), example = useApp((s) => s.example);
   const m0 = useMemo(() => placeMetrics(D, model, cur), [D, model, cur]);
   // sun hours come from the worker, a moment later
   const [sun, setSun] = useState<PlaceMetrics['sun']>(null);
@@ -87,6 +88,7 @@ export function PlaceCard({ D, R, cur }: { D: Dataset; R: Rules; cur: Ctx }) {
       setTimeout(() => useToast.setState((t) => (t.msg === 'Enlace copiado' ? { msg: null } : t)), 2200);
     } catch { /* closed the share sheet, or no clipboard permission */ }
   };
+  const F = view === 'comprar' ? formFloors(form) : null, name = cur.street;
   const sunLabel = `Sol, 21 ${day}`;
   return (
     <section className="place" aria-label="Lugar elegido">
@@ -125,6 +127,13 @@ export function PlaceCard({ D, R, cur }: { D: Dataset; R: Rules; cur: Ctx }) {
       ) : (
         <div className="metrics"><Wait label={sunLabel} /><Wait label="Habitantes / ha" /><Wait label="Autos, punta" /></div>
       )}
+      {cur.d ? (
+        <nav className="to3d" aria-label="En 3D">
+          <a href={altoURL(cur.p, { name })}><IconCube />Verlo en 3D</a>
+          <a href={altoURL(cur.p, { name, grown: true })}><IconSun />Qué puede crecer</a>
+          {F && F <= ALTO_MOST ? <a href={altoURL(cur.p, { name, floors: F })}><IconDensity />Probar {F} {F === 1 ? 'piso' : 'pisos'}</a> : null}
+        </nav>
+      ) : null}
     </section>
   );
 }

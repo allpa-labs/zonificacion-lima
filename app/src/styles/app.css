@@ -149,6 +149,13 @@ h1{font-size:var(--t-lg);line-height:1.2;font-weight:600;letter-spacing:-.015em;
 .hn.s{color:var(--text-2)}
 .hsub{font-size:var(--t-xs);color:var(--text-2);line-height:1.35}
 .hsub.est{font-style:italic}
+.to3d{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:12px}
+.to3d a,.more a{display:inline-flex;align-items:center;gap:6px;min-height:28px;font-size:var(--t-sm);font-weight:500;color:var(--text-2);text-decoration:none;transition:color .12s}
+.to3d a{gap:5px;font-size:var(--t-xs)}.to3d svg{width:15px;height:15px}
+.to3d a:hover,.more a:hover{color:var(--here)}
+.to3d a:focus-visible,.more a:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:4px}
+.more{display:flex;gap:4px 16px;margin:8px 0 0}
+.more a{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--border)}
 .metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}
 .metric{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:var(--r-ctl);background:var(--subtle);box-shadow:inset 0 0 0 1.5px transparent;transition:background-color .12s,box-shadow .12s,transform .08s}
 .metric:hover{background:var(--hover)}

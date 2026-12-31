@@ -1,0 +1,21 @@
+{
+  "2670": {
+    "titulo": "Camino Real suma viviendas",
+    "publicada": "2024-11-13",
+    "oficial": "https://busquedas.elperuano.pe/dispositivo/NL/2342836-1",
+    "dice": [
+      "Permite vivienda y uso mixto en 1.68 hectáreas entre Choquehuanca, Camino Real y Lizardo Alzamora Este.",
+      "Pide estudios de impacto ambiental y vial antes de construir."
+    ],
+    "falta": "La altura está en un anexo que no hemos podido leer. La prensa habla de cuatro edificios de 55 metros, unos 18 pisos.",
+    "prensa": [
+      { "medio": "Perú21", "url": "https://peru21.pe/lima/san-isidro-rechaza-edificios-de-18-pisos-que-municipalidad-de-lima-autoriza/" },
+      { "medio": "Diario UNO", "url": "https://diariouno.pe/2025/07/09/san-isidro-rechaza-cambio-de-zonificacion-por-torres-de-18-pisos/" }
+    ],
+    "ejemplo": {
+      "pisos": 18,
+      "nota": "Cuatro torres de 18 pisos, como dice la prensa. Su forma y su lugar los pusimos nosotros: no es el proyecto.",
+      "torres": [[-77.03878, -12.09893, 28, 24, -15], [-77.03812, -12.09910, 28, 24, -15], [-77.03893, -12.09932, 28, 24, -18], [-77.03815, -12.09948, 28, 24, -18]]
+    }
+  }
+}

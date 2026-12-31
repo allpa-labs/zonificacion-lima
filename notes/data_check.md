@@ -255,3 +255,23 @@ Resultado: 12 posibles torres nuevas y 29 cambios grandes, uno por edificio; 40 
 - Una foto sirve para un edificio si está a 40 m o menos y mira hacia él (60° como máximo), o si es panorámica. Con eso, 7.434 de 7.762 edificios sin pisos (96%) y 1.160 de 1.186 de prioridad alta tienen foto.
 - Elegir la más reciente daba fotos malas: la de la torre de 28 pisos (way 1564169658) estaba tapada por un estacionamiento de bicicletas. Ahora se ordena por fecha, ángulo, distancia (12–35 m) y el `quality_score` de Mapillary, pedido para los 6 mejores candidatos de cada edificio. En una muestra de 8 edificios de prioridad alta, 6 fotos muestran bien la fachada; las panorámicas abren apuntando al edificio con el parámetro `x` del visor (no se pudo comprobar sin navegador con sesión).
 - El enlace al editor ahora pone las opciones después de `#`: openstreetmap.org solo pasa a iD los parámetros del hash (`hashtags`, `comment`, `photo_overlay`, `photo`), según `app/assets/javascripts/edit/id.js.erb`. Antes, `hashtags` y `comment` iban en la consulta y probablemente se perdían.
+
+## Heights in the 3D model: Google Open Buildings 2.5D Temporal (2026-12-27)
+
+Year 2023, CC BY 4.0, one pixel every 0.5 m (resolves about 4 m), heights capped at 100 m. Each building takes the median of the pixels inside its outline. `python scripts/enrich_city_tiles.py --check` compares it with 997 buildings that have counted floors:
+
+| Counted floors | Within 2 floors |
+|---|---|
+| 1–3 | 86% |
+| 4–5 | 79% |
+| 6–8 | 38% |
+| 9–12 | 32% |
+| 13–20 | 27% |
+| 21+ | 10% |
+
+- Overall 60% within 2 floors, mean error 3.6. Counted buildings lean tall; weighted to the city's own mix it is about 75%.
+- Of six readings of the raster the median was the best. A higher percentile helps towers and spoils houses.
+- Marking buildings whose upper tenth reaches 24 m catches 320 of 355 with 8+ floors, and also 134 of 642 lower ones. These are the ones to count first (2,623).
+- Coverage in the 3D city: 1,001 counted, 37,673 estimated and 506 unknown. Before: 6,910 known and 31,269 unknown.
+
+**Decision:** used to draw buildings and to choose what to count first, always labelled as an estimate. Not used for colindancia or the "tall buildings nearby" card, and never written to OpenStreetMap.
