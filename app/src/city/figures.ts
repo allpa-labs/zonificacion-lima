@@ -5,7 +5,7 @@ import { FLOOR, How, type Building } from './types.ts';
 
 const LOST = '#3a4270', GRID = '#cdb9a0';
 /** Height classes: upper floor of each, and its colour. Size says the same thing, so colour is never alone. */
-export const CLASSES: { to: number; c: string }[] = [{ to: 2, c: '#dcab34' }, { to: 5, c: '#6f9a3c' }, { to: 9, c: '#2f8199' }, { to: 15, c: '#1f4f45' }, { to: Infinity, c: '#c2492b' }];
+export const CLASSES: { to: number; c: string }[] = [{ to: 2, c: '#a9aca0' }, { to: 5, c: '#6f9a3c' }, { to: 9, c: '#2f8199' }, { to: 15, c: '#1f4f45' }, { to: Infinity, c: '#c2492b' }];
 export const classOf = (floors: number) => CLASSES.findIndex((c) => floors <= c.to);
 const f1 = (v: number) => (Math.round(v * 10) / 10).toString();
 const circle = (x: number, y: number, r: number, c: string, a = 1, k = '') => `<circle${k && ` class="${k}"`} cx="${f1(x)}" cy="${f1(y)}" r="${f1(r)}" fill="${c}"${a < 1 ? ` fill-opacity="${a}"` : ''}/>`;

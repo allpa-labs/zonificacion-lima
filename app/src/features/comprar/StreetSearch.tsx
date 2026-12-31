@@ -21,7 +21,7 @@ export function StreetSearch({ onPicked }: { onPicked: () => void }) {
     const map = mapRef.current, s = useApp.getState();
     if (!D || !map) return;
     close(); setQ(`${it.n}${n ? ' ' + n : ''} — ${it.d}`); setMsg('');
-    useApp.setState({ example: false }); s.clearSelection(); hideSheet();
+    s.leaveExample(); s.clearSelection(); hideSheet();
     map.setFilter('st-hl', ['in', ['get', 'n'], ['literal', it.names]]);
     const ad = n ? addrFind(D, it, +n) : null;
     if (ad && ad.n === +n!) { // the building with that number in OpenStreetMap: select it

@@ -16,6 +16,7 @@ import { feedback, hideSheet, phone, showMap, useToast } from './ui/feedback';
 import { PlaceCard } from './ui/PlaceCard';
 import { Sources } from './ui/Sources';
 import { Tabs } from './ui/Tabs';
+import { altoURL } from './ui/links';
 import { IconLocate } from './ui/icons';
 
 const GEO_HELP = 'Si estás en tu edificio, el mapa te lleva directo a él.';
@@ -57,6 +58,8 @@ export function App() {
           useApp.setState((st) => ({ form: { ...st.form, fl: Q.f || '', lot: Q.lot || '', w: Q.w || '', vis: Q.vis, park: Q.park } }));
           map?.jumpTo({ center: Q.p, zoom: 16 });
           s.select(Q.p, 'link');
+          // the 3D model links to the list of papers, which is far down
+          if (new URLSearchParams(location.search).has('pedir')) afterRender(() => { useApp.getState().setDetent('full'); document.getElementById('pedir')?.scrollIntoView({ block: 'start' }); });
         } else {
           useApp.setState((st) => ({ form: { ...st.form, fl: '10' }, example: true }));
           map?.jumpTo({ center: [-77.0505, -12.0935], zoom: 14.6 });
@@ -134,7 +137,7 @@ export function App() {
         <section className={`view${view === 'mapear' ? ' on' : ''}`} id="v-mapear"><MapearView /></section>
         <section className={`view${view === 'bordes' ? ' on' : ''}`} id="v-bordes"><BordesView /></section>
         <p className="about">Magdalena del Mar, Jesús María y San Isidro. Zonificación vigente del IMP con las ordenanzas convertidas en reglas, y la fuente de cada cifra.</p>
-        <p className="more"><a href="./modelo.html">El barrio en 3D</a><a href="./cambios.html">Cambios de zonificación</a></p>
+        <p className="more"><a href={cur?.d ? altoURL(cur.p, { name: cur.street }) : './modelo.html'}>El barrio en 3D</a><a href="./cambios.html">Cambios de zonificación</a></p>
         <Sources />
       </aside>
     </div>

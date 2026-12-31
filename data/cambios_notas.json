@@ -1,6 +1,6 @@
 {
   "2670": {
-    "titulo": "Camino Real suma viviendas",
+    "titulo": "Camino Real: vivienda y uso mixto",
     "publicada": "2024-11-13",
     "oficial": "https://busquedas.elperuano.pe/dispositivo/NL/2342836-1",
     "dice": [
@@ -8,6 +8,7 @@
       "Pide estudios de impacto ambiental y vial antes de construir."
     ],
     "falta": "La altura está en un anexo que no hemos podido leer. La prensa habla de cuatro edificios de 55 metros, unos 18 pisos.",
+    "postura": "La Municipalidad de San Isidro lo rechaza, según Perú21 y Diario UNO.",
     "prensa": [
       { "medio": "Perú21", "url": "https://peru21.pe/lima/san-isidro-rechaza-edificios-de-18-pisos-que-municipalidad-de-lima-autoriza/" },
       { "medio": "Diario UNO", "url": "https://diariouno.pe/2025/07/09/san-isidro-rechaza-cambio-de-zonificacion-por-torres-de-18-pisos/" }

@@ -1,6 +1,6 @@
 // The loaded data with a bounding box on every feature, and the spatial lookups the engine uses.
-import { bb, inPoly, KX, KY, lineD } from './geometry';
-import type { Dataset, FC, Feature, LineGeometry, LngLat, OsmProps, PolyGeometry, RawData } from './types';
+import { bb, inPoly, KX, KY, lineD } from './geometry.ts';
+import type { Dataset, FC, Feature, LineGeometry, LngLat, OsmProps, PolyGeometry, RawData } from './types.ts';
 
 const INDEXED = ['zoning', 'plan', 'roads', 'streets', 'changes', 'districts', 'soil', 'osm'] as const;
 

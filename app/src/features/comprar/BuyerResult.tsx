@@ -2,6 +2,7 @@
 import { carsOf } from '../../city/flow.ts';
 import { assess, rangeTxt, visRoute, zoneLead, type Assessment, type Ctx, type Outcome, type Route } from '../../domain/engine';
 import { fmt } from '../../domain/geometry';
+import { homeShare } from '../../city/lot';
 import { impact } from '../../domain/impact';
 import { at } from '../../domain/dataset';
 import type { Dataset, Inputs, Rules } from '../../domain/types';
@@ -83,7 +84,7 @@ function ImpactCard({ D, R, c, o, F, inp, a }: { D: Dataset; R: Rules; c: Ctx; o
   return (
     <div className="card">
       <h3>Lo que suma este edificio al barrio</h3>
-      <p className="soft">Lote de {m.lot} m²{inp.lot ? '' : ' (referencia: escribe el tuyo arriba)'}. Estimado, no un dato del proyecto.</p>
+      <p className="soft">Lote de {m.lot} m²{inp.lot ? '' : ' (referencia: escribe el tuyo arriba)'}. Estimado, no un dato del proyecto.{homeShare(c.z) < 1 ? ' En zona comercial contamos la mitad como vivienda.' : ''}</p>
       <div style={{ overflowX: 'auto' }}>
         <table className="imp">
           <tbody>
@@ -133,7 +134,7 @@ export function BuyerResult({ D, R, cur, inp, F, example, onFill, onVis }: Buyer
       <div className="card"><LocationList D={D} R={R} c={c} /></div>
       <div className="card"><h3>Cómo llegamos a esa cifra</h3><Steps o={o} /><OrdinanceTable o={o} /></div>
       <div className="card">
-        <h3>Antes de firmar, pide</h3>
+        <h3 id="pedir">Antes de firmar, pide</h3>
         {v.c === 'over' ? <p style={{ margin: '0 0 6px' }}>Si vas a comprar: no pagues nada antes de ver la licencia.</p> : null}
         <ol className="steps">
           <li>El número de licencia de edificación y su modalidad. Si la constructora no lo da, pídelo a la municipalidad por la <Ext href={TRANSP_URL}>Ley de Transparencia (Ley 27806)</Ext>.</li>

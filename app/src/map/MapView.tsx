@@ -123,14 +123,14 @@ export function MapView({ events, children }: { events: MapEvents; children?: Re
         if (f) { s.setBorder({ kind: 'point', p: f.properties! }); ev.current.onBorder(); }
         return;
       }
-      useApp.setState({ example: false });
+      s.leaveExample();
       s.select([e.lngLat.lng, e.lngLat.lat], 'tap');
       ev.current.onSelect('tap');
     });
     geo.on('geolocate', (e: any) => {
       const s = useApp.getState();
       if (!ready || s.view === 'bordes') return;
-      useApp.setState({ example: false });
+      s.leaveExample();
       s.select([e.coords.longitude, e.coords.latitude], 'geo');
       ev.current.onSelect('geo');
     });

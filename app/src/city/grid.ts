@@ -29,7 +29,8 @@ export function decode(x: number, y: number, size: number, raw: RawTile, facts: 
       const area = ringArea(r) - (i ?? []).reduce((a, q) => a + ringArea(q), 0);
       return {
         r, i, h, area, how: b.s, ...(b.o ? { osm: b.o } : {}), ...(b.p ? { photo: b.p } : {}), ...(b.q ? { first: true } : {}), zone: b.z, floorsAllowed: b.tb, floorsMost: b.tm ?? b.tb,
-        allowed: b.tb && area > SMALLEST_LOT ? grownTo(h, b.tb) : h,
+        ...(b.tb ? { fits: b.g ?? b.tb } : {}), ...(b.e ? { guessed: true } : {}), ...(b.x ? { uncoded: true } : {}),
+        allowed: b.tb && area > SMALLEST_LOT ? grownTo(h, b.g ?? b.tb) : h,
         sun: f && { now: f[0] / 10, then: f[1] / 10, lost: f[2] / 10 },
       };
     }),

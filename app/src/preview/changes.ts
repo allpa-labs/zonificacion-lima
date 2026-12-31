@@ -4,7 +4,7 @@ import { FAMILY_NAME } from './words.ts';
 
 export interface ChangeNote {
   titulo: string; /** day it was published */ publicada?: string; /** its official text */ oficial?: string;
-  /** what the ordinance says, in our words, and what we could not read */ dice: string[]; falta?: string;
+  /** what the ordinance says, in our words, and what we could not read */ dice: string[]; falta?: string; /** what the district says of it, and who reports that */ postura?: string;
   prensa?: { medio: string; url: string }[];
   /** volumes to imagine it: longitude, latitude, width, depth in metres and turn in degrees */
   ejemplo?: { pisos: number; nota: string; torres: [number, number, number, number, number][] };
@@ -17,7 +17,7 @@ export const loadChanges = (base = './data/'): Promise<Change[]> => (asked ??= f
 
 /** Zone codes in everyday words. Two codes of one family keep their code, or the change would read as none. */
 export function changeName(c: Change): string {
-  if (c.note) return c.note.titulo; if (!c.from) return c.what!;
+  if (c.note) return c.note.titulo; if (!c.from) return c.near ? `${c.near}: ${c.what!.charAt(0).toLowerCase()}${c.what!.slice(1)}` : c.what!;
   const a = FAMILY_NAME[familyOf(c.from)], b = FAMILY_NAME[familyOf(c.to)];
   return a === b ? `${a}: ${c.from} a ${c.to}` : `De ${a.toLowerCase()} a ${b.toLowerCase()}`;
 }

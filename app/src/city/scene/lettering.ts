@@ -41,7 +41,7 @@ export class Lettering {
       if (Math.cos(t) * (k.turned ? -1 : 1) < -0.06) k.turned = !k.turned; if (k.turned) t += Math.PI;
       const strong = k.n === sight.first;
       pen.save(); pen.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); pen.rotate(t); pen.font = this.font(k.rank);
-      pen.globalAlpha = k.shown * (sight.first && !strong ? 0.35 : 1); pen.lineWidth = 3.5; const text = shortName(k.n); pen.strokeText(text, 0, 0.5);
+      pen.globalAlpha = k.shown * (sight.first && !sight.quiet && !strong ? 0.35 : 1); pen.lineWidth = 3.5; const text = shortName(k.n); pen.strokeText(text, 0, 0.5);
       pen.globalAlpha *= strong || k.rank === 0 ? 0.95 : 0.78; pen.fillText(text, 0, 0.5); pen.restore();
     }
     this.written = this.written.filter((k) => k.on || k.shown > 0);

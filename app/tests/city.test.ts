@@ -53,7 +53,7 @@ describe('source', () => {
   });
   it('refuses tiles of another version, and recovers from a failed load', async () => {
     await expect(new StaticCity('x', 10, (async () => ({ ok: true, json: async () => ({ ...ix, v: 99 }) })) as any).index()).rejects.toThrow('version');
-    let n = 0; const s = new StaticCity('x', 10, (async () => (n++ ? { ok: true, json: async () => ix } : { ok: false, status: 500 })) as any);
+    let n = 0; const s = new StaticCity('x', 10, (async () => (n++ > 2 ? { ok: true, json: async () => ix } : { ok: false, status: 500 })) as any, 0);   // three tries, then it says so
     await expect(s.index()).rejects.toThrow('500'); await expect(s.index()).resolves.toBe(ix);
   });
 });
@@ -87,16 +87,16 @@ describe('light', () => {
 });
 
 describe('how a building sits', () => {
-  const near = [...Array(8)].map((_, k) => block(-60 + (k % 4) * 30, k < 4 ? 30 : -40, 10, 10, 9)), at = (floors: number, z = 'RDM', tb: number | undefined = 6) => { const p = proposalOn({ r: rectangle(0, 5, 24, 20) }, floors), e = effectOf(p, near); return healthOf(p, e, besides(p, near, e.replaced), { z, tb }); };
+  const near = [...Array(8)].map((_, k) => block(-60 + (k % 4) * 30, k < 4 ? 30 : -40, 10, 10, 9)), at = (floors: number, z = 'RDM', tb: number | undefined = 6) => { const p = proposalOn({ r: rectangle(0, 5, 24, 20) }, floors), e = effectOf(p, near); return healthOf(p, e, besides(p, near, e.replaced), { z, tb }, !tb ? null : floors <= tb ? 'fits' : 'over'); };
   it('is full when it is like its neighbours, and shrinks as it rises', () => {
     const low = at(3), high = at(24);
     expect(low.scores).toMatchObject({ rule: 100, height: 100 }); expect(low.level).toBe('fits');
     for (const k of ['neighbours', 'open', 'traffic', 'rule', 'height'] as const) { expect(high.scores[k]).toBeLessThanOrEqual(low.scores[k]!); expect(high.scores[k]).toBeGreaterThanOrEqual(0); }
-    expect(high.scores).toMatchObject({ rule: 25, height: 13 }); expect(high.weakest).toBe('height'); expect(high.level).toBe('heavy');
+    expect(high.scores).toMatchObject({ rule: 0, height: 13 }); expect(high.weakest).toBe('rule'); expect(high.heaviest).toBe('height'); expect(high.level).toBe('heavy');
   });
   it('says nothing where there is no data', () => {
     const h = at(6, 'ZRE', 0); expect(h.scores.rule).toBeNull(); expect(h.scores.traffic).toBeNull();
-    const p = proposalOn({ r: rectangle(0, 0, 9, 9) }, 4), e = effectOf(p, []); expect(e.next).toEqual({ n: 0, lost: 0 }); expect(e.open).toBeGreaterThan(0.5); expect(healthOf(p, e, besides(p, []), null)).toMatchObject({ weakest: 'open' });
+    const p = proposalOn({ r: rectangle(0, 0, 9, 9) }, 4), e = effectOf(p, []); expect(e.next).toEqual({ n: 0, lost: 0 }); expect(e.open).toBeGreaterThan(0.5); expect(healthOf(p, e, besides(p, []), null, null)).toMatchObject({ weakest: 'open' });
   });
 });
 

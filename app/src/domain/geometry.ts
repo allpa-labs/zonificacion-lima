@@ -1,5 +1,5 @@
 // Flat-earth geometry in metres around Lima (same constants as the old page and scripts/engine.py).
-import type { BBox, Feature, Geometry, LineGeometry, LngLat, PolyGeometry } from './types';
+import type { BBox, Feature, Geometry, LineGeometry, LngLat, PolyGeometry } from './types.ts';
 
 export const KY = 110540;
 export const KX = (p: LngLat) => 111320 * Math.cos((p[1] * Math.PI) / 180);

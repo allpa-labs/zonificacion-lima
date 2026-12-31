@@ -32,7 +32,7 @@ describe('a link', () => {
   it('ignores what it cannot read and keeps the rest', () => {
     expect(read('v=1,2&p=abc&f=9&e=5;x;1,1&r=0;-77,-12&cambio=<b>&capa=nada&g=900&h=&estilo=x&n=Hola')).toEqual({ name: 'Hola' });
     expect(read('p=2.35,48.85&f=9')).toEqual({});   // another city
-    expect(read('p=-77.05,-12.09&f=99')).toEqual({ place: [-77.05, -12.09] });
+    expect(read('p=-77.05,-12.09&f=99')).toEqual({ place: [-77.05, -12.09], floors: 30, clipped: true });
     expect(read('r=8;-77.05,-12.09;nada').rule).toEqual({ floors: 8, blocks: [[-77.05, -12.09]] });
     expect(read('v=-77.05,-12.09,1,200,5').view).toMatchObject({ distance: 900, tilt: 74 });
   });
@@ -125,5 +125,5 @@ describe('the one-page sheet', () => {
   const say = (o: Partial<Shown>) => JSON.stringify(summaryOf({ ...shown, ...o }));
   it('speaks of today in the present', () => { for (const o of [{}, { spot: { b } }]) expect(say(o)).not.toMatch(/[a-z](ría|rían)\b|creciera|nuevas/i); expect(say({ allowed: true })).toContain('cabrían'); });
   it('names estimates and never invents a value', () => { expect(say({ spot: { b } })).toContain('estimados por satélite'); for (const o of [{}, { spot: { b } }, { allowed: true, around: null }, { around: null }]) expect(say(o)).not.toMatch(/NaN|undefined|Infinity/); });
-  it('compares two rules', () => { const p = ruleOn([b], 12), e = effectOf(p, [b]), s = summaryOf({ ...shown, p, effect: e, versus: versus(p, e, darkToday(p, [b])), blocks: 1 }); expect(s.about).toContain('de 8 a 12 pisos'); expect(s.compare!.rows[0]).toEqual(['Pisos en un lote común', '8', '12']); expect(s.notes.join(' ')).toContain('no una propuesta oficial'); });
+  it('compares two rules', () => { const p = ruleOn([b], 12), e = effectOf(p, [b]), s = summaryOf({ ...shown, p, effect: e, versus: versus(p, e, darkToday(p, [b])), blocks: 1 }); expect(s.about).toContain('de 8 a 12 pisos'); expect(s.compare!.rows[0]).toEqual(['Pisos permitidos', '8', '12']); expect(s.notes.join(' ')).toContain('no una propuesta oficial'); });
 });

@@ -12,7 +12,7 @@ h1,h2,p,ul,ol,dl,dd{margin:0;padding:0}ul,ol{list-style:none}p{color:var(--soft)
 .alto{--c:36px;position:relative;height:100%}
 main{position:absolute;inset:0;overflow:hidden}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none;outline-offset:-3px}canvas:active{cursor:grabbing}canvas.names{pointer-events:none}
-main>header{position:absolute;left:20px;top:20px;display:flex;align-items:center;gap:8px;z-index:4}h1{display:grid;place-items:center;height:var(--c);padding:0 12px 1px;border-radius:11px;background:var(--ink);color:var(--card);font-size:17px;font-weight:600;letter-spacing:-.04em;line-height:1}
+main>header{position:absolute;left:20px;top:20px;display:flex;align-items:center;gap:8px;z-index:4}h1 a{color:inherit;text-decoration:none}h1{display:grid;place-items:center;height:var(--c);padding:0 12px 1px;border-radius:11px;background:var(--ink);color:var(--card);font-size:17px;font-weight:600;letter-spacing:-.04em;line-height:1}
 .note,.linebar{position:absolute;left:calc((100% - 304px)/2);transform:translateX(-50%);border-radius:99px;background:var(--glass);box-shadow:var(--lift);white-space:nowrap}
 .note{bottom:142px;padding:5px 12px;color:var(--ink);font-size:12px;pointer-events:none}
 .alto:has(.stack[data-open=true]) .note{opacity:0}
@@ -133,6 +133,12 @@ details{font-size:12px}summary{cursor:pointer;color:var(--soft);padding:3px 0}de
 
 /* no room beside the dock: the looks rise above it */
 @media(max-width:1180px) and (min-width:801px){[data-mine=false] .stack{bottom:144px}[data-mine=false] .stack[data-open=true]{bottom:166px}}
+/* the day of the year under the sun, north and scale, and what did not arrive */
+.arc>label{position:relative;display:block}.arc{padding-bottom:6px}.days{display:flex;justify-content:space-between;margin:5px -4px 0}.days button{flex:1;padding:3px 0;border-radius:7px;font-size:12px;color:var(--soft)}.days button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+.compass{--scale:60px;position:absolute;left:20px;top:70px;z-index:2;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink);pointer-events:none;transition:opacity .2s}.compass button{width:32px;height:32px;border-radius:50%;background:var(--glass);box-shadow:var(--lift);color:var(--ink);pointer-events:auto}.compass svg{display:block;width:100%;transform:scaleY(var(--flat,1)) rotate(var(--turn,0rad))}.compass text{font-size:8px;font-weight:600;fill:currentColor}.compass span{position:relative;padding:3px 9px 9px;min-width:calc(var(--scale) + 18px);border-radius:9px;background:var(--glass);box-shadow:var(--lift);white-space:nowrap}.compass i{position:absolute;left:9px;bottom:5px;width:var(--scale);height:4px;border:solid var(--ink);border-width:0 1.5px 1.5px}
+.alto:has(.stack[data-open=true]) .compass{opacity:0}[data-drawing=true] .compass{display:none}
+.note.act{display:flex;gap:8px;pointer-events:auto}.note.act button{font-weight:600;text-decoration:underline}
+.lot label{position:relative;display:block;margin:4px 0 8px}.lot output{display:block;font-size:16px;font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums}.lot input{width:100%;accent-color:var(--ink);margin:4px 0 0}.fit b{color:var(--ink);font-weight:600}
 @media(max-width:960px) and (min-width:801px){.grow{width:auto;flex:1;gap:0 14px}.dock{left:16px;right:320px;transform:none}.search label{width:170px}.tool span{display:none}.tool{padding:0 9px}}
 @media(max-width:800px){
   .alto{--c:40px;display:grid;grid-template-rows:minmax(0,1fr) 39%}main{position:relative;inset:auto}.alto[data-mine=true]{grid-template-rows:minmax(0,1fr) 52%}
@@ -152,3 +158,5 @@ details{font-size:12px}summary{cursor:pointer;color:var(--soft);padding:3px 0}de
   .actions :is(button,a){min-height:42px}.stepper button{width:44px;height:44px}.stepper input{height:44px}.news button{min-height:40px;align-items:center}.sheetbar button{height:42px}.sheetbar .icononly{width:42px;padding:0 12px}.share{position:absolute;right:0;top:calc(100% + 8px)}}
 @media print{@page{size:A4;margin:0}html,body,#root,.alto{height:auto!important;overflow:visible!important;background:#fff}.alto{display:block!important}.alto>:not(.sheet),.sheetbar{display:none!important}.sheet{position:static;padding:0;background:none;overflow:visible;animation:none}.paper{width:210mm;min-height:0;height:296mm;padding:14mm 15mm;box-shadow:none;border-radius:0;overflow:hidden;animation:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media(max-width:960px) and (min-width:801px){.alto[data-mine=true] .stack{bottom:150px}}
+@media(max-width:800px){.compass{left:12px;top:104px}.days button{min-height:26px}}
