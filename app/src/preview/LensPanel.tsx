@@ -2,8 +2,9 @@
 // describes today; only then does it say what would change.
 import { useMemo } from 'react';
 import type { Around } from '../city/around.ts';
+import { carsOf, rough } from '../city/flow.ts';
 import { CLASSES, classOf, lattice, threadOrder, threads } from '../city/figures.ts';
-import type { Family, Look } from '../city/looks.ts';
+import { shade, type Family, type Look } from '../city/looks.ts';
 import { shortName } from '../city/names.ts';
 import type { Lens } from '../city/scene/scene.ts';
 import type { Building } from '../city/types.ts';
@@ -21,6 +22,7 @@ interface Props {
   /** pointed at, from here or from the model; and kept lit by a click */
   at: Point | null; kept: Point | null; onPoint: (p: Point | null) => void; onKeep: (p: Point) => void;
   onStreet: (x: number, y: number) => void;
+  /** cars drive, or stand still */ moving: boolean; onMoving: (on: boolean) => void;
 }
 export function LensPanel({ lens, at, kept, onPoint, onKeep, ...rest }: Props) {
   const row = (p: Point | null) => (p && 'row' in p ? p.row : null);
@@ -29,7 +31,7 @@ export function LensPanel({ lens, at, kept, onPoint, onKeep, ...rest }: Props) {
   const View = lens === 'height' ? Heights : lens === 'streets' ? Streets : Zones;
   return <View {...rest} point={point} />;
 }
-type View = Pick<Props, 'allowed' | 'look' | 'a' | 'onStreet'> & { point: Pointing };
+type View = Pick<Props, 'allowed' | 'look' | 'a' | 'onStreet' | 'moving' | 'onMoving'> & { point: Pointing };
 
 function Zones({ allowed, look, a, point }: View) {
   const sol = look.id === 'sol', items = a.families.map(([f, n]) => ({ id: f as string, name: FAMILY_NAME[f], colour: sol ? look.blocks[f] : LEGEND[f], value: num(n), share: n })), [most, n] = a.families.reduce((x, y) => (y[1] > x[1] ? y : x));
@@ -73,14 +75,17 @@ function Threads({ list, then, b, onPoint }: { list: Building[]; then: boolean; 
   </div>;
 }
 
-function Streets({ allowed, a, point, onStreet }: View) {
-  const list = allowed ? a.streets.added : a.streets.today;
+function Streets({ allowed, look, a, point, onStreet, moving, onMoving }: View) {
+  const list = allowed ? a.streets.added : a.streets.today, cars = list.length ? carsOf(list[0].v) : null;
   return <>
     <h2>{allowed ? '¿Qué calles se llenarían primero?' : '¿Por dónde sale el barrio hoy?'}</h2>
     {list.length ? <>
       <Headline value={shortName(list[0].n)}>{allowed ? 'recibiría los viajes de más viviendas nuevas' : 'es la salida de más viviendas'}</Headline>
-      <Ranking {...point} rows={list.map((s) => ({ id: s.n, name: shortName(s.n), value: s.v, text: `${allowed ? '+' : ''}${num(s.v)}`, onClick: () => onStreet(s.x, s.y) }))} />
-      <p>{allowed ? 'Viviendas nuevas que saldrían por ahí hacia la avenida más cercana, si todo creciera hasta lo permitido. Compara calles; no cuenta autos.' : 'Viviendas que tienen ahí su camino más corto a una avenida. Las estimamos por los pisos de hoy, o dos donde nadie los ha contado. No cuenta autos.'}</p>
+      <Ranking {...point} rows={list.map((s) => ({ id: s.n, name: shortName(s.n), value: s.v, text: `${allowed ? '+' : ''}${num(rough(s.v))} viv.`, onClick: () => onStreet(s.x, s.y) }))} />
+      <p>{allowed ? 'Viviendas nuevas que saldrían por ahí hacia una avenida, si todo creciera hasta lo permitido.' : 'Viviendas que salen por ahí hacia una avenida, según el censo y los pisos de hoy.'}</p>
+      <p>En {shortName(list[0].n)} {allowed ? 'serían' : 'son'} entre {num(cars![0])} y {num(cars![1])} autos {allowed ? 'más ' : ''}en la hora punta, solo de viviendas.</p>
     </> : <p>{allowed ? 'Aquí ninguna calle recibiría muchas viviendas nuevas.' : 'Aquí pocas viviendas necesitan una calle para llegar a la avenida.'}</p>}
+    <ul className="legend inline pair"><li><i style={{ background: shade(look.lost) }} />Viviendas de hoy</li>{allowed && <li><i style={{ background: look.added }} />Viviendas nuevas</li>}<li><i style={{ background: look.ink }} />De paso, ilustrado</li></ul>
+    <p><button className="text" aria-pressed={!moving} onClick={() => onMoving(!moving)}>{moving ? 'Pausar los autos' : 'Mover los autos'}</button></p>
   </>;
 }

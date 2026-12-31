@@ -1,4 +1,5 @@
 // The Comprar result (old renderBuyer): verdict, routes ladder, VIS, impact, location, steps and what to ask for.
+import { carsOf } from '../../city/flow.ts';
 import { assess, rangeTxt, visRoute, zoneLead, type Assessment, type Ctx, type Outcome, type Route } from '../../domain/engine';
 import { fmt } from '../../domain/geometry';
 import { impact } from '../../domain/impact';
@@ -70,6 +71,8 @@ function VisCard({ D, R, c, o, F, rt, inp, onVis }: { D: Dataset; R: Rules; c: C
   );
 }
 
+/** Cars that leave in the busiest hour, the same range as in 3D. */
+const peak = (homes: number) => { const [a, b] = carsOf(Math.max(0, homes)); return a === b ? String(b) : `${a} a ${b}`; };
 const num = (v: number) => (v >= 100 ? Math.round(v) : fmt(Math.round(v * 10) / 10));
 function ImpactCard({ D, R, c, o, F, inp, a }: { D: Dataset; R: Rules; c: Ctx; o: Outcome; F: number | null; inp: Inputs; a: Assessment }) {
   const m = impact(D, R, c, o, F, inp, a), I = R.impact;
@@ -85,14 +88,14 @@ function ImpactCard({ D, R, c, o, F, inp, a }: { D: Dataset; R: Rules; c: Ctx; o
         <table className="imp">
           <tbody>
             <tr><th></th><th className="r">Norma base<br />{m.base} pisos</th>{m.b ? <><th className="r">Anunciado<br />{F} pisos</th><th className="r">Diferencia</th></> : null}</tr>
-            {tr('Departamentos', 'x', '')}{tr('Residentes', 'p', '')}{tr('Autos', 'car', '')}{tr('Agua al día', 'w', ' m³')}
+            {tr('Departamentos', 'x', '')}{tr('Residentes', 'p', '')}{tr('Autos estacionados', 'car', '')}<tr><td>Autos en una hora punta</td><td className="r">{peak(m.a.x)}</td>{m.b ? <><td className="r">{peak(m.b.x)}</td><td className="d"><span className="delta">+{peak(m.b.x - m.a.x)}</span></td></> : null}</tr>{tr('Agua al día', 'w', ' m³')}
           </tbody>
         </table>
       </div>
       <p style={{ margin: '8px 0 0' }}>La zonificación fija cuánta gente y cuántos autos se esperan en cada manzana. Lo que se construye por encima suma carga a la misma calle, a la misma salida de garaje y a la misma red de agua, en una ciudad del desierto.</p>
       {m.soil ? <p style={{ margin: '8px 0 0' }}><b>Suelo: {m.soil.sz}.</b> {m.soil.t}{m.soil.risk >= 2 ? ' ' + R.soil.ask : ''}<span className="src">{R.soil.src}</span></p> : null}
       <details>
-        <summary>Cómo lo calculamos</summary><p>{I.src.assume}</p><p>{I.src.people}</p><p>{I.src.water}</p>
+        <summary>Cómo lo calculamos</summary><p>{I.src.assume}</p><p>{I.src.people}</p><p>{I.src.water}</p><p>Autos en una hora punta: entre 0.18 (Lima centro, JICA 2012) y 0.38 (Estados Unidos, ITE 221) por departamento.</p>
         {inp.vis ? <p>Si es VIS, la norma pide como mínimo 1 estacionamiento por cada 3 viviendas (Ord. 2361-2021, art. 5.2).</p> : null}
       </details>
     </div>

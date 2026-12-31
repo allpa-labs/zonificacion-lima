@@ -7,9 +7,9 @@ import { cellAt, perHa } from '../domain/crowding';
 import type { Day } from '../domain/daylight';
 import type { Ctx } from '../domain/engine';
 import { fmt } from '../domain/geometry';
-import { edgeNear, exitNear, hourFactor } from '../domain/traffic';
 import type { Dataset, Rules } from '../domain/types';
 import { buildingAt } from '../map/layers/analysis';
+import { trafficAt, type Near } from '../map/layers/traffic';
 import { sunAsync } from '../state/compute';
 import { formFloors, useApp, type Analysis } from '../state/store';
 import { NO_DATA_COLOR, ZC } from './palette';
@@ -22,19 +22,17 @@ export interface PlaceMetrics {
   today: { floors: number | null; src: 'osm' | 'estimado' | 'none' } | null;
   sun: { hoy: number; max: number } | null;
   crowd: { hoy: number; max: number } | null;
-  cars: { hoy: number; max: number } | null;
 }
 
 export function placeMetrics(D: Dataset, M: Model | null, c: Ctx): PlaceMetrics {
   const a = allowedAt(D, c.p), b = buildingAt(M, c.p);
-  if (!M) return { allowed: a.floors, zone: a.zone, today: null, sun: null, crowd: null, cars: null };
-  const cell = cellAt(M.grid, c.p), e = edgeNear(M.G, M.flows, c.p, 80) ?? exitNear(M.G, M.flows, c.p);
+  if (!M) return { allowed: a.floors, zone: a.zone, today: null, sun: null, crowd: null };
+  const cell = cellAt(M.grid, c.p);
   return {
     allowed: a.floors, zone: a.zone,
     today: b ? { floors: b.floors, src: b.src } : null,
     sun: null,
     crowd: cell ? { hoy: perHa(cell.hoy, M.grid.size), max: perHa(cell.max, M.grid.size) } : null,
-    cars: e ? { hoy: e.hoy, max: e.max } : null,
   };
 }
 
@@ -52,6 +50,21 @@ function Metric({ k, label, hoy, max, fmtv, on, est }: { k: Analysis; label: str
     </button>
   );
 }
+const span = ([a, b]: [number, number]) => (b < 1 ? '0' : a === b ? r0(b) : `${r0(a)}–${r0(b)}`);
+/** A side street has a range of cars. An avenue has the speed somebody measured, or nothing we can stand behind. */
+function Traffic({ near, loading, on }: { near: Near | null; loading: boolean; on: boolean }) {
+  const setAnalysis = useApp((s) => s.setAnalysis);
+  if (loading) return <Wait label="Tráfico" />;
+  if (!near) return null;
+  const { avenue, speed, today, all } = near;
+  return (
+    <button className={`metric${on ? ' on' : ''}`} aria-pressed={on} onClick={() => setAnalysis(on ? 'none' : 'trafico')} title={`${on ? 'Ocultar' : 'Ver'} en el mapa (${avenue ? 'de paso' : 'aproximado'})`}>
+      <span className="ml">{!avenue ? 'Autos/h, punta' : speed ? 'Velocidad, km/h' : 'Tráfico'}</span>
+      <span className="mv">{!avenue ? span(today) : speed ? `${speed.mean[0]}–${speed.mean[1]}` : 'De paso'}</span>
+      <span className="md">{!avenue ? (String(all) === String(today) ? 'solo de sus viviendas' : <><b>{span(all)}</b> con lo permitido</>) : speed ? `promedio; ${speed.worst} en lo peor` : 'no hallamos un conteo'}</span>
+    </button>
+  );
+}
 const Wait = ({ label }: { label: string }) => (
   <div className="metric wait" aria-busy="true" aria-label={`${label}: calculando`}><span className="ml">{label}</span><span className="sk v" /><span className="sk d" /></div>
 );
@@ -66,6 +79,7 @@ function shareURL(p: [number, number], fl: string, example: boolean) {
 export function PlaceCard({ D, R, cur }: { D: Dataset; R: Rules; cur: Ctx }) {
   const model = useApp((s) => s.model), day = useApp((s) => s.day), analysis = useApp((s) => s.analysis), clear = useApp((s) => s.clearSelection);
   const form = useApp((s) => s.form), fl = form.fl, view = useApp((s) => s.view), example = useApp((s) => s.example);
+  const roads = useApp((s) => s.roads), rush = useApp((s) => s.rush);
   const m0 = useMemo(() => placeMetrics(D, model, cur), [D, model, cur]);
   // sun hours come from the worker, a moment later
   const [sun, setSun] = useState<PlaceMetrics['sun']>(null);
@@ -76,7 +90,7 @@ export function PlaceCard({ D, R, cur }: { D: Dataset; R: Rules; cur: Ctx }) {
     sunAsync(cur.p, day).then((r) => { if (live && r) setSun(r); });
     return () => { live = false; };
   }, [model, cur, day]);
-  const m = { ...m0, sun };
+  const m = { ...m0, sun }, near = useMemo(() => (roads ? trafficAt(roads, cur.p, rush) : null), [roads, cur, rush]);
   const zname = cur.z ? R.zone_names?.[cur.z] ?? cur.z : 'Sin zona';
   const src = m.today?.src === 'osm' ? 'OpenStreetMap' : m.today?.src === 'estimado' ? 'Estimado por satélite' : null;
   const share = async () => {
@@ -122,10 +136,10 @@ export function PlaceCard({ D, R, cur }: { D: Dataset; R: Rules; cur: Ctx }) {
         <div className="metrics">
           {m.sun ? <Metric k="sol" label={sunLabel} hoy={m.sun.hoy} max={m.sun.max} fmtv={hrs} on={analysis === 'sol'} est="estimado" /> : <Wait label={sunLabel} />}
           {m.crowd ? <Metric k="densidad" label="Habitantes / ha" hoy={m.crowd.hoy} max={m.crowd.max} fmtv={r0} on={analysis === 'densidad'} est="estimado" /> : null}
-          {m.cars ? <Metric k="trafico" label="Autos, punta" hoy={m.cars.hoy} max={m.cars.max} fmtv={r0} on={analysis === 'trafico'} est="simulado" /> : null}
+          <Traffic near={near} loading={!roads} on={analysis === 'trafico'} />
         </div>
       ) : (
-        <div className="metrics"><Wait label={sunLabel} /><Wait label="Habitantes / ha" /><Wait label="Autos, punta" /></div>
+        <div className="metrics"><Wait label={sunLabel} /><Wait label="Habitantes / ha" /><Wait label="Tráfico" /></div>
       )}
       {cur.d ? (
         <nav className="to3d" aria-label="En 3D">

@@ -1,5 +1,5 @@
 // One typed record per OpenStreetMap building outline: today's height and where it comes from, the zone it sits
-// in, and what zoning allows on it (the ghost). The analysis layers (daylight, crowding, traffic) read only this.
+// in, and what zoning allows on it (the ghost). The analysis layers (daylight, crowding) read only this.
 import { at } from './dataset';
 import { bb, inPoly, KX, KY } from './geometry';
 import type { BBox, Dataset, Feature, LngLat, OsmProps, PolyGeometry, Rules } from './types';

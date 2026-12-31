@@ -1,5 +1,6 @@
 // Fetches data.json (with a progress message, it is ~2 MB) and rules.json, and indexes the data.
 import { indexDataset, indexFC } from '../domain/dataset';
+import type { RoadFile } from '../city/roads.ts';
 import type { Addresses, Dataset, FC, OsmProps, PolyGeometry, Rules } from '../domain/types';
 
 export async function getJSON<T = any>(url: string, label: string, onProgress: (msg: string) => void): Promise<T> {
@@ -31,3 +32,5 @@ export const loadTodo = (base: string) => getJSON<FC<OsmProps, PolyGeometry>>(ba
 export const loadAddresses = (base: string) => fetch(base + 'addresses.json').then((r) => (r.ok ? (r.json() as Promise<Addresses>) : null));
 /** Estimated heights from satellite images for the buildings without floors (scripts/enrich_city_tiles.py). */
 export const loadEst = (base: string) => fetch(base + 'heights_est.json').then((r) => (r.ok ? (r.json() as Promise<Record<string, number>>) : null));
+/** Streets with the homes that leave through each (scripts/build_roads.py, app/scripts/city-facts.ts). */
+export const loadRoads = (base: string) => fetch(base + 'roads.json').then((r) => (r.ok ? (r.json() as Promise<RoadFile>) : null));

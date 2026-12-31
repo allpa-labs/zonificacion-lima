@@ -6,7 +6,7 @@ import { shadows, sunAt, sunHours, type Day } from '../domain/daylight';
 import type { Dataset, LngLat, Rules } from '../domain/types';
 
 export type Req =
-  | { k: 'build'; D: Pick<Dataset, 'zoning' | 'plan' | 'osm' | 'todo' | 'streets' | 'roads'>; R: Rules; est: HeightEstimates | null }
+  | { k: 'build'; D: Pick<Dataset, 'zoning' | 'plan' | 'osm' | 'todo'>; R: Rules; est: HeightEstimates | null }
   | { k: 'shadows'; day: Day; hour: number; max: boolean }
   | { k: 'sun'; p: LngLat; day: Day };
 

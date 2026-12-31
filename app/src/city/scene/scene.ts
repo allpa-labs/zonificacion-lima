@@ -2,12 +2,13 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { around, type Key } from '../grid.ts';
-import { BESIDE, effectOf, under as beneath, volumes, type Effect, type Proposal } from '../facts.ts';
+import { BESIDE, effectOf, footprintArea, under as beneath, volumes, type Effect, type Proposal } from '../facts.ts';
 import { CLASSES, classOf, FAMILY_HUE } from '../figures.ts';
-import { routeFrom, waysOut, type Route, type Ways } from '../flow.ts';
+import { Cars, Kind, SIZE } from '../cars.ts';
+import { homesIn, routeFrom, waysOut, type Route, type Ways } from '../flow.ts';
 import { ruleOf } from '../block.ts';
 import { cellAt, inShape as inside, raster, sunDir, type Raster } from '../light.ts';
-import { FAMILIES, LOOKS, type Family, type Look } from '../looks.ts';
+import { FAMILIES, LOOKS, shade, type Family, type Look } from '../looks.ts';
 import { chains, type Box } from '../names.ts';
 import type { CitySource } from '../source.ts';
 import { CELLS, FLOOR, How, type Building, type CityIndex, type Tile } from '../types.ts';
@@ -63,7 +64,7 @@ export class CityScene {
   private mine = new THREE.Group();
   private dots: THREE.Mesh | null = null;
   private U: Record<string, THREE.IUniform>;
-  private M: Record<'solid' | 'ground' | 'line' | 'depth' | 'height' | 'mask' | 'profile' | 'dot' | 'stream' | 'count', THREE.ShaderMaterial>;
+  private M: Record<'solid' | 'ground' | 'line' | 'depth' | 'height' | 'mask' | 'profile' | 'dot' | 'stream' | 'count' | 'car', THREE.ShaderMaterial>;
   private sunCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 10, 4000);
   private topCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1000);
   private shadowRT: THREE.WebGLRenderTarget;
@@ -85,7 +86,7 @@ export class CityScene {
     this.U = {
       uGrow: v(0), uSunView: v(new THREE.Matrix4()), uFocus: v(new THREE.Vector2()), uFade: v(new THREE.Vector2(this.radius * 0.8, this.radius * 0.98)), uOwn: v(0), uPlan: v(0), uTall: v(400), uDigits: v(null),
       uSun: v(new THREE.Vector3(0, 0, 1)), uShadowMap: v(depth), uTexel: v(1 / px), uHeights: v(this.heightRT.texture), uArea: v(new THREE.Vector4()),
-      uPick: v(new THREE.Vector4()), uPickHue: v(new THREE.Color()), uPickRaw: v(new THREE.Color()), uRing: v(new THREE.Vector4(0, 0, 0, 0)), uLens: v(0), uLoss: v(0), uLimit: v(0), uMask: v(this.maskRT.texture), uPx: v(new THREE.Vector2()),
+      uPick: v(new THREE.Vector4()), uPickHue: v(new THREE.Color()), uPickRaw: v(new THREE.Color()), uRing: v(new THREE.Vector4(0, 0, 0, 0)), uLens: v(0), uLoss: v(0), uLimit: v(0), uMask: v(this.maskRT.texture), uPx: v(new THREE.Vector2()), uSwell: v(1), uCars: v(SIZE.map(() => new THREE.Color())), uSize: v(SIZE.map(([l, w], k) => new THREE.Vector3(l, w, k === Kind.bus ? 3 : k === Kind.combi || k === Kind.truck ? 2.3 : 1.5))),
       ...Object.fromEntries(['uPaper', 'uInk', 'uShade', 'uAdded', 'uLost', 'uOver', 'uWall', 'uRoof'].map((k) => [k, v(new THREE.Color())])),
       ...Object.fromEntries(['uAo', 'uShadow', 'uHatch', 'uFloors', 'uEdges', 'uProfile'].map((k) => [k, v(0)])),
     };
@@ -95,6 +96,7 @@ export class CityScene {
       solid: mat(S.SOLID_VERT, S.SOLID_FRAG), ground: mat(S.GROUND_VERT, S.GROUND_FRAG, { depthWrite: false, depthTest: false }),
       line: mat(S.LINE_VERT, S.LINE_FRAG, over), depth: mat(S.DEPTH_VERT, S.DEPTH_FRAG, { side: THREE.DoubleSide, colorWrite: false }),
       height: mat(S.HEIGHT_VERT, S.HEIGHT_FRAG), mask: mat(S.MASK_VERT, S.MASK_FRAG),
+      car: mat(S.CAR_VERT, S.CAR_FRAG),
       stream: mat(S.GROUND_VERT, S.PLAIN_FRAG, over),
       profile: mat(S.QUAD_VERT, S.PROFILE_FRAG, { ...over, depthTest: false }), dot: mat(S.DOT_VERT, S.DOT_FRAG, over), count: mat(S.COUNT_VERT, S.COUNT_FRAG, { ...over, depthTest: false }),
     };
@@ -114,7 +116,7 @@ export class CityScene {
     const loop = () => { if (this.stopped) return; requestAnimationFrame(loop); this.frame(); };
     requestAnimationFrame(loop);
   }
-  dispose() { this.stopped = true; for (const k of [...this.tiles.keys()]) this.drop(k); this.controls.dispose(); this.renderer.dispose(); }
+  dispose() { this.stopped = true; clearTimeout(this.tick); for (const k of [...this.tiles.keys()]) this.drop(k); this.controls.dispose(); this.renderer.dispose(); }
 
   /* ---------- what the page can set ---------- */
   goTo(x: number, y: number, reset = false) {
@@ -125,6 +127,7 @@ export class CityScene {
     const l = (this.look = LOOKS.find((q) => q.id === id)!), U = this.U;
     U.uPaper.value = colour(l.paper); U.uInk.value = colour(l.ink); U.uShade.value = colour(l.shade); U.uAdded.value = colour(l.added); U.uLost.value = colour(l.lost); U.uOver.value = colour(this.proposal?.block ? ADDED : l.over); U.uWall.value = colour(l.wall); U.uRoof.value = colour(l.roof);
     U.uAo.value = l.ao; U.uShadow.value = l.shadow; U.uHatch.value = l.hatch; U.uFloors.value = l.floors; U.uEdges.value = l.edges; U.uProfile.value = l.profile;
+    for (const [k, c] of [[Kind.car, l.ink], [Kind.taxi, '#8f9890'], [Kind.combi, '#2b8a7b'], [Kind.bus, '#2b8a7b'], [Kind.truck, '#8b7355'], [Kind.home, shade(l.lost)], [Kind.added, l.added]] as [number, string][]) U.uCars.value[k] = colour(c);
     this.renderer.setClearColor(U.uPaper.value, 1);
     for (const t of this.tiles.values()) if (t) this.dress(t);
     this.redot(); this.dirty = true;
@@ -356,6 +359,42 @@ export class CityScene {
     g.instanceCount = soft.length / 2;
     this.dots = new THREE.Mesh(g, this.M.dot); this.dots.frustumCulled = false; this.dots.renderOrder = 5; this.scene.add(this.dots);
   }
+  /* ---------- cars, only while the question is about streets ---------- */
+  /** false stands still: the reader paused it, or asked their system for less motion */
+  set moving(v: boolean) { this.go = v; this.dirty = true; }
+  private go = true;
+  private cars: Cars | null = null;
+  private fleet: THREE.Mesh | null = null;
+  private carKey = ''; private carAt = 0; private warm = 0; private tick = 0; private changed = 0;
+  /** Once the tiles in view have settled, put cars on their streets. The ones that were there drive on until then. */
+  private garage(now: number) {
+    if (this.lens !== 'streets') { if (this.fleet) { this.scene.remove(this.fleet); this.fleet.geometry.dispose(); this.fleet = null; } this.cars = null; this.carKey = ''; return; }
+    const P = this.proposal, key = `${[...this.tiles.keys()].join()}|${!!this.target}|${P ? `${Math.round(P.x)},${Math.round(P.y)},${P.floors}` : ''}`;
+    if (key !== this.carKey) {
+      if (!this.ready) return;
+      if (!this.changed) this.changed = now;
+      if (this.cars && now - this.changed < 500) { this.again(120); return; }
+      this.changed = 0; this.carKey = key; const grown = !!this.target && !P;
+      this.cars = new Cars(this.loaded().flatMap((t) => t.streets).map((s) => ({ ...s, load: s.today, extra: grown ? s.added : undefined })), 'out', { warm: 0, from: P ? { x: P.x, y: P.y, homes: homesIn(footprintArea(P), P.floors, this.ruleAt(P.x, P.y)?.z) } : undefined }); this.warm = 0;
+    }
+    const C = this.cars; if (!C) return;
+    const still = !this.go || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (this.warm < 14) { for (let i = 0; i < 10; i++) C.step(0.5); this.warm++; if (this.warm < 14) { this.again(0); return; } }
+    else if (!still && now - this.carAt > 25) C.step(Math.min(0.1, (now - this.carAt) / 1000) * Math.max(1, Math.min(5, this.controls.getDistance() / 1500)));
+    this.carAt = now; this.park(C); if (!still) this.again(this.share < 1 ? 45 : 28);
+  }
+  /** Ask for one more frame. */
+  private again(ms: number) { clearTimeout(this.tick); this.tick = window.setTimeout(() => { if (!this.stopped) this.dirty = true; }, ms); }
+  private park(C: Cars) {
+    if (this.fleet && (this.fleet.geometry.attributes.aCar as THREE.InstancedBufferAttribute).count < C.count) { this.scene.remove(this.fleet); this.fleet.geometry.dispose(); this.fleet = null; }
+    if (!this.fleet) {
+      const base = new THREE.BoxGeometry(1, 1, 1).translate(0, 0, 0.5), g = new THREE.InstancedBufferGeometry(); g.index = base.index; g.setAttribute('position', base.attributes.position); g.setAttribute('normal', base.attributes.normal);
+      g.setAttribute('aCar', new THREE.InstancedBufferAttribute(new Float32Array(Math.ceil(C.count * 1.3) * 4), 4).setUsage(THREE.DynamicDrawUsage));
+      this.fleet = new THREE.Mesh(g, this.M.car); this.fleet.frustumCulled = false; this.fleet.renderOrder = 2; this.scene.add(this.fleet);
+    }
+    const a = this.fleet.geometry.attributes.aCar as THREE.InstancedBufferAttribute; (a.array as Float32Array).set(C.data.subarray(0, C.count * 4)); a.needsUpdate = true; (this.fleet.geometry as THREE.InstancedBufferGeometry).instanceCount = C.count;
+    this.U.uSwell.value = Math.max(1, this.controls.getDistance() / 4500);
+  }
   private lettering: Lettering | null = null;
   private covered: Box[] = [];
   private pointed: string | null = null;
@@ -436,7 +475,7 @@ export class CityScene {
     const R0 = U.uRing.value as THREE.Vector4, C = this.circle;
     if (R0.z !== C.r || R0.w !== C.on) { const k = still || force ? 1 : 1 - Math.exp(-dt * 5); R0.z += (C.r - R0.z) * k; R0.w += (C.on - R0.w) * k; if (Math.abs(C.r - R0.z) < 0.1) R0.z = C.r; if (Math.abs(C.on - R0.w) < 0.01) R0.w = C.on; this.dirty = true; }
     if (!this.dirty && !force) return;
-    this.dirty = false;
+    this.dirty = false; this.garage(now);
     if (this.relabel) { this.relabel = false; if (this.lettering) this.lettering.list = chains(this.loaded().flatMap((t) => t.streets)); this.redot(); this.recount(); }
     const c = this.controls.target; c.z = 0; U.uFocus.value.set(c.x, c.y);
     U.uPlan.value = 1 - THREE.MathUtils.smoothstep(this.controls.getPolarAngle(), 0.02, 0.35);

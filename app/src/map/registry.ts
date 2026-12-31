@@ -4,8 +4,9 @@ import type { Dataset } from '../domain/types';
 import { heights, zoneLines, zoning } from './layers/base';
 import { boundary, dispute, tripoints } from './layers/borders';
 import { newBuildings, osm, todo } from './layers/buildings';
-import { buildings3d, crowdLayer, selection, sunLayer, trafficLayer } from './layers/analysis';
+import { buildings3d, crowdLayer, selection, sunLayer } from './layers/analysis';
 import { changes, districts, ring, streetHighlight, streetLabels } from './layers/context';
+import { trafficLayer } from './layers/traffic';
 import type { MapLayerModule, MapViewState } from './types';
 
 export const layers: MapLayerModule[] = [

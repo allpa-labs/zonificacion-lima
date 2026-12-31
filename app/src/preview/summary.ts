@@ -2,7 +2,7 @@
 import type { Around } from '../city/around.ts';
 import { footprintArea, type Beside, type Effect, type Proposal, type Shade } from '../city/facts.ts';
 import { floorsOf } from '../city/figures.ts';
-import { homesIn, TRIPS } from '../city/flow.ts';
+import { carsOf, homesIn } from '../city/flow.ts';
 import type { Versus } from '../city/rule.ts';
 import type { Look } from '../city/looks.ts';
 import { How, type Building } from '../city/types.ts';
@@ -24,13 +24,13 @@ export function summaryOf(o: Shown): Summary {
     const { today: a, changed: b } = o.versus, d = b.homes - a.homes, known = a.homes > 0 || b.homes > 0;
     return { place: o.place, about: `¿Qué cambia si ${o.blocks === 1 ? 'esta manzana pasa' : `estas ${o.blocks} manzanas pasan`} ${a.floors === null ? '' : `de ${a.floors} `}a ${floorsText(b.floors!)}?`,
       value: known ? (d ? `${d > 0 ? '+' : '−'}${num(Math.abs(d))} ${Math.abs(d) === 1 ? 'vivienda' : 'viviendas'}` : 'Las mismas viviendas') : floorsText(b.floors!), says: known ? 'frente a lo que ya permite la regla de hoy' : 'en cada edificio',
-      compare: { heads: ['Regla de hoy', 'Nueva regla'], rows: [['Pisos en un lote común', a.floors === null ? 'Sin fijar' : num(a.floors), num(b.floors!)], ...(known ? [['Viviendas nuevas que cabrían', num(a.homes), num(b.homes)], ['Autos más en la hora punta', `hasta ${num(a.trips)}`, `hasta ${num(b.trips)}`]] as [string, string, string][] : []), ['Vecinos que perderían 1 h de sol o más', num(a.dark), num(b.dark)]] }, key: ruleKey(o.look),
-      notes: ['Es una prueba hecha en Alto, no una propuesta oficial. Supone que todo se construye hasta cada regla.', `Una vivienda ocupa 70 m². Los autos son un máximo con una referencia de Estados Unidos. ${SUN}`, near, SOURCES] };
+      compare: { heads: ['Regla de hoy', 'Nueva regla'], rows: [['Pisos en un lote común', a.floors === null ? 'Sin fijar' : num(a.floors), num(b.floors!)], ...(known ? [['Viviendas nuevas que cabrían', num(a.homes), num(b.homes)], ['Autos más en la hora punta', carsOf(a.homes).map(num).join(' a '), carsOf(b.homes).map(num).join(' a ')]] as [string, string, string][] : []), ['Vecinos que perderían 1 h de sol o más', num(a.dark), num(b.dark)]] }, key: ruleKey(o.look),
+      notes: ['Es una prueba hecha en Alto, no una propuesta oficial. Supone que todo se construye hasta cada regla.', `Una vivienda ocupa 70 m². Los autos van de una cifra de Lima centro (JICA, 2012) a una de Estados Unidos. ${SUN}`, near, SOURCES] };
   }
   if (o.p) {
     const homes = Math.round(homesIn(footprintArea(o.p), o.p.floors, o.rule?.z)), n = o.effect?.lost.size ?? 0;
     const rows: [string, string][] = [['Terreno', `${num(footprintArea(o.p))} m²`], ['La zona permite', o.rule?.tb ? floorsText(o.rule.tb) : 'Sin número fijo']];
-    if (homes) rows.push(['Cabrían', `${num(homes)} viviendas`], ['Autos en la hora punta', `hasta ${num(homes * TRIPS[1])}`]); if (o.beside?.n) rows.push(['Pisos de sus vecinos', `${one(o.beside.floors)} en promedio`]); if (n) rows.push(['Su sombra llega a', `${num(o.effect!.reach)} m`]);
+    if (homes) rows.push(['Cabrían', `${num(homes)} viviendas`], ['Autos en la hora punta', carsOf(homes).map(num).join(' a ')]); if (o.beside?.n) rows.push(['Pisos de sus vecinos', `${one(o.beside.floors)} en promedio`]); if (n) rows.push(['Su sombra llega a', `${num(o.effect!.reach)} m`]);
     return { place: o.place, about: `¿Qué haría aquí ${o.p.parts ? `un grupo de edificios de ${floorsText(o.p.floors)}` : `un edificio de ${floorsText(o.p.floors)}`}?`, value: n ? num(n) : 'Ninguno', says: n ? `${n === 1 ? 'vecino perdería' : 'vecinos perderían'} 1 h de sol o más` : 'de sus vecinos perdería 1 h de sol', rows, key: [[o.look.added, 'Lo que se prueba'], [o.look.lost, 'Pierde 1 h de sol']],
       notes: [...change, o.p.parts && o.change?.note?.ejemplo ? o.change.note.ejemplo.nota : 'Es un edificio de prueba dibujado en Alto, no un proyecto.', SUN, near, SOURCES] };
   }
