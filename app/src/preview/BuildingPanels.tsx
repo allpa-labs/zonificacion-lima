@@ -106,14 +106,14 @@ function reasons(h: Health, p: Proposal, e: Effect, beside: Beside, rule: Rule, 
     neighbours: n ? [`${lost ? num(lost) : 'Ninguno'} de sus ${num(n)} vecinos a 100 m ${lost > 1 ? 'perderían' : 'perdería'} 1 h de sol o más.`, 'El puntaje es el porcentaje que no la pierde.'] : ['No hay vecinos a 100 m.', none],
     open: e.open === null ? ['No hay suelo libre con sol a 100 m.', none] : [`Las calles y el suelo libre a 100 m conservarían ${h.scores.open} % del sol que reciben hoy.`, `Ese porcentaje es el puntaje, con cielo despejado el ${day}.`],
     traffic: h.scores.traffic === null ? ['No calculamos viviendas en esta zona, y sin ellas no estimamos viajes.', none] : [`${num(h.homes)} ${h.homes === 1 ? 'vivienda sumaría' : 'viviendas sumarían'} hasta ${num(h.trips)} viajes en auto en la hora punta.`, `Sin viajes son 100 puntos; con ${TRIPS_MAX} o más, 0. Es una referencia de Estados Unidos: no encontramos una para Lima.`],
-    rule: !j ? [`${quiet(rule).value}. ${quiet(rule).says}.`, none] : [`${j.says}.`, 'Solo mira la altura: no revisa retiros ni estacionamientos. Si cabe son 100 puntos; si depende del lote o el límite es nuestro estimado, 60. Si pasa la norma no puntúa más de 30, aunque sea por un piso.'],
+    rule: !j ? [`${quiet(rule).value}. ${quiet(rule).says}.`, none] : [`${j.says}.`, 'Solo mira la altura: no revisa retiros ni estacionamientos. Si cabe son 100 puntos; si depende del lote o el límite es nuestro estimado, 60. Si pasa la norma son 0, aunque sea por un piso.'],
     height: h.scores.height === null ? ['Nadie ha contado los pisos de sus vecinos.', none] : [`Sus vecinos a 100 m tienen ${one(beside.floors)} pisos en promedio. El tuyo tiene ${mine}.`, 'Si no los supera, son 100 puntos. Si no, es el promedio entre los tuyos.'],
   };
 }
 /** All the readings at once: the shape shrinks where the building weighs on its surroundings. */
 function HealthView({ h, j, wait, why, onOpen }: { h: Health; j: Judgement | null; wait: string | null; why: Record<Reading, [string, string]>; onOpen: (l: Lens) => void }) {
   return <>
-    <Headline value={j ? FIT[j.fit] : h.level ? LEVEL[h.level] : 'Sin datos'}>{j ? j.says : !h.weakest ? 'No podemos medir este lugar' : wait ?? 'No tenemos la regla de aquí'}</Headline>
+    <Headline value={j ? FIT[j.fit] : wait ?? (h.level ? LEVEL[h.level] : 'Sin datos')}>{j ? j.says : !h.weakest ? 'No podemos medir este lugar' : wait ? 'El veredicto necesita la regla de este lugar' : 'No tenemos la regla de aquí'}</Headline>
     {h.weakest && <p>{j?.fit === 'over' ? 'En lo demás, lo' : 'En su entorno, lo'} que más pesa: {READING[h.heaviest ?? h.weakest].weighs}.</p>}
     <Radar label="Qué tan bien encaja tu edificio, de 0 a 100" weakest={h.level === 'fits' ? undefined : h.weakest ?? undefined} spokes={(Object.keys(READING) as Reading[]).map((k) => ({ id: k, name: READING[k].name, value: h.scores[k], why: <><p>{why[k][0]}</p><p>{why[k][1]}</p><button onClick={() => onOpen(READING[k].lens)}>Verlo en el modelo</button></> }))} />
   </>;

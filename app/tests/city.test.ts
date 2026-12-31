@@ -92,7 +92,7 @@ describe('how a building sits', () => {
     const low = at(3), high = at(24);
     expect(low.scores).toMatchObject({ rule: 100, height: 100 }); expect(low.level).toBe('fits');
     for (const k of ['neighbours', 'open', 'traffic', 'rule', 'height'] as const) { expect(high.scores[k]).toBeLessThanOrEqual(low.scores[k]!); expect(high.scores[k]).toBeGreaterThanOrEqual(0); }
-    expect(high.scores).toMatchObject({ rule: 25, height: 13 }); expect(high.weakest).toBe('height'); expect(high.level).toBe('heavy');
+    expect(high.scores).toMatchObject({ rule: 0, height: 13 }); expect(high.weakest).toBe('rule'); expect(high.heaviest).toBe('height'); expect(high.level).toBe('heavy');
   });
   it('says nothing where there is no data', () => {
     const h = at(6, 'ZRE', 0); expect(h.scores.rule).toBeNull(); expect(h.scores.traffic).toBeNull();

@@ -17,7 +17,7 @@ export function healthOf(p: Proposal, effect: Effect, beside: Beside, rule: { z:
     open: effect.open === null ? null : share(effect.open),                             // sun left on streets and open ground within 100 m
     traffic: homes > 0 ? share(1 - trips / TRIPS_MAX) : null,                  // how far it stays from TRIPS_MAX
     // breaking the limit by one floor is breaking it: no share of a hundred
-    rule: fit === null ? null : fit === 'fits' ? 100 : fit === 'depends' || fit === 'guess' ? 60 : Math.min(30, rule?.tb ? share(rule.tb / p.floors) : 30),
+    rule: fit === null ? null : fit === 'fits' ? 100 : fit === 'depends' || fit === 'guess' ? 60 : 0,
     height: beside.n ? share(beside.floors / p.floors) : null,                          // floors the neighbours have for each one drawn
   };
   const least = (of: Reading[]) => of.reduce<Reading | null>((w, k) => (scores[k] !== null && (w === null || scores[k]! < scores[w]!) ? k : w), null), all = Object.keys(scores) as Reading[];
