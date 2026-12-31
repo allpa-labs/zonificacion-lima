@@ -4,7 +4,7 @@ import { FAMILY_NAME } from './words.ts';
 
 export interface ChangeNote {
   titulo: string; /** day it was published */ publicada?: string; /** its official text */ oficial?: string;
-  /** what the ordinance says, in our words, and what we could not read */ dice: string[]; falta?: string;
+  /** what the ordinance says, in our words, and what we could not read */ dice: string[]; falta?: string; /** what the district says of it, and who reports that */ postura?: string;
   prensa?: { medio: string; url: string }[];
   /** volumes to imagine it: longitude, latitude, width, depth in metres and turn in degrees */
   ejemplo?: { pisos: number; nota: string; torres: [number, number, number, number, number][] };

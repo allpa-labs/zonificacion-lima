@@ -4,6 +4,7 @@ import { indexFC } from '../../domain/dataset';
 import { addrFind, buildStreetIndex, findStreets, NOPE, splitNum, type Street } from '../../domain/search';
 import type { Dataset } from '../../domain/types';
 import type { StreetData } from '../../city/source.ts';
+import { COVERED } from '../../city/lima.ts';
 import { SearchIcon } from './icons.tsx';
 
 export interface Found { name: string; lng: number; lat: number; /** the exact house, not just the street */ house: boolean }
@@ -14,12 +15,13 @@ export function Search({ load, places, value, onFound }: { load: () => Promise<S
   const open = text !== null, asking = useRef(false);
   const start = () => { setText(''); setAt(0); if (data || asking.current) return; asking.current = true; setFailed(false); load().then((d) => { indexFC(d.districts); const D = d as Dataset; setData({ D, streets: buildStreetIndex(D) }); }).catch(() => setFailed(true)).finally(() => { asking.current = false; }); };
   const typed = open && text!.trim().length > 0, num = typed ? splitNum(text!).num : null;
+  const flat = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(), towns: Row[] = !typed || flat(text!).length < 4 ? [] : COVERED.filter((d) => flat(d).startsWith(flat(text!))).map((d) => { const p = places.find((k) => k.d === d)!; return { name: d, detail: 'Distrito', go: () => ({ name: d, lng: p.at[0], lat: p.at[1], house: false }) }; });
   const rows: Row[] = !open ? [] : !typed ? places.map((p) => ({ name: p.n, detail: p.d, go: () => ({ name: p.n, lng: p.at[0], lat: p.at[1], house: false }) }))
-    : !data ? [] : (findStreets(data.streets, data.D, text!) ?? []).slice(0, 6).map((s) => {
-      const house = num ? addrFind(data.D, s, +num) : null, exact = !!house && house.n === +num!;
+    : !data ? towns : [...towns, ...(findStreets(data.streets, data.D, text!) ?? []).slice(0, 6 - towns.length).map((s) => {
+      const near = num ? addrFind(data.D, s, +num) : null, /** three blocks away is another place, not this one */ house = near && Math.abs(near.n - +num!) <= 300 ? near : null, exact = !!house && house.n === +num!;
       return { name: `${s.n}${exact ? ` ${num}` : ''}`, detail: num && !exact ? `${s.d}. ${house ? `El más cercano es el ${house.n}` : 'No tenemos ese número'}` : s.d, note: num && !exact ? (house ? `No tenemos el ${num}. Este es el ${house.n}, el más cercano. Toca tu edificio.` : `No tenemos el ${num}. Toca tu edificio.`) : num ? undefined : 'Toca tu edificio.',
         go: () => house ? { name: `${s.n} ${house.n}`, lng: house.p[0], lat: house.p[1], house: exact } : { name: s.n, lng: (s.b[0][0] + s.b[1][0]) / 2, lat: (s.b[0][1] + s.b[1][1]) / 2, house: false } };
-    });
+    })];
   const choose = (r?: Row) => { if (!r) return; onFound(r.go(), r.note); setText(null); box.current?.blur(); };
   return <div className="search" data-open={open} role="search">
     <label><SearchIcon /><input ref={box} type="text" role="combobox" aria-label="Busca tu calle y número" aria-expanded={open} aria-controls="found" aria-activedescendant={rows.length ? `found-${at}` : undefined} autoComplete="off" spellCheck={false}

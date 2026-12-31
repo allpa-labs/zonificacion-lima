@@ -23,7 +23,7 @@ export function MapearView() {
       const q: LngLat = [r.reduce((a, v) => a + v[0], 0) / r.length, r.reduce((a, v) => a + v[1], 0) / r.length];
       if (inPoly(q, f.geometry)) p = q;
     }
-    useApp.setState({ example: false });
+    useApp.getState().leaveExample();
     useApp.getState().select(p, 'link');
     mapRef.current?.flyTo({ center: p, zoom: 17.5 });
     setTimeout(() => feedback(document.getElementById('mbld'), true));

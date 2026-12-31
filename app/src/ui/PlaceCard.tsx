@@ -14,6 +14,7 @@ import { sunAsync } from '../state/compute';
 import { formFloors, useApp, type Analysis } from '../state/store';
 import { NO_DATA_COLOR, ZC } from './palette';
 import { phone, useToast } from './feedback';
+import { lawAt } from '../preview/law';
 import { IconClose, IconCube, IconDensity, IconShare, IconSun } from './icons';
 import { ALTO_MOST, altoURL } from './links';
 
@@ -89,7 +90,9 @@ export function PlaceCard({ D, R, cur }: { D: Dataset; R: Rules; cur: Ctx }) {
     } catch { /* closed the share sheet, or no clipboard permission */ }
   };
   const F = view === 'comprar' ? formFloors(form) : null, name = cur.street;
-  const sunLabel = `Sol, 21 ${day}`;
+  const sunLabel = `Sol en el suelo, 21 ${day}`;
+  // the 3D model reads the same rule: where two streets give two figures, both pages show both
+  const law = useMemo(() => (cur.d ? lawAt({ D, R }, cur.p, m0.allowed ?? undefined) : null), [D, R, cur, m0.allowed]), two = law?.doubt;
   return (
     <section className="place" aria-label="Lugar elegido">
       <header>
@@ -109,8 +112,8 @@ export function PlaceCard({ D, R, cur }: { D: Dataset; R: Rules; cur: Ctx }) {
       <div className="hero">
         <div>
           <span className="hl">Pisos permitidos</span>
-          <span className="hn">{m.allowed ?? '–'}</span>
-          <span className="hsub">{m.allowed ? 'Lote de 300 m², sin bonos' : 'La zonificación no fija pisos aquí'}</span>
+          <span className="hn">{two ? `${two[0]} o ${two[1]}` : m.allowed ?? '–'}</span>
+          <span className="hsub">{two ? 'Según a qué avenida dé el lote' : m.allowed ? `Lote de 300 m², sin bonos${law?.guessed ? '. Es nuestro estimado' : ''}` : cur.d ? 'El plano no da un número aquí' : 'No tenemos la regla de aquí'}</span>
         </div>
         <div className="today">
           <span className="hl">Pisos hoy</span>

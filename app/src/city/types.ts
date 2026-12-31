@@ -16,6 +16,8 @@ export interface CityIndex {
   /** box of each district in metres: west, south, east, north */
   districts: Record<string, [number, number, number, number]>;
   how: { counted: number; estimated: number; unknown: number };
+  /** people for each home of our estimate, so the districts add up to the census */
+  people?: number;
   /** x, y, number of buildings */
   tiles: [number, number, number][];
 }
@@ -32,6 +34,8 @@ export interface RawBuilding extends Shape {
   h: number;
   /** zone code; floors on an ordinary lot; most floors any lot reaches, when that differs */
   z?: string; tb?: number; tm?: number;
+  /** from scripts/city-law.ts: floors that fit on the lot it seems to have, when not tb; 1 where tb is our estimate; 1 where the district's rules are not written down */
+  g?: number; e?: 1; x?: 1;
   /** its OpenStreetMap way; a street photo that shows it; 1 where the satellite sees something tall and nobody has counted */
   o?: number; p?: Photo; q?: 1;
 }
@@ -39,7 +43,7 @@ export interface RawBuilding extends Shape {
 export type Photo = [id: string, date: string, x?: number];
 export interface Street { c: string; n?: string; p: number[]; /** per leg, homes whose shortest way to an avenue it is: today, and what zoning would add */ today?: number[]; added?: number[] }
 export interface Green extends Shape { k: string }
-export interface Zone extends Shape { z: string; d: string; tb?: number; tm?: number }
+export interface Zone extends Shape { z: string; d: string; tb?: number; tm?: number; e?: 1; x?: 1 }
 export interface RawTile { b: RawBuilding[]; r: Street[]; g: Green[]; z: Zone[]; t: number[] }
 
 /** Cells per tile side in the facts: 25 m on 200 m tiles. */
@@ -63,6 +67,8 @@ export interface Building extends Shape {
   /** metres today, and once built up to what zoning allows */
   h: number; allowed: number;
   zone?: string; floorsAllowed?: number; floorsMost?: number;
+  /** floors it could reach on the lot it seems to have, without joining another */
+  fits?: number; /** its limit is our estimate */ guessed?: boolean; /** its district's rules are not written down */ uncoded?: boolean;
   area: number;
   osm?: number; photo?: Photo; /** to be counted before the others */ first?: boolean; /** counted by this reader, kept in this browser */ mine?: boolean;
   sun?: { now: number; then: number; lost: number };

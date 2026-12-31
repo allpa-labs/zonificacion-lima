@@ -1,5 +1,5 @@
 // What is measured on a tile, and what one new building changes. Pure, shared by scripts/city-facts.ts and the page.
-import { CELL, cellAt, inShape, raster, samplePoints, sunDay, sunHours, type Box, type Points, type Raster } from './light.ts';
+import { CELL, cellAt, inShape, raster, samplePoints, sunDay, sunHours, type Box, type Points, type Raster, type Vec } from './light.ts';
 import { centre, pairs, ringOf, signedArea } from './draw.ts';
 import { grownTo, SMALLEST_LOT } from './grid.ts';
 import { CELLS, FLOOR, How, type Building, type RawFacts, type Shape, type Tile } from './types.ts';
@@ -96,7 +96,7 @@ function covers(p: Proposal, inside: [Building, number][]): Set<number> {
   return new Set([...hit].filter(([k, n]) => n > 0.35 * area.get(k)!).map(([k]) => k));
 }
 /** What one building does to its neighbours. About a tenth of a second in a dense block. */
-export function effectOf(p: Proposal, near: Building[], /** what stands there, when it is not the proposal itself: today's rule, to compare with */ mine: (Shape & { h: number })[] = volumes(p)): Effect {
+export function effectOf(p: Proposal, near: Building[], /** what stands there, when it is not the proposal itself: today's rule, to compare with */ mine: (Shape & { h: number })[] = volumes(p), day: Vec[] = DAY): Effect {
   const [x0, y0, x1, y1] = bounds(p.r), top = Math.max(0, ...mine.map((s) => s.h));
   const far = around(Math.max(x1 - p.x, p.x - x0, y1 - p.y, p.y - y0), top), box: Box = { x0: p.x - far, y0: p.y - far, w: 2 * far, h: 2 * far };
   const inside: [Building, number][] = [];
@@ -104,7 +104,7 @@ export function effectOf(p: Proposal, near: Building[], /** what stands there, w
   const replaced = p.block ? standing(p.block, inside) : covers(p, inside);
   const all: (Shape & { h: number })[] = inside.map(([b]) => b);
   const now = raster(box, all, (b) => b.h), then = raster(box, [...all, ...mine], (b, i) => (i < inside.length && replaced.has(inside[i][1]) ? 0 : b.h));
-  const P = samplePoints({ x0: p.x - BESIDE, y0: p.y - BESIDE, w: 2 * BESIDE, h: 2 * BESIDE }, all), a = sunHours(now, P, DAY), z = sunHours(then, P, DAY), lost = new Map<number, number>();
+  const P = samplePoints({ x0: p.x - BESIDE, y0: p.y - BESIDE, w: 2 * BESIDE, h: 2 * BESIDE }, all), a = sunHours(now, P, day), z = sunHours(then, P, day), lost = new Map<number, number>();
   let reach = 0, was = 0, is = 0;
   for (let i = 0; i < P.ground; i++) { const c = cellAt(now, P.x[i], P.y[i]); if (now.H[c] > 0 || then.H[c] > 0 || Math.hypot(P.x[i] - p.x, P.y[i] - p.y) > BESIDE) continue; was += a[i]; is += z[i]; }
   for (let i = P.ground; i < P.n; i++) {
@@ -125,14 +125,14 @@ function between(a: Shape, b: Shape): number {
 }
 export interface Shade { b: Building; /** hours lost on its worst wall if only this neighbour grew */ lost: number; /** ground between the two */ metres: number; /** where it stands, seen from the building: 0 east, counter-clockwise */ angle: number }
 /** Which neighbours would take the most sun from a building if each one grew alone to what its zone allows. */
-export function shadesOn(b: Building, near: Building[], most = 3): Shade[] {
+export function shadesOn(b: Building, near: Building[], most = 3, day: Vec[] = DAY): Shade[] {
   const [x, y] = middleOf(b), reach = NEXT_DOOR + 40, box: Box = { x0: x - reach, y0: y - reach, w: 2 * reach, h: 2 * reach };
   const all = near.filter((k) => Math.abs(k.r[0] - x) < reach && Math.abs(k.r[1] - y) < reach);
-  const P = samplePoints({ x0: x, y0: y, w: 0, h: 0 }, [b]), now = raster(box, all, (k) => k.h), a = sunHours(now, P, DAY), out: Shade[] = [];
+  const P = samplePoints({ x0: x, y0: y, w: 0, h: 0 }, [b]), now = raster(box, all, (k) => k.h), a = sunHours(now, P, day), out: Shade[] = [];
   for (const k of all) {
     if (k === b || k.allowed < k.h + 1) continue;
     const [u, v] = middleOf(k), metres = between(b, k); if (metres > NEXT_DOOR) continue;
-    const then = raster(box, all, (q) => (q === k ? q.allowed : q.h)), z = sunHours(then, P, DAY); let lost = 0;
+    const then = raster(box, all, (q) => (q === k ? q.allowed : q.h)), z = sunHours(then, P, day); let lost = 0;
     for (let i = 0; i < P.n; i++) if (!covered(P, i, now, then)) lost = Math.max(lost, a[i] - z[i]);
     if (lost >= 1) out.push({ b: k, lost, metres, angle: Math.atan2(v - y, u - x) });
   }

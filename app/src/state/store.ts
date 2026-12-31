@@ -39,7 +39,8 @@ export interface AppState {
   setDetent(d: Detent): void; setEst(e: HeightEstimates | null): void;
   loaded(D: Dataset, R: Rules): void; setLoading(msg: string | null): void;
   setTodo(fc: FC<OsmProps, PolyGeometry>): void; setAddr(a: Addresses | null): void;
-  select(p: LngLat, via: Ctx['via']): void; clearSelection(): void;
+  select(p: LngLat, via: Ctx['via']): void; /** the example's floors are ours: they do not follow the reader to another place */ leaveExample: () => void;
+   clearSelection(): void;
   setForm(patch: Partial<Form>): void; setPrompt(p: Prompt | null): void;
   setBorder(b: AppState['border']): void; requestFocus(fromList?: boolean): void;
 }
@@ -76,6 +77,7 @@ export const useApp = create<AppState>((set, get) => ({
     const c = context(D, R, p); c.via = via; c.zones = bldZones(D, R, c);
     set({ cur: c, prompt: null });
   },
+  leaveExample: () => set((s) => (s.example ? { example: false, form: { ...s.form, fl: '' } } : {})),
   clearSelection: () => set({ cur: null }),
   setForm: (patch) => set((s) => ({ form: { ...s.form, ...patch }, example: false })),
   setPrompt: (prompt) => set({ prompt }),

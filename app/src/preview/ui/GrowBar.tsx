@@ -4,12 +4,12 @@ import type { Mix } from '../../city/figures.ts';
 
 const BARS = 46, TALL = 18;
 const one = (v: number) => v.toLocaleString('es-PE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-export function GrowBar({ n, mix, now, then, homes, grown, onHold, onGo }: { /** buildings around */ n: number; mix: Mix[]; /** average floors today and at the zoning height */ now: number; then: number; homes: number; grown: number; onHold: (v: number) => void; onGo: (v: 0 | 1) => void }) {
+export function GrowBar({ n, mix, now, then, homes, counted, partial, grown, onHold, onGo }: { /** buildings around */ n: number; mix: Mix[]; /** average floors today and at the zoning height */ now: number; then: number; homes: number; /** buildings whose floors somebody counted */ counted?: number; /** some data did not arrive, so no figure is right */ partial?: boolean; grown: number; onHold: (v: number) => void; onGo: (v: 0 | 1) => void }) {
   const pct = Math.round(grown * 100), say = pct === 0 ? 'Así es el barrio hoy' : pct === 100 ? 'Si se construye todo lo permitido' : `Si se construye el ${pct} % de lo que falta`;
   const floors = now + (then - now) * grown, more = Math.round((homes * grown) / 10) * 10;
   return <div className="grow" role="group" aria-label="Cuánto crecería el barrio">
     <h2>{say}</h2>
-    <dl><div><dd>{one(floors)}</dd><dt>pisos en promedio</dt></div>{pct === 0 ? <div><dd>{n.toLocaleString('es-PE')}</dd><dt>edificios</dt></div> : <div><dd>+{more.toLocaleString('es-PE')}</dd><dt>viviendas nuevas</dt></div>}</dl>
+    {partial ? <p>Faltan datos</p> : <dl><div><dd>{one(floors)}</dd><dt>pisos en promedio</dt></div>{pct === 0 ? <div><dd>{n.toLocaleString('es-PE')}</dd><dt>edificios{counted === undefined ? '' : `, ${counted} contados`}</dt></div> : <div><dd>+{more.toLocaleString('es-PE')}</dd><dt>viviendas nuevas</dt></div>}</dl>}
     <div className="skyline">
       <div className="bars" aria-hidden="true">{Array.from({ length: BARS }, (_, i) => {
         const m = mix[(i * 37 + 11) % 100], a = Math.min(1, (m?.now ?? 2) / TALL), b = Math.min(1, (m?.allowed ?? 2) / TALL) - a;

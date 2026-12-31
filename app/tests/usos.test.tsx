@@ -125,5 +125,5 @@ describe('the one-page sheet', () => {
   const say = (o: Partial<Shown>) => JSON.stringify(summaryOf({ ...shown, ...o }));
   it('speaks of today in the present', () => { for (const o of [{}, { spot: { b } }]) expect(say(o)).not.toMatch(/[a-z](ría|rían)\b|creciera|nuevas/i); expect(say({ allowed: true })).toContain('cabrían'); });
   it('names estimates and never invents a value', () => { expect(say({ spot: { b } })).toContain('estimados por satélite'); for (const o of [{}, { spot: { b } }, { allowed: true, around: null }, { around: null }]) expect(say(o)).not.toMatch(/NaN|undefined|Infinity/); });
-  it('compares two rules', () => { const p = ruleOn([b], 12), e = effectOf(p, [b]), s = summaryOf({ ...shown, p, effect: e, versus: versus(p, e, darkToday(p, [b])), blocks: 1 }); expect(s.about).toContain('de 8 a 12 pisos'); expect(s.compare!.rows[0]).toEqual(['Pisos en un lote común', '8', '12']); expect(s.notes.join(' ')).toContain('no una propuesta oficial'); });
+  it('compares two rules', () => { const p = ruleOn([b], 12), e = effectOf(p, [b]), s = summaryOf({ ...shown, p, effect: e, versus: versus(p, e, darkToday(p, [b])), blocks: 1 }); expect(s.about).toContain('de 8 a 12 pisos'); expect(s.compare!.rows[0]).toEqual(['Pisos permitidos', '8', '12']); expect(s.notes.join(' ')).toContain('no una propuesta oficial'); });
 });

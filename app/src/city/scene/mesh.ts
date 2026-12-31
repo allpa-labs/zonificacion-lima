@@ -97,3 +97,8 @@ export function wayArrays(p: [number, number][], hex: string, w = 1.5): Flat {
   });
   return o;
 }
+/** Water, in one colour for every look: flat, and paler than anything built. */
+export function seaArrays(r: number[]): Flat {
+  const o: Flat = { position: [], aC: [], index: [] }, { v, f } = fill({ r }), c = rgb('#cfe0e4');
+  for (const p of v) { o.position.push(p.x, p.y, 0); o.aC.push(...c); } for (const q of f) o.index.push(q[0], q[1], q[2]); return o;
+}

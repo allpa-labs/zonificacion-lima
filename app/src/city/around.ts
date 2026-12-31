@@ -2,7 +2,7 @@
 import { hundred, measured, type Mix } from './figures.ts';
 import { homesAdded } from './flow.ts';
 import { FAMILIES, familyOf, type Family } from './looks.ts';
-import { FLOOR, type Building, type Tile } from './types.ts';
+import { FLOOR, How, type Building, type Tile } from './types.ts';
 
 /** Metres around the point in view that the panel talks about. */
 export const AROUND = 400;
@@ -14,6 +14,8 @@ export interface Around {
   known: number; floorsNow: number; floorsThen: number; mix: Mix[];
   /** buildings that may grow, and the homes that would fit */
   grow: number; homes: number;
+  /** buildings with a limit, those whose limit is our estimate, those whose height was counted, and those whose rules are not written down */
+  limited: number; guessed: number; counted: number; uncoded: number;
   /** average hours of sun on the walls today, and buildings that would lose an hour; null where the sun is not measured */
   hours: number | null; dark: number | null;
   families: [Family, number][];
@@ -36,6 +38,7 @@ export function lookAround(tiles: Tile[], x: number, y: number): Around {
   return {
     list, n: list.length, known: known.length, floorsNow: mean(known, (b) => b.h / FLOOR), floorsThen: mean(known, (b) => b.allowed / FLOOR), mix: hundred(known),
     grow: list.filter((b) => b.allowed > b.h + 1).length, homes: list.reduce((a, b) => a + homesAdded(b), 0),
+    limited: list.filter((b) => b.floorsAllowed).length, guessed: list.filter((b) => b.floorsAllowed && b.guessed).length, counted: list.filter((b) => b.how === How.counted).length, uncoded: list.filter((b) => b.uncoded).length,
     hours: sunny.length ? mean(sunny, (b) => b.sun!.now) : null, dark: sunny.length ? sunny.filter((b) => b.sun!.lost >= 1).length : null,
     families: FAMILIES.filter((f) => count.has(f)).map((f) => [f, count.get(f)!]), streets: { today: busiest('today'), added: busiest('added') },
   };

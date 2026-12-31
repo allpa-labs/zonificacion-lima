@@ -1,8 +1,8 @@
 // Rules engine: the same logic as scripts/engine.py, plus the person's inputs.
 // Ported line by line from the old web/index.html; step texts must stay identical (tests/engine.parity.test.ts).
-import { adjacent, at, bldAt, nearest, osmNear, type BldHit } from './dataset';
-import { dist, fmt, inPoly, KX, KY } from './geometry';
-import type { Dataset, Feature, Inputs, LngLat, PolyGeometry, RoadProps, Rules, ZoneProps } from './types';
+import { adjacent, at, bldAt, nearest, osmNear, type BldHit } from './dataset.ts';
+import { dist, fmt, inPoly, KX, KY } from './geometry.ts';
+import type { Dataset, Feature, Inputs, LngLat, PolyGeometry, RoadProps, Rules, ZoneProps } from './types.ts';
 
 export const RES = ['RDB', 'RDM', 'RDA', 'RDMA', 'VT', 'CV', 'CZ', 'CM'];
 /** The map colours the floors a 300 m² lot gets without bonuses (scripts/engine.py). */

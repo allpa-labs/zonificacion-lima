@@ -6,16 +6,17 @@ import { BESIDE, effectOf, under as beneath, volumes, type Effect, type Proposal
 import { CLASSES, classOf, FAMILY_HUE } from '../figures.ts';
 import { routeFrom, waysOut, type Route, type Ways } from '../flow.ts';
 import { ruleOf } from '../block.ts';
-import { cellAt, inShape as inside, raster, sunDir, type Raster } from '../light.ts';
+import { cellAt, inShape as inside, raster, sunDay, sunDir, type Raster } from '../light.ts';
 import { FAMILIES, LOOKS, type Family, type Look } from '../looks.ts';
 import { chains, type Box } from '../names.ts';
+import type { Services } from '../services.ts';
 import type { CitySource } from '../source.ts';
 import { CELLS, FLOOR, How, type Building, type CityIndex, type Tile } from '../types.ts';
-import { addPrism, buildingArrays, emptyLines, emptySolids, groundArrays, planLines, streamArrays, wayArrays, type Flat, type Lines, type Solids } from './mesh.ts';
+import { addPrism, buildingArrays, emptyLines, emptySolids, groundArrays, planLines, seaArrays, streamArrays, wayArrays, type Flat, type Lines, type Solids } from './mesh.ts';
 import { Lettering } from './lettering.ts';
 import * as S from './shaders.ts';
 
-export type Lens = 'none' | 'sun' | 'height' | 'streets';
+export type Lens = 'none' | 'sun' | 'height' | 'streets' | 'services';
 /** What a reader points at, in the panel or in the model. */
 export type Focus = { kind: 'family'; id: Family } | { kind: 'class'; id: number } | { kind: 'street'; id: string } | /** nothing of the city: only what is marked */ { kind: 'marked' };
 interface Loaded { tile: Tile; group: THREE.Group; city: THREE.Mesh; edges: THREE.LineSegments; /** which building stands on each cell */ roofs: Raster }
@@ -31,6 +32,8 @@ const solidGeometry = (s: Solids) => geometry(s as any, { position: 3, aN: 3, aH
 const lineGeometry = (l: Lines) => geometry(l as any, { position: 3, aH: 2, aW: 1 });
 /** What a new rule would add to today's: warmer than what is allowed, and not the red of a broken limit. */
 const ADDED = '#c9702f';
+/** What the reader chose: a colour that means nothing else here. */
+const CHOSEN = '#4c8f9e';
 const LENS_FOV = 8;   // a long lens: close to the parallel lines of an architect's axonometric
 
 export class CityScene {
@@ -98,6 +101,7 @@ export class CityScene {
       stream: mat(S.GROUND_VERT, S.PLAIN_FRAG, over),
       profile: mat(S.QUAD_VERT, S.PROFILE_FRAG, { ...over, depthTest: false }), dot: mat(S.DOT_VERT, S.DOT_FRAG, over), count: mat(S.COUNT_VERT, S.COUNT_FRAG, { ...over, depthTest: false }),
     };
+    this.chosen = mat(S.SOLID_VERT, S.SOLID_FRAG, { uniforms: { ...this.U, uAdded: v(colour(CHOSEN)) } });
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.M.profile); this.quad.frustumCulled = false; this.overlay.add(this.quad);
     this.scene.add(this.mine, this.marked, this.road);
     this.camera.up.set(0, 0, 1); this.topCam.up.set(0, 1, 0);
@@ -145,7 +149,7 @@ export class CityScene {
       const s = emptySolids(), l = emptyLines(), n = b.r.length / 2; let cx = 0, cy = 0; for (let i = 0; i < b.r.length; i += 2) { cx += b.r[i] / n; cy += b.r[i + 1] / n; }
       const r = b.r.map((v, i) => { const c = i % 2 ? cy : cx; return c + (v - c) * 1.012; });   // a hair outside its own walls
       addPrism(s, l, { r, i: b.i }, b.h + 0.12, b.allowed + 0.12, [0, 0, 0, 1]);
-      const m = new THREE.Mesh(solidGeometry(s), this.M.solid), e = new THREE.LineSegments(lineGeometry(l), this.M.line);
+      const m = new THREE.Mesh(solidGeometry(s), this.chosen), e = new THREE.LineSegments(lineGeometry(l), this.M.line);
       m.name = 'solid'; m.renderOrder = 2; e.renderOrder = 3; m.frustumCulled = e.frustumCulled = false; this.marked.add(m, e); this.U.uLimit.value = 0;
     }
     this.dirty = true;   // it stands where the building stands: no shadow changes
@@ -174,6 +178,8 @@ export class CityScene {
     return best;
   }
   private marked = new THREE.Group();
+  /** The same walls in the colour of what was chosen. */
+  private chosen: THREE.ShaderMaterial;
   setLens(l: Lens) { this.lens = l; this.aim(); this.redot(); this.dirty = true; }
   /** Lost sun is a comparison, so that lens only tints when there is something to compare with. */
   private aim() { this.lensTarget = (this.lens === 'sun' && (this.target || this.proposal)) || this.lens === 'streets' || this.lens === 'height' ? 1 : 0; this.U.uLoss.value = this.lens === 'sun' ? 1 : 0; this.encircle(); }
@@ -190,7 +196,10 @@ export class CityScene {
   /** The way from the proposal to its nearest avenue. Worked out when somebody asks. */
   get route(): Route | null { const p = this.proposal; if (!p) return null; return routeFrom((this.ways ??= waysOut(this.loaded())), p.x, p.y); }
   private ways: Ways | null = null;
-  setSun(month: number, day: number, hour: number) { const d = sunDir(month, day, hour); d[2] = Math.max(0.08, d[2]); this.U.uSun.value.set(...d).normalize(); this.relight = this.dirty = true; }
+  /** The day whose sun is measured around a proposal. */
+  day = sunDay(3, 21);
+  private month = 3;
+  setSun(month: number, day: number, hour: number) { if (month !== this.month) { this.month = month; this.day = sunDay(month, day); if (this.proposal) this.setProposal(this.proposal); } const d = sunDir(month, day, hour); d[2] = Math.max(0.08, d[2]); this.U.uSun.value.set(...d).normalize(); this.relight = this.dirty = true; }
   /** The proposal while it is being pulled: redrawn at once, its neighbours measured when it settles. */
   draft(p: Proposal) {
     const was = this.proposal; this.proposal = p; this.raise();
@@ -223,12 +232,18 @@ export class CityScene {
   /* ---------- tiles ---------- */
   private wanted() { const c = this.controls.target; return around(this.index, (k) => this.known.has(k), c.x, c.y, this.radius); }
   private pending = new Set<Key>();
+  /** Tiles in view that did not arrive: what the page counts would be wrong without them. */
+  private failed = new Set<Key>();
+  get missing(): number { return this.wanted().filter((k) => this.failed.has(k) && !this.tiles.has(k)).length; }
+  /** nothing is on its way */
+  get idle() { return !this.pending.size; }
+  retry() { this.failed.clear(); this.stream(); }
   private stream() {
     const want = this.wanted(), keep = new Set(want);
     for (const k of this.tiles.keys()) if (!keep.has(k)) this.drop(k);
-    for (const k of want) if (!this.tiles.has(k) && !this.pending.has(k)) {
+    for (const k of want) if (!this.tiles.has(k) && !this.pending.has(k) && !this.failed.has(k)) {
       this.pending.add(k);
-      this.source.tile(k).then((t) => { if (!this.stopped && this.wanted().includes(k)) this.add(k, t); }, (e) => console.warn(e)).finally(() => this.pending.delete(k));
+      this.source.tile(k).then((t) => { this.failed.delete(k); if (!this.stopped && this.wanted().includes(k)) this.add(k, t); }, (e) => { console.warn(e); this.failed.add(k); if (!this.stopped) this.onChange(); }).finally(() => { this.pending.delete(k); if (this.failed.size && !this.pending.size && !this.stopped) this.onChange(); });
     }
   }
   private add(k: Key, tile: Tile | null) {
@@ -268,7 +283,7 @@ export class CityScene {
   }
 
   /* ---------- a proposed building ---------- */
-  private measure() { this.effect = this.proposal ? effectOf(this.proposal, this.near()) : null; }
+  private measure() { this.effect = this.proposal ? effectOf(this.proposal, this.near(), undefined, this.day) : null; }
   private hits = new Set<Loaded>();
   /** Redraw the tiles a proposal changes: the ones that lose sun or a building, and the ones it has just left. */
   private rebuild() {
@@ -318,7 +333,7 @@ export class CityScene {
     o.width = Math.round(w * k); o.height = Math.round(c.height * k); g.drawImage(c, 0, 0, w, c.height, 0, 0, o.width, o.height); if (names) g.drawImage(names, 0, 0, Math.round((names.width * w) / c.width), names.height, 0, 0, o.width, o.height);
     return o.toDataURL('image/jpeg', 0.9);
   }
-  ruleAt(x: number, y: number) { for (const t of this.tiles.values()) if (t) for (const z of t.tile.zones) if (inside(z, x, y)) return { z: z.z, d: z.d, tb: z.tb, tm: Math.max(z.tm ?? 0, z.tb ?? 0) || undefined }; return null; }
+  ruleAt(x: number, y: number) { for (const t of this.tiles.values()) if (t) for (const z of t.tile.zones) if (inside(z, x, y)) return { z: z.z, d: z.d, tb: z.tb, tm: Math.max(z.tm ?? 0, z.tb ?? 0) || undefined, ...(z.e ? { e: z.e } : {}), ...(z.x ? { x: z.x } : {}) }; return null; }
 
   /* ---------- dots and names ---------- */
   private streams: THREE.Mesh[] = [];
@@ -349,6 +364,7 @@ export class CityScene {
         else if (this.target && s0 >= 0 && !this.proposal) { const d = Math.max(0, s0 - s1) / 10; if (d > 0.2) put(x, y, 0.4, 2 + Math.min(6, d) * 1.7, lost, 0.36); put(x, y, 0.5, 1.1, lost, 0.9); }
       });
     }
+    if (this.lens === 'services') { const c = this.controls.target, hue = colour(FAMILY_HUE.public), ring = colour(L.ink); for (const [x, y] of this.schools) if (Math.hypot(x - c.x, y - c.y) < this.radius) { put(x, y, 42, 9.5, ring, 0.9, 1); put(x, y, 42.4, 8, hue, 1, 1); } }
     if (!soft.length) return;
     const g = new THREE.InstancedBufferGeometry(), base = new THREE.PlaneGeometry(2, 2);
     g.index = base.index; g.setAttribute('position', base.attributes.position);
@@ -356,6 +372,12 @@ export class CityScene {
     g.instanceCount = soft.length / 2;
     this.dots = new THREE.Mesh(g, this.M.dot); this.dots.frustumCulled = false; this.dots.renderOrder = 5; this.scene.add(this.dots);
   }
+  /** Schools for their lens, and the sea, which has no tiles. */
+  setServices(s: Services) {
+    this.schools = s.schools; for (const r of s.sea) { const a = seaArrays(r), m = new THREE.Mesh(geometry(a as any, { position: 3, aC: 3 }, a.index), this.M.stream); m.renderOrder = -1; m.frustumCulled = false; this.scene.add(m); }
+    this.redot(); this.dirty = true;
+  }
+  private schools: Services['schools'] = [];
   private lettering: Lettering | null = null;
   private covered: Box[] = [];
   private pointed: string | null = null;
