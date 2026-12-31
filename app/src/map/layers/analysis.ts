@@ -1,11 +1,10 @@
-// 3D buildings with the zoning ghost, the selected building, and the three analysis layers (daylight, crowding,
-// traffic). All of them read the Model built in src/domain/analysis.ts.
+// 3D buildings with the zoning ghost, the selected building, and the daylight and crowding layers. All of them
+// read the Model built in src/domain/analysis.ts.
 import { T } from '../theme';
 import type { GeoJSONSource, Map as MLMap } from 'maplibre-gl';
 import type { Model } from '../../domain/analysis';
 import type { Building } from '../../domain/buildings';
 import { perHa } from '../../domain/crowding';
-import { hourFactor } from '../../domain/traffic';
 import { shadowsAsync } from '../../state/compute';
 import { inPoly } from '../../domain/geometry';
 import type { LngLat } from '../../domain/types';
@@ -16,21 +15,18 @@ export const C = {
   get osm() { return T.dark ? '#5A5F66' : '#C4C9D0'; }, get est() { return T.dark ? '#3A3D42' : '#E2E5E9'; }, get ghost() { return T.allowed; }, shadow: '#1d2c45', get sel() { return T.here; },
   crowd: [[100, '#eef0f7'], [250, '#c9d3ec'], [500, '#8ea6da'], [1000, '#4d6dc0'], [2000, '#283f95'], [1e9, '#121d55']] as [number, string][],
   inc: [[50, '#EEEAFC'], [200, '#D2C8F5'], [500, '#A796E6'], [1000, '#6E56CF'], [1e9, '#3F2D8A']] as [number, string][],
-  traffic: [[50, '#AFBDCB'], [150, '#e7c04f'], [400, '#e17f36'], [800, '#c7303a'], [1e9, '#6b0f2f']] as [number, string][],
 };
 const step = (get: any, R: [number, string][]): any => { const e: any[] = ['step', get, R[0][1]]; for (let i = 0; i < R.length - 1; i++) e.push(R[i][0], R[i + 1][1]); return e; };
 
 /** Feature collections per model, built once. */
-const cache = new WeakMap<Model, { b: any; grid: any; edges: any; exits: any }>();
+const cache = new WeakMap<Model, { b: any; grid: any }>();
 function fcs(M: Model) {
   let c = cache.get(M);
   if (c) return c;
   const b = { type: 'FeatureCollection', features: M.B.map((x, i) => ({ type: 'Feature', id: i, geometry: x.geometry, properties: { h: x.h, src: x.src, ah: x.allowedH ?? 0, g: Math.max(x.h, x.allowedH ?? 0) } })) };
   const s = M.grid.size;
   const grid = { type: 'FeatureCollection', features: M.grid.cells.map((k) => ({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [k.ring] }, properties: { hoy: perHa(k.hoy, s), max: perHa(k.max, s), inc: perHa(k.max - k.hoy, s) } })) };
-  const edges = { type: 'FeatureCollection', features: M.G.edges.flatMap(([a, z], e) => (M.flows.max[e] > 0.5 ? [{ type: 'Feature', geometry: { type: 'LineString', coordinates: [M.G.nodes[a], M.G.nodes[z]] }, properties: { hoy: M.flows.hoy[e], max: M.flows.max[e] } }] : [])) };
-  const exits = { type: 'FeatureCollection', features: M.G.nodes.flatMap((p, i) => (M.flows.exitMax[i] > 1 ? [{ type: 'Feature', geometry: { type: 'Point', coordinates: p }, properties: { hoy: M.flows.exitHoy[i], max: M.flows.exitMax[i] } }] : [])) };
-  cache.set(M, (c = { b, grid, edges, exits }));
+  cache.set(M, (c = { b, grid }));
   return c;
 }
 
@@ -102,30 +98,6 @@ export const crowdLayer: MapLayerModule = {
   },
 };
 
-let lastFlows: Model | null = null;
-export const trafficLayer: MapLayerModule = {
-  id: 'traffic', label: 'Tráfico', group: 'analysis', layerIds: ['tr-line', 'tr-exit'],
-  add(map) {
-    map.addSource('tr', { type: 'geojson', data: EMPTY });
-    map.addSource('tr-x', { type: 'geojson', data: EMPTY });
-    map.addLayer({ id: 'tr-line', type: 'line', source: 'tr', layout: { visibility: 'none', 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': step(['get', 'hoy'], C.traffic), 'line-width': ['interpolate', ['linear'], ['get', 'hoy'], 0, 1.2, 100, 3, 500, 6, 1500, 10] } });
-    map.addLayer({ id: 'tr-exit', type: 'circle', source: 'tr-x', layout: { visibility: 'none' },
-      paint: { 'circle-color': T.ink, 'circle-opacity': 0.75, 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.2, 'circle-radius': ['interpolate', ['linear'], ['sqrt', ['get', 'hoy']], 0, 2, 40, 16] } });
-  },
-  update(map, s) {
-    const on = s.analysis === 'trafico' && !!s.model;
-    show(map, 'tr-line', on); show(map, 'tr-exit', on);
-    if (!on) return;
-    if (s.model !== lastFlows) { lastFlows = s.model!; const f = fcs(s.model!); src(map, 'tr')?.setData(f.edges); src(map, 'tr-x')?.setData(f.exits); }
-    // flows are for the busiest hour; other hours scale them by the daily profile
-    const f = hourFactor(s.model!.TK, s.hour ?? 8), v: any = ['*', ['get', s.scenario === 'hoy' ? 'hoy' : 'max'], f];
-    map.setPaintProperty('tr-line', 'line-color', step(v, C.traffic));
-    map.setPaintProperty('tr-line', 'line-width', ['interpolate', ['linear'], v, 0, 1.2, 100, 3, 500, 6, 1500, 10]);
-    map.setPaintProperty('tr-exit', 'circle-radius', ['interpolate', ['linear'], ['sqrt', v], 0, 2, 40, 16]);
-  },
-};
-
 /** The building under the selected point, outlined, in every tab; and the one under the mouse. */
 export const selection: MapLayerModule = {
   id: 'selection', group: 'context', layerIds: ['hov-line', 'sel-fill', 'sel-line'],
@@ -150,10 +122,9 @@ export function hoverAt(map: MLMap, M: Model | null, p: LngLat | null) {
   return b;
 }
 
-/** Totals for the dock: residents today and allowed, and cars per hour reaching the avenues. */
-export function totals(M: Model, f = 1) {
-  let hoy = 0, max = 0, ch = 0, cm = 0;
+/** Totals for the dock: residents today and allowed. */
+export function totals(M: Model) {
+  let hoy = 0, max = 0;
   for (const c of M.grid.cells) { hoy += c.hoy; max += c.max; }
-  for (let i = 0; i < M.flows.exitHoy.length; i++) { ch += M.flows.exitHoy[i]; cm += M.flows.exitMax[i]; }
-  return { hoy, max, ch: ch * f, cm: cm * f };
+  return { hoy, max };
 }

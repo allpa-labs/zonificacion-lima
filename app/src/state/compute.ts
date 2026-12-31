@@ -41,7 +41,7 @@ let buildSeq = 0;
 /** Builds the model in the worker; resolves null if a newer build started meanwhile. */
 export async function buildModelAsync(D: Dataset, R: Rules, est: HeightEstimates | null): Promise<Model | null> {
   const my = ++buildSeq;
-  const m = await call<ModelData>({ k: 'build', D: { zoning: D.zoning, plan: D.plan, osm: D.osm, todo: D.todo, streets: D.streets, roads: D.roads }, R, est });
+  const m = await call<ModelData>({ k: 'build', D: { zoning: D.zoning, plan: D.plan, osm: D.osm, todo: D.todo }, R, est });
   if (my !== buildSeq || !m) return null;
   return { ...m, bins: new Bins(m.B) };
 }

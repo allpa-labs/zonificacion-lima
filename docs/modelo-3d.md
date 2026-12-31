@@ -40,7 +40,8 @@ Los datos van en una sola dirección: archivos → `city/` → escena y panel.
 | `app/src/city/source.ts` | De dónde vienen los mosaicos (`CitySource`; hoy, archivos estáticos) |
 | `app/src/city/grid.ts` | Cuadrícula en metros y lectura de mosaicos |
 | `app/src/city/light.ts`, `facts.ts` | Horas de sol, y qué cambia con un edificio nuevo |
-| `app/src/city/flow.ts` | Camino más corto de cada vivienda a una avenida, hoy y con lo permitido |
+| `app/src/city/flow.ts` | Por dónde sale y vuelve cada vivienda, hoy y con lo permitido |
+| `app/src/city/roads.ts` | Las calles del mapa principal con sus viviendas. Ver [`trafico.md`](trafico.md) |
 | `app/src/city/around.ts` | Los números del panel a 400 m del centro de la vista |
 | `app/src/city/block.ts`, `rule.ts` | La manzana que comparte una regla, y la comparación entre la regla de hoy y otra |
 | `app/src/city/counts.ts` | Pisos contados por quien mira, puestos sobre los mosaicos |
@@ -71,7 +72,7 @@ La ciudad se divide en mosaicos de 200 m. La página pide solo los que rodean la
 | `f/<x>_<y>.json` | Sol y pisos, y viviendas que salen por cada calle: hoy (`n`) y las que se sumarían (`r`) | `npm run city` |
 | `streets.json` | Calles y números de casa para la búsqueda | `npm run city` |
 
-Los números de `f/` siguen el orden de `t/`. Si cambias `t/`, corre `enrich_city_tiles.py` y después `npm run city`.
+Los números de `f/` siguen el orden de `t/`. Si cambias `t/`, corre `build_roads.py`, `enrich_city_tiles.py` y después `npm run city`. Si solo cambian las calles, basta `npm run city -- --streets`.
 
 `app/public/data/cambios.json` y `cambios.xml` salen de `data.json` y `data/cambios_notas.json` con `npm run cambios`. La dirección pública del sitio está en `SITE`, en `app/scripts/cambios.ts`: cámbiala si el sitio se muda.
 

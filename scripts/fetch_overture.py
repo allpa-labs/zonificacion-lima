@@ -17,7 +17,7 @@ BUCKET = 'https://overturemaps-us-west-2.s3.amazonaws.com/'
 OUT = Path(__file__).resolve().parents[1] / 'data/raw/overture'
 BOX = (-77.078, -12.118, -77.012, -12.062)   # west, south, east, north
 LAYERS = [('buildings', 'building', ['id', 'height', 'num_floors', 'sources', 'class', 'bbox', 'geometry']),
-          ('transportation', 'segment', ['id', 'subtype', 'class', 'names', 'bbox', 'geometry']),
+          ('transportation', 'segment', ['id', 'subtype', 'class', 'names', 'access_restrictions', 'bbox', 'geometry']),
           ('base', 'land_use', ['id', 'class', 'subtype', 'names', 'bbox', 'geometry']),
           ('base', 'land', ['id', 'class', 'subtype', 'bbox', 'geometry'])]
 http = requests.Session()

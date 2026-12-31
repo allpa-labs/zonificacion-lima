@@ -37,7 +37,7 @@ export interface RawBuilding extends Shape {
 }
 /** Mapillary id, year and month, and where in the photo it stands: 0 left to 1 right. */
 export type Photo = [id: string, date: string, x?: number];
-export interface Street { c: string; n?: string; p: number[]; /** per leg, homes whose shortest way to an avenue it is: today, and what zoning would add */ today?: number[]; added?: number[] }
+export interface Street { c: string; n?: string; /** 1 where cars may only drive it the way it is drawn */ o?: 1; p: number[]; /** per leg, homes that leave through it on their way to an avenue: today, and what zoning would add */ today?: number[]; added?: number[] }
 export interface Green extends Shape { k: string }
 export interface Zone extends Shape { z: string; d: string; tb?: number; tm?: number }
 export interface RawTile { b: RawBuilding[]; r: Street[]; g: Green[]; z: Zone[]; t: number[] }

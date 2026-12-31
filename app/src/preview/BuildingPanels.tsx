@@ -1,7 +1,7 @@
 // One building at a time: one that stands today, or one that the reader draws and what it does to its surroundings.
 import { footprintArea, type Beside, type Effect, type Proposal, type Shade } from '../city/facts.ts';
 import { floorsOf } from '../city/figures.ts';
-import { homesAdded, homesIn, TRIPS, type Route } from '../city/flow.ts';
+import { carsOf, everyMinutes, homesAdded, homesIn, type Route } from '../city/flow.ts';
 import { FITS, healthOf, PARTLY, TRIPS_MAX, type Health, type Reading } from '../city/health.ts';
 import { familyOf, type Look } from '../city/looks.ts';
 import { shortName } from '../city/names.ts';
@@ -15,6 +15,7 @@ import { CloseIcon, CountIcon, DrawIcon, LinkIcon, NextDoorIcon, PaperIcon, Plan
 import { Radar } from './ui/Radar.tsx';
 import { floorsText, hoursText, list, nextText, num, one, zoneText, type Rule } from './words.ts';
 
+const between = (homes: number) => { const [a, b] = carsOf(homes); return b ? `${num(a)} a ${num(b)}` : '0'; };
 const KNOWN: Record<How, string> = { [How.counted]: 'contados en la calle', [How.estimated]: 'estimados por satélite, 2023', [How.unknown]: 'supuestos: nadie los ha contado' };
 
 /** One building or one spot. Today it says what stands there and what the rule is; with the bar moved, what would fit and which neighbours could take its sun. */
@@ -46,11 +47,11 @@ export function RulePanel({ look, p, v, stale, blocks, onFloors, onSettle, onShe
     <div data-stale={stale}>{known ? <Headline value={d ? `${d > 0 ? '+' : '−'}${num(Math.abs(d))} ${Math.abs(d) === 1 ? 'vivienda' : 'viviendas'}` : 'Lo mismo'}>{d ? 'frente a la regla de hoy' : 'que con la regla de hoy'}</Headline> : <Headline value={floorsText(p.floors)}>en cada edificio de la manzana</Headline>}</div>
     <div className="side added"><Elevation allowed={a.floors ?? undefined} value={p.floors} onChange={onFloors} onSettle={onSettle} label="Pisos de la nueva regla" />
       <div className="verdict"><strong>{floorsText(p.floors)}</strong><p>{floors === null ? 'Hoy la zona no fija un número de pisos' : floors ? `${Math.abs(floors)} ${floors > 0 ? 'más' : 'menos'} que hoy` : 'Lo que permite hoy'}</p><p>{b.grow ? `${num(b.grow)} ${b.grow === 1 ? 'edificio podría' : 'edificios podrían'} crecer` : 'Ningún edificio podría crecer'}</p></div></div>
-    <div data-stale={stale}><Compare heads={['Hoy', 'Nueva']} rows={[['Pisos permitidos', a.floors === null ? 'Sin fijar' : num(a.floors), num(p.floors)], ...(known ? [['Viviendas nuevas', num(a.homes), num(b.homes)], ['Autos en hora punta, máximo', num(a.trips), num(b.trips)]] as [string, string, string][] : []), ['Vecinos con 1 h menos de sol', num(a.dark), num(b.dark)]]} /></div>
+    <div data-stale={stale}><Compare heads={['Hoy', 'Nueva']} rows={[['Pisos permitidos', a.floors === null ? 'Sin fijar' : num(a.floors), num(p.floors)], ...(known ? [['Viviendas nuevas', num(a.homes), num(b.homes)], ['Autos más en una hora punta', between(a.homes), between(b.homes)]] as [string, string, string][] : []), ['Vecinos con 1 h menos de sol', num(a.dark), num(b.dark)]]} /></div>
     <Key items={ruleKey(look)} />
     <p>Toca otra manzana para sumarla, o una elegida para quitarla.</p>
     <Actions items={[{ name: 'Resumen de una página', icon: SheetIcon, onClick: onSheet }, { name: 'Copiar enlace', icon: LinkIcon, onClick: onLink }]} />
-    <details><summary>Cómo se calcula</summary><p>«Hoy» supone que todo se construye hasta la regla vigente, y «Nueva», hasta la que pruebas. Los edificios más altos se quedan como están. Una vivienda ocupa 70 m² y se vende el 80 % de lo construido. Los autos son un máximo con una referencia de Estados Unidos. El sol, con cielo despejado el 21 de marzo.</p></details>
+    <details><summary>Cómo se calcula</summary><p>«Hoy» supone que todo se construye hasta la regla vigente, y «Nueva», hasta la que pruebas. Los edificios más altos se quedan como están. Una vivienda ocupa 70 m² y se vende el 80 % de lo construido. Los autos van de una cifra de Lima centro (JICA, 2012) a una de Estados Unidos (ITE), que usamos como techo. El sol, con cielo despejado el 21 de marzo.</p></details>
   </>;
 }
 
@@ -66,9 +67,9 @@ function answer(lens: Lens, p: Proposal, rule: Rule, effect: Effect | null, besi
     return { value: d ? `${d > 0 ? '+' : '−'}${floorsText(Math.abs(d))}` : 'Igual', says: `${d ? (d > 0 ? 'sobre el' : 'bajo el') : 'que el'} promedio de sus vecinos, ${one(beside.floors)} pisos`, more: beside.taller ? `${num(beside.taller)} de los ${num(beside.n)} con altura conocida a 100 m ${beside.taller === 1 ? 'es más alto' : 'son más altos'}.` : `Sería el más alto entre los ${num(beside.n)} con altura conocida a 100 m.` };
   }
   if (lens === 'streets') {
-    const homes = Math.round(homesIn(footprintArea(p), p.floors, rule?.z)), by = route?.streets.map(shortName).slice(0, 3) ?? [], to = route?.avenue ? shortName(route.avenue) : 'la avenida', cars = TRIPS.map((t) => Math.round(homes * t));
+    const homes = Math.round(homesIn(footprintArea(p), p.floors, rule?.z)), by = route?.streets.map(shortName).slice(0, 3) ?? [], to = route?.avenue ? shortName(route.avenue) : 'la avenida', cars = carsOf(homes), every = everyMinutes(homes);
     if (!homes) { const f = rule && familyOf(rule.z); return { value: 'Sin cálculo', says: !f ? 'No tenemos la zonificación de este lugar' : f === 'other' ? 'La zona tiene su propio reglamento de vivienda' : 'La zona no es para vivienda', more: 'Solo calculamos los viajes de viviendas.' }; }
-    return { value: num(homes), says: `${homes === 1 ? 'vivienda cabría' : 'viviendas cabrían'} ${p.block ? 'en total' : p.parts ? 'en estos volúmenes' : 'en tu edificio'}`, more: `${route ? (route.metres > 1 && by.length ? `Saldrían por ${list(by)} hasta ${to}, a ${num(route.metres)} m.` : `Saldrían directo a ${to}.`) : 'No encontramos su salida a una avenida.'}${cars[1] ? ` En la hora punta serían entre ${cars[0]} y ${cars[1]} viajes en auto.` : ''}` };
+    return { value: num(homes), says: `${homes === 1 ? 'vivienda cabría' : 'viviendas cabrían'} ${p.block ? 'en total' : p.parts ? 'en estos volúmenes' : 'en tu edificio'}`, more: `${route ? (route.metres > 1 && by.length ? `Saldrían por ${list(by)} hasta ${to}, a ${num(route.metres)} m.` : `Saldrían directo a ${to}.`) : 'No encontramos su salida a una avenida.'}${cars[1] ? ` En la hora punta serían entre ${num(cars[0])} y ${num(cars[1])} viajes en auto${every ? `, uno cada ${every[0]} a ${every[1]} minutos` : ''}.` : ''}` };
   }
   if (p.block) { const d = rule?.tb ? p.floors - rule.tb : 0; return { value: floorsText(p.floors), says: !rule?.tb ? 'Hoy la zona no fija un número de pisos' : d ? `${Math.abs(d)} ${d > 0 ? 'más' : 'menos'} de lo que permite hoy` : 'Lo que ya permite hoy' }; }
   if (!rule?.tb) return { value: 'Sin límite fijo', says: 'La zona no fija un número de pisos' };
@@ -87,7 +88,7 @@ function reasons(h: Health, p: Proposal, e: Effect, beside: Beside, rule: Rule):
   return {
     neighbours: n ? [`${lost ? num(lost) : 'Ninguno'} de sus ${num(n)} vecinos a 100 m ${lost > 1 ? 'perderían' : 'perdería'} 1 h de sol o más.`, 'El puntaje es el porcentaje que no la pierde.'] : ['No hay vecinos a 100 m.', none],
     open: e.open === null ? ['No hay suelo libre con sol a 100 m.', none] : [`Las calles y el suelo libre a 100 m conservarían ${h.scores.open} % del sol que reciben hoy.`, 'Ese porcentaje es el puntaje, con cielo despejado el 21 de marzo.'],
-    traffic: h.scores.traffic === null ? ['No calculamos viviendas en esta zona, y sin ellas no estimamos viajes.', none] : [`${num(h.homes)} ${h.homes === 1 ? 'vivienda sumaría' : 'viviendas sumarían'} hasta ${num(h.trips)} viajes en auto en la hora punta.`, `Sin viajes son 100 puntos; con ${TRIPS_MAX} o más, 0. Es una referencia de Estados Unidos: no encontramos una para Lima.`],
+    traffic: h.scores.traffic === null ? ['No calculamos viviendas en esta zona, y sin ellas no estimamos viajes.', none] : [`${num(h.homes)} ${h.homes === 1 ? 'vivienda sumaría' : 'viviendas sumarían'} entre ${num(carsOf(h.homes)[0])} y ${num(carsOf(h.homes)[1])} viajes en auto en la hora punta.`, `Es la lectura menos segura. Sin viajes son 100 puntos; con ${TRIPS_MAX} o más, 0: una referencia de Estados Unidos, porque no encontramos una para Lima, donde desde junio de 2026 ya no se puede exigir un estudio vial a los multifamiliares (Indecopi).`],
     rule: h.scores.rule === null ? ['La zona no fija un número de pisos.', none] : [`La zona permite ${floorsText(rule!.tb!)} en un lote común. El tuyo tiene ${mine}.`, 'Si cabe, son 100 puntos. Si no, son los pisos permitidos entre los tuyos.'],
     height: h.scores.height === null ? ['Nadie ha contado los pisos de sus vecinos.', none] : [`Sus vecinos a 100 m tienen ${one(beside.floors)} pisos en promedio. El tuyo tiene ${mine}.`, 'Si no los supera, son 100 puntos. Si no, es el promedio entre los tuyos.'],
   };

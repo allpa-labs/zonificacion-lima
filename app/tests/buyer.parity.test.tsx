@@ -7,6 +7,9 @@ import { fullDataset, golden, raw } from './fixtures';
 // @ts-ignore shared with the Node golden generator
 import { toText } from './text.mjs';
 
+/** Since the old page, “Autos” says that it means parked cars, and a range for the rush hour stands below it. */
+const asBefore = (t: string) => t.replace('Autos estacionados', 'Autos').replace(/ ?Autos en una hora punta (\d+( a \d+)? \+?)+(?=Agua al día)/, ' ').replace(/ ?<?Autos en una hora punta: entre .*? por departamento\./, '');
+
 describe('Comprar panel parity', () => {
   const D = fullDataset(), R = raw('rules'), G = golden();
   it('renders the same text as the old renderBuyer for every case', () => {
@@ -14,7 +17,7 @@ describe('Comprar panel parity', () => {
     for (const c of G.cases) {
       let cur = ctxs.get(c.pi);
       if (!cur) { cur = context(D, R, G.points[c.pi].p as LngLat); cur.via = 'tap'; cur.zones = bldZones(D, R, cur); ctxs.set(c.pi, cur); }
-      const got = toText(renderToStaticMarkup(<BuyerResult D={D} R={R} cur={cur} inp={c.inp as Inputs} F={c.F} example={false} />));
+      const got = asBefore(toText(renderToStaticMarkup(<BuyerResult D={D} R={R} cur={cur} inp={c.inp as Inputs} F={c.F} example={false} />)));
       const want = G.table[c.buyer];
       if (got !== want && bad.length < 2) {
         let i = 0; while (got[i] === want[i]) i++;

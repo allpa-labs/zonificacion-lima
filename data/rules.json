@@ -689,7 +689,7 @@
    "people": "Ord. 2361-2021-MML, art. 6.2: 3 habitantes por departamento de 2 dormitorios.",
    "water": "RNE IS.010, párrafo 2.2 a), modificado por R.M. publicada en El Peruano el 12/04/2025: 155 L por persona al día en clima templado (169 en cálido).",
    "assume": "Supuestos: departamentos de 70 m², 80% del área techada vendible, área libre de la tabla (o 30%), 1 auto por departamento.",
-   "crowd": "Densidad: pisos × huella × 80% vendible / 70 m² por departamento × 3 habitantes. En zonas comerciales (CV, CZ, CM) se cuenta la mitad como vivienda (supuesto). El total de hoy se escala al censo 2025 de los tres distritos; el mismo factor se aplica a lo permitido y al tráfico."
+   "crowd": "Densidad: pisos × huella × 80% vendible / 70 m² por departamento × 3 habitantes. En zonas comerciales (CV, CZ, CM) se cuenta la mitad como vivienda (supuesto). El total de hoy se escala al censo 2025 de los tres distritos; el mismo factor se aplica a lo permitido."
   },
   "water_lppd": 155,
   "mixed_share": 0.5,
@@ -705,27 +705,7 @@
   }
  },
  "traffic": {
-  "peak_trips_per_car": 0.4,
-  "src": "Supuesto (no calibrado): 0.4 viajes en auto por auto en la hora punta de la mañana (8:00); las otras horas siguen un perfil diario típico de viajes desde viviendas, con puntas de mañana (7–9) y de tarde (18–19), también supuesto. Cada viaje sale hacia la avenida más cercana con ancho del IMP por el camino más corto. Tráfico simulado: no hay conteos.",
-  "by_hour": {
-   "6": 0.35,
-   "7": 0.9,
-   "8": 1.0,
-   "9": 0.7,
-   "10": 0.5,
-   "11": 0.5,
-   "12": 0.6,
-   "13": 0.65,
-   "14": 0.55,
-   "15": 0.55,
-   "16": 0.6,
-   "17": 0.8,
-   "18": 0.95,
-   "19": 0.9,
-   "20": 0.6,
-   "21": 0.4,
-   "22": 0.25
-  }
+  "src": "Calles: cada vivienda suma entre 0.18 (Lima centro, JICA 2012) y 0.38 (Estados Unidos, ITE 221) viajes en auto en la hora punta. Las viviendas de hoy suman las del censo 2025, a 3 personas cada una. Salen por los caminos más cortos que permite el sentido de las calles, un cuarto hacia cada punto cardinal, hasta la primera avenida. No contamos tiendas, oficinas, reparto ni a quien corta camino, así que una calle puede tener más autos. Con lo permitido: lo bajo llena las viviendas nuevas como las de hoy, y lo alto las llena todas. Avenidas: velocidad promedio del reporte de tránsito de la Asociación Automotriz del Perú (Javier Prado y La Marina). De las demás no encontramos datos abiertos, y de Javier Prado se han publicado desde 5 mil (Invermet) hasta 16 mil (MTC) vehículos por hora."
  },
  "daylight": {
   "days": {

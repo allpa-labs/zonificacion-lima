@@ -40,6 +40,26 @@ def metres(g):
     return transform(g, lambda a: np.column_stack([(a[:, 0] - ORIGIN[0]) * KX, (a[:, 1] - ORIGIN[1]) * KY]))
 
 
+def one_way(r):
+    """1 where cars may only drive a segment the way it is drawn, -1 where only the other way, 0 where both."""
+    for a in r.get('access_restrictions') or []:
+        when = a.get('when') or {}
+        if a['access_type'] == 'denied' and when.get('heading') and not (when.get('mode') or when.get('using') or when.get('during') or when.get('vehicle')):
+            return 1 if when['heading'] == 'backward' else -1
+    return 0
+
+
+def streets(segments, area):
+    """Every street inside `area` in metres, as (class, name, one-way, line). One-way streets are drawn the way cars drive."""
+    for r in segments:
+        if r['subtype'] != 'road' or r['class'] not in ROADS:
+            continue
+        g = metres(wkb.loads(r['geometry']))
+        if g.intersects(area):
+            way = one_way(r)
+            yield r['class'], (r['names'] or {}).get('primary'), way != 0, g.reverse() if way < 0 else g
+
+
 def polygons(g, smallest=4):
     g = g.buffer(0)
     return [p for p in getattr(g, 'geoms', [g]) if p.geom_type == 'Polygon' and p.area > smallest]
@@ -138,15 +158,10 @@ def main():
         if sum(known[i].intersection(g).area for i in tree.query(g)) <= .25 * g.area:
             building(g, None, None)
 
-    for r in read('segment'):
-        if r['subtype'] != 'road' or r['class'] not in ROADS:
-            continue
-        g = metres(wkb.loads(r['geometry']))
-        name = (r['names'] or {}).get('primary')
-        if g.intersects(area):
-            for k, part in T.cut(g.intersection(area)):
-                for l in lines(part):
-                    T.t[k]['r'].append(dict(c=r['class'], p=T.flat(k, l.coords), **({'n': name} if name else {})))
+    for c, name, way, g in streets(read('segment'), area):
+        for k, part in T.cut(g.intersection(area)):
+            for l in lines(part):
+                T.t[k]['r'].append(dict(c=c, p=T.flat(k, l.coords), **({'n': name} if name else {}), **({'o': 1} if way else {})))
     for r in read('land_use'):
         g = metres(wkb.loads(r['geometry']))
         if r['class'] in GREEN and g.geom_type in ('Polygon', 'MultiPolygon') and g.intersects(area):

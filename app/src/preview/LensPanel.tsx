@@ -2,6 +2,7 @@
 // describes today; only then does it say what would change.
 import { useMemo } from 'react';
 import type { Around } from '../city/around.ts';
+import { carsOf, rough } from '../city/flow.ts';
 import { CLASSES, classOf, lattice, threadOrder, threads } from '../city/figures.ts';
 import type { Family, Look } from '../city/looks.ts';
 import { shortName } from '../city/names.ts';
@@ -74,13 +75,14 @@ function Threads({ list, then, b, onPoint }: { list: Building[]; then: boolean; 
 }
 
 function Streets({ allowed, a, point, onStreet }: View) {
-  const list = allowed ? a.streets.added : a.streets.today;
+  const list = allowed ? a.streets.added : a.streets.today, cars = list.length ? carsOf(list[0].v) : null;
   return <>
     <h2>{allowed ? '¿Qué calles se llenarían primero?' : '¿Por dónde sale el barrio hoy?'}</h2>
     {list.length ? <>
       <Headline value={shortName(list[0].n)}>{allowed ? 'recibiría los viajes de más viviendas nuevas' : 'es la salida de más viviendas'}</Headline>
-      <Ranking {...point} rows={list.map((s) => ({ id: s.n, name: shortName(s.n), value: s.v, text: `${allowed ? '+' : ''}${num(s.v)}`, onClick: () => onStreet(s.x, s.y) }))} />
-      <p>{allowed ? 'Viviendas nuevas que saldrían por ahí hacia la avenida más cercana, si todo creciera hasta lo permitido. Compara calles; no cuenta autos.' : 'Viviendas que tienen ahí su camino más corto a una avenida. Las estimamos por los pisos de hoy, o dos donde nadie los ha contado. No cuenta autos.'}</p>
+      <Ranking {...point} rows={list.map((s) => ({ id: s.n, name: shortName(s.n), value: s.v, text: `${allowed ? '+' : ''}${num(rough(s.v))} viv.`, onClick: () => onStreet(s.x, s.y) }))} />
+      <p>{allowed ? 'Viviendas nuevas que saldrían por ahí hacia una avenida, si todo creciera hasta lo permitido.' : 'Viviendas que salen por ahí hacia una avenida, según el censo y los pisos de hoy.'}</p>
+      <p>En {shortName(list[0].n)} {allowed ? 'serían' : 'son'} entre {num(cars![0])} y {num(cars![1])} autos {allowed ? 'más ' : ''}en la hora punta, solo de viviendas.</p>
     </> : <p>{allowed ? 'Aquí ninguna calle recibiría muchas viviendas nuevas.' : 'Aquí pocas viviendas necesitan una calle para llegar a la avenida.'}</p>}
   </>;
 }

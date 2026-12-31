@@ -13,8 +13,8 @@ import { addAll, updateAll } from './registry';
 import { ATTRIBUTION, baseStyle, MAP_LOCALE } from './style';
 
 /** Store fields the map layers follow. */
-const KEYS = ['view', 'mode', 'cur', 'threeD', 'analysis', 'scenario', 'day', 'hour', 'model'] as const;
-const viewState = (s: ReturnType<typeof useApp.getState>) => ({ view: s.view, mode: s.mode, threeD: s.threeD, analysis: s.analysis, scenario: s.scenario, day: s.day, hour: s.hour, model: s.model, cur: s.cur });
+const KEYS = ['view', 'mode', 'cur', 'threeD', 'analysis', 'scenario', 'day', 'hour', 'model', 'roads', 'rush'] as const;
+const viewState = (s: ReturnType<typeof useApp.getState>) => ({ view: s.view, mode: s.mode, threeD: s.threeD, analysis: s.analysis, scenario: s.scenario, day: s.day, hour: s.hour, model: s.model, cur: s.cur, roads: s.roads, rush: s.rush });
 
 const HERE = () => location.href.replace(/[?#].*$/, '').replace(/[^/]*$/, '');
 
