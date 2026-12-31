@@ -52,6 +52,8 @@ export interface Judgement { fit: Fitting; says: string; /** the lot it would ne
 export function judge(b: Books, l: Law, floors: number, footprint: number): Judgement | null {
   if (l.lo == null) return null;
   const lot = lotUnder(b.R, l.c, footprint), a = assess(b.D, b.R, l.c, { lot }, floors), o = a.o, top = l.doubt ? Math.max(l.top ?? 0, l.doubt[1]) : Math.max(l.top ?? 0, ...a.rt.map((r) => r.n)), low = l.doubt ? l.doubt[0] : o.lo;
+  const most = Math.max(top, l.hi ?? 0, l.upTo ?? 0), over: Judgement = { fit: 'over', lot, says: `Lo más que encontramos en las normas es ${most}` };
+  if (floors > most) return over;
   if (o.lo == null) return { fit: 'depends', lot, says: `Necesitaría un lote de unos ${lot} m², y el mínimo aquí es ${o.minlot} m²` };
   if (floors <= low!) return { fit: 'fits', lot, says: `Un lote de unos ${lot} m² admite ${low} pisos` };
   if (l.doubt && floors <= l.doubt[1]) return { fit: 'depends', lot, says: `Cabe solo si el lote da a la avenida más ancha` };
@@ -59,12 +61,12 @@ export function judge(b: Books, l: Law, floors: number, footprint: number): Judg
   const by = a.rt.find((r) => ROUTE[r.k] && r.n >= floors); if (by) return { fit: 'depends', lot, says: `Pasa la norma base, ${low}. Cabe solo ${ROUTE[by.k]}` };
   if (l.route && floors <= l.top!) return { fit: 'depends', lot, says: `Pasa la norma base, ${low}. Cabe solo ${l.route}` };
   if (l.upTo && floors <= l.upTo) return { fit: 'depends', lot, says: `Nuestro estimado es ${low}, y el plano local podría llegar a ${l.upTo}` };
-  return { fit: 'over', lot, says: `Lo más que encontramos en las normas es ${Math.max(top, l.upTo ?? 0)}` };
+  return over;
 }
 
 /** What to say where there is no number of floors: missing data is never told as a rule. */
 export function quiet(r: Rule, where?: { street?: string | null; district?: string }): { value: string; says: string } {
-  if (!r) return where?.street && where.district && COVERED.includes(where.district) ? { value: 'Es una calle', says: 'Toca un edificio o un lote para ver su regla' } : { value: 'Sin datos aquí', says: `Alto conoce las reglas de ${COVERED.slice(0, -1).join(', ')} y ${COVERED.at(-1)}` };
+  if (!r) return where?.district && COVERED.includes(where.district) ? where.street ? { value: 'Es una calle', says: 'Toca un edificio o un lote para ver su regla' } : { value: 'Sin zona en el plano', says: 'El plano de zonificación no marca nada en este punto' } : { value: 'Sin datos aquí', says: `Alto conoce las reglas de ${COVERED.slice(0, -1).join(', ')} y ${COVERED.at(-1)}` };
   if (r.x) return { value: 'No tenemos esta regla', says: `Las normas de ${r.d} todavía no están en Alto` };
   const f = familyOf(r.z);
   if (f === 'open') return { value: 'Es un parque', says: 'La zona lo reserva como área verde' };

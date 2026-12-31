@@ -20,7 +20,7 @@ describe('the rule of one place', () => {
     expect(n).toBeGreaterThan(15);
   });
   it('never says that a building fits above the highest figure, or breaks the rule below the lowest', () => {
-    for (const p of points) { const l = lawAt(B, p); if (l.lo == null || l.doubt) continue; const top = Math.max(l.top ?? 0, l.upTo ?? 0, l.hi!); expect(judge(B, l, top + 20, 400)!.fit).not.toBe('fits'); expect(judge(B, l, 1, 400)!.fit).not.toBe('over'); }
+    for (const p of points) { const l = lawAt(B, p); if (l.lo == null || l.doubt) continue; const top = Math.max(l.top ?? 0, l.upTo ?? 0, l.hi!); expect(judge(B, l, top + 20, 400)!.fit).toBe('over'); expect(judge(B, l, top + 20, 30)!.fit).toBe('over'); expect(judge(B, l, 1, 400)!.fit).not.toBe('over'); }
   });
   it('asks for more lot than the building covers, and fits no fewer floors on a bigger one', () => {
     for (const p of points) { const l = lawAt(B, p); if (l.lo == null) continue; expect(lotUnder(B.R, l.c, 200)).toBeGreaterThanOrEqual(200); const a = fitOn(B, l.c, 150).floors ?? 0, z = fitOn(B, l.c, 900).floors ?? 0; expect(z).toBeGreaterThanOrEqual(a); }
