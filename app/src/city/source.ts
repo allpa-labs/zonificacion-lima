@@ -55,8 +55,8 @@ export class StaticCity implements CitySource {
     if (t) this.cache.delete(key);   // put back below as the most recent
     else {
       const [x, y] = key.split('_').map(Number);
-      // the city can be drawn without its measurements, not without its geometry
-      t = Promise.all([this.json<RawTile>(`t/${key}.json`), this.json<RawFacts>(`f/${key}.json`).catch(() => null)])
+      // a tile may have no measurements, but one whose measurements were lost on the way would give false counts
+      t = Promise.all([this.json<RawTile>(`t/${key}.json`), this.json<RawFacts>(`f/${key}.json`).catch((e) => { if (e.gone) return null; throw e; })])
         .then(([raw, facts]) => decode(x, y, ix.size, raw, facts));
       t.catch(() => this.cache.delete(key));
     }

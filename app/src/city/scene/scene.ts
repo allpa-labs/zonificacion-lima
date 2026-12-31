@@ -5,6 +5,7 @@ import { around, type Key } from '../grid.ts';
 import { BESIDE, effectOf, under as beneath, volumes, type Effect, type Proposal } from '../facts.ts';
 import { CLASSES, classOf, FAMILY_HUE } from '../figures.ts';
 import { routeFrom, waysOut, type Route, type Ways } from '../flow.ts';
+import { AROUND } from '../around.ts';
 import { ruleOf } from '../block.ts';
 import { cellAt, inShape as inside, raster, sunDay, sunDir, type Raster } from '../light.ts';
 import { FAMILIES, LOOKS, type Family, type Look } from '../looks.ts';
@@ -114,7 +115,7 @@ export class CityScene {
   async start(x: number, y: number) {
     this.index = await this.source.index();
     this.known = new Set(this.index.tiles.map(([i, j]) => `${i}_${j}` as Key));
-    this.goTo(x, y, true);
+    this.goTo(x, y, true); this.encircle();
     const loop = () => { if (this.stopped) return; requestAnimationFrame(loop); this.frame(); };
     requestAnimationFrame(loop);
   }
@@ -186,6 +187,7 @@ export class CityScene {
   /** How far the proposal reaches under each lens: the farthest wall that loses an hour of sun, the neighbours its height is compared with, or the way out to an avenue. */
   private encircle() {
     const p = this.proposal, R = this.U.uRing.value as THREE.Vector4; if (p) { if (R.w < 0.01) R.z = 0; R.x = p.x; R.y = p.y; }
+    if (!p) { this.circle = { r: AROUND, on: 0.35 }; this.dirty = true; return; }   // the area that the panel counts
     const way = p && this.lens === 'streets' ? this.route : null;
     const r = !p ? 0 : this.lens === 'sun' ? this.effect?.reach ?? 0 : this.lens === 'height' ? BESIDE : way ? Math.max(40, ...way.p.map(([x, y]) => Math.hypot(x - p.x, y - p.y) + 8)) : 0;
     this.circle = { r: r || R.z, on: r ? 1 : 0 }; this.dirty = true;
@@ -239,7 +241,7 @@ export class CityScene {
   get idle() { return !this.pending.size; }
   retry() { this.failed.clear(); this.stream(); }
   private stream() {
-    const want = this.wanted(), keep = new Set(want);
+    const want = this.wanted(), keep = new Set(want), p = this.proposal; if (p) for (const k of around(this.index, (q) => this.known.has(q), p.x, p.y, 500)) keep.add(k);   // what it does to its neighbours is still being read
     for (const k of this.tiles.keys()) if (!keep.has(k)) this.drop(k);
     for (const k of want) if (!this.tiles.has(k) && !this.pending.has(k) && !this.failed.has(k)) {
       this.pending.add(k);
@@ -283,7 +285,10 @@ export class CityScene {
   }
 
   /* ---------- a proposed building ---------- */
-  private measure() { this.effect = this.proposal ? effectOf(this.proposal, this.near(), undefined, this.day) : null; }
+  private seen: Building[] = [];
+  /** Hours of sun that the proposal takes from a building's worst wall; 0 under an hour. */
+  lossOf(b: Building): number { return this.effect?.lost.get(this.seen.indexOf(b)) ?? 0; }
+  private measure() { this.seen = this.near(); this.effect = this.proposal ? effectOf(this.proposal, this.near(), undefined, this.day) : null; }
   private hits = new Set<Loaded>();
   /** Redraw the tiles a proposal changes: the ones that lose sun or a building, and the ones it has just left. */
   private rebuild() {
@@ -460,7 +465,7 @@ export class CityScene {
     if (!this.dirty && !force) return;
     this.dirty = false;
     if (this.relabel) { this.relabel = false; if (this.lettering) this.lettering.list = chains(this.loaded().flatMap((t) => t.streets)); this.redot(); this.recount(); }
-    const c = this.controls.target; c.z = 0; U.uFocus.value.set(c.x, c.y);
+    const c = this.controls.target; c.z = 0; U.uFocus.value.set(c.x, c.y); if (!this.proposal) { R0.x = c.x; R0.y = c.y; }
     U.uPlan.value = 1 - THREE.MathUtils.smoothstep(this.controls.getPolarAngle(), 0.02, 0.35);
     const reach = Math.round(THREE.MathUtils.clamp(this.controls.getDistance() * 0.29, 900, 1700) / 100) * 100 * this.share;
     if (reach !== this.radius) { this.radius = reach; U.uFade.value.set(reach * 0.8, reach * 0.98); this.last.x = 1e9; }

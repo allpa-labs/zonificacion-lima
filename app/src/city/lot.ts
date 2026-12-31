@@ -2,6 +2,7 @@
 // leave open is added to what is built. Pure, shared by scripts/city-law.ts and the page.
 import { evaluateBase, RES, type Ctx } from '../domain/engine.ts';
 import type { Rules } from '../domain/types.ts';
+import { familyOf } from './looks.ts';
 import { FLOOR, type Shape } from './types.ts';
 
 /** Percent of the lot the rules leave without a building, for a home on a lot of this size. */
@@ -10,6 +11,8 @@ export function openShare(R: Rules, c: Pick<Ctx, 'rb' | 'z'>, lot: number): numb
   const rows: { lot: number; open?: number; use: string }[] = (Z?.rows ?? []).filter((r: any) => r.open);
   return ([...rows].reverse().find((r) => lot >= r.lot) ?? rows[0])?.open ?? 100 * R.impact.open_default;
 }
+/** The part of a building that is homes: in a zone for shops and homes we count half. */
+export const homeShare = (z: string | null | undefined) => (familyOf(z ?? '') === 'shops' ? 0.5 : 1);
 /** m² of lot that a footprint of so many m² would need. */
 export function lotUnder(R: Rules, c: Pick<Ctx, 'rb' | 'z'>, footprint: number): number {
   let lot = footprint / 0.7; for (let i = 0; i < 4; i++) lot = footprint / (1 - openShare(R, c, lot) / 100);

@@ -1,9 +1,9 @@
 // What the ordinances say about one point, worked out by the same engine as the main map, so both pages give one answer.
 // The map's data (2 MB) is asked for the first time somebody chooses a place, never to draw the city.
 import { at, indexDataset } from '../domain/dataset.ts';
-import { assess, context, evaluateBase, REF_LOT, type Assessment, type Ctx } from '../domain/engine.ts';
+import { assess, context, lotFor, evaluateBase, REF_LOT, type Assessment, type Ctx } from '../domain/engine.ts';
 import type { Dataset, LngLat, Rules } from '../domain/types.ts';
-import { lotUnder, openShare, SLENDER } from '../city/lot.ts';
+import { homeShare, lotUnder, openShare, SLENDER } from '../city/lot.ts';
 import { FLOOR } from '../city/types.ts';
 import { COVERED } from '../city/lima.ts';
 import { familyOf } from '../city/looks.ts';
@@ -20,20 +20,21 @@ export interface Law {
   c: Ctx; a: Assessment;
   /** lowest and highest base rule over every lot size; the figure for an ordinary lot; null where no number can be given */
   lo: number | null; hi: number | null; usual: number | null;
-  /** the most any named route reaches, and which one */ top: number | null; route: string | null;
+  /** the most any named route reaches, and which one */ top: number | null; route: string | null; /** every way above the base rule, the lowest first */ routes: { n: number; k: string }[]; /** the lot that the highest base figure needs */ from: number | null;
   /** the limit is our estimate, and how high the local plan could go */ guessed: boolean; upTo: number | null;
   /** two streets give two figures: the lower and the higher */ doubt: [number, number] | null;
   /** where the number comes from, and who signs what */ source: string | null; licence: string | null;
   soil: Soil | null;
 }
-const ROUTE: Record<string, string> = { bono: 'dando a un parque', vis: 'si es vivienda de interés social', colin: 'si colinda con una zona más alta', colinx: 'si colinda con un edificio más alto' };
+const ROUTE: Record<string, string> = { bono: 'dando a un parque', vis: 'si es vivienda de interés social', colin: 'si colinda con una zona más alta', colinx: 'si colinda con un edificio más alto', solo: 'si es solo vivienda' };
 
 export function lawAt({ D, R }: Books, p: LngLat, /** the zone's figure on the tile */ usual?: number): Law {
-  const c = context(D, R, p, true), a = assess(D, R, c, {}, null), o = a.o, ref = evaluateBase(R, c, { lot: REF_LOT }), above = a.rt.filter((r) => ROUTE[r.k]).at(-1);
-  const park = o.pmax && o.pmax > (o.hi ?? 0) ? { n: o.pmax, k: 'bono' } : null, best = [above, park].filter((r) => r && r.n > (o.hi ?? 0)).sort((x, y) => y!.n - x!.n)[0] ?? null;
+  const c = context(D, R, p, true), a = assess(D, R, c, {}, null), o = a.o, ref = evaluateBase(R, c, { lot: REF_LOT }), green = evaluateBase(R, c, { park: true }).hi, only = evaluateBase(R, c, { res: true }).hi;
+  const routes = [...a.rt.filter((r) => ROUTE[r.k]).map(({ n, k }) => ({ n, k })), { n: Math.max(green ?? 0, o.pmax ?? 0), k: 'bono' }, { n: only ?? 0, k: 'solo' }].filter((r) => o.hi != null && r.n > o.hi).sort((x, y) => x.n - y.n), best = routes.at(-1) ?? null;
   const own = ref.hi, n = usual ?? c.zf?.properties.tb ?? null;
   return {
-    c, a, lo: o.lo, hi: o.hi, usual: own ?? n, top: best?.n ?? o.hi, route: best ? ROUTE[best.k] : null, guessed: o.flag === 'estimate', upTo: o.flag === 'estimate' && o.max! > (o.hi ?? 0) ? o.max : null,
+    c, a, lo: o.lo, hi: o.hi, usual: own ?? n, top: best?.n ?? o.hi, route: best ? ROUTE[best.k] : null, routes,
+    from: o.hi! > (o.lo ?? 0) ? lotFor(R, c, {}, o.hi!) : null, guessed: o.flag === 'estimate', upTo: o.flag === 'estimate' && o.max! > (o.hi ?? 0) ? o.max : null,
     doubt: o.flag === 'formula' && own != null && n != null && Math.abs(own - n) >= 3 ? [Math.min(own, n), Math.max(own, n)] : null,
     source: (o.flag === 'estimate' ? null : o.steps.find((s) => /Ord|RIN/.test(s.s))?.s) ?? null, licence: COVERED.includes(c.d) ? c.d : null,
     soil: soilAt({ D, R }, p),
@@ -43,10 +44,11 @@ export function lawAt({ D, R }: Books, p: LngLat, /** the zone's figure on the t
 export interface Fit { lot: number; floors: number | null; /** the lot is under the smallest the table admits */ small: number | null; open: number; /** m² of building above ground, and homes */ built: number; homes: number; /** too thin a tower for that ground: the rule allows more than a lot this size can hold */ thin: boolean }
 /** What an ordinary project fits on a lot of so many m²: the rule for that size, the ground it must leave open, the homes. */
 export function fitOn({ R }: Books, c: Ctx, lot: number): Fit {
-  const o = evaluateBase(R, c, { lot }), open = openShare(R, c, lot), floors = o.lo, built = floors ? lot * (1 - open / 100) * floors : 0, half = familyOf(c.z ?? '') === 'shops' ? 0.5 : 1;
+  const o = evaluateBase(R, c, { lot }), open = openShare(R, c, lot), floors = o.lo, built = floors ? lot * (1 - open / 100) * floors : 0, half = homeShare(c.z);
   return { lot, floors, small: o.why === 'minlot' ? o.minlot! : null, open, built, homes: Math.floor((built * R.impact.saleable * half) / R.impact.flat_m2), thin: !!floors && floors * FLOOR > SLENDER * Math.sqrt(lot * (1 - open / 100)) };
 }
-export type Fitting = 'fits' | 'depends' | 'over';
+/** `guess`: under a limit that is only our estimate */
+export type Fitting = 'fits' | 'guess' | 'depends' | 'over';
 export interface Judgement { fit: Fitting; says: string; /** the lot it would need */ lot: number }
 /** Whether a building of so many floors on so much ground keeps to the rules, and what it would take. */
 export function judge(b: Books, l: Law, floors: number, footprint: number): Judgement | null {
@@ -55,11 +57,13 @@ export function judge(b: Books, l: Law, floors: number, footprint: number): Judg
   const most = Math.max(top, l.hi ?? 0, l.upTo ?? 0), over: Judgement = { fit: 'over', lot, says: `Lo más que encontramos en las normas es ${most}` };
   if (floors > most) return over;
   if (o.lo == null) return { fit: 'depends', lot, says: `Necesitaría un lote de unos ${lot} m², y el mínimo aquí es ${o.minlot} m²` };
+  const need = lotFor(b.R, l.c, {}, floors);
+  if (floors <= low! && l.guessed) return { fit: 'guess', lot, says: `Nuestro estimado es ${low} pisos: el plano de alturas de aquí no lo encontramos en línea` };
   if (floors <= low!) return { fit: 'fits', lot, says: `Un lote de unos ${lot} m² admite ${low} pisos` };
   if (l.doubt && floors <= l.doubt[1]) return { fit: 'depends', lot, says: `Cabe solo si el lote da a la avenida más ancha` };
-  if (floors <= (l.hi ?? 0)) return { fit: 'depends', lot, says: `Cabe solo en un lote más grande: uno de unos ${lot} m² admite ${low}` };
+  if (floors <= (l.hi ?? 0)) return { fit: 'depends', lot, says: `${need ? `Para ${floors} pisos piden un lote de ${need} m² o más.` : 'Pide un lote más grande.'} El suyo sería de unos ${lot} m² y admite ${low}` };
   const by = a.rt.find((r) => ROUTE[r.k] && r.n >= floors); if (by) return { fit: 'depends', lot, says: `Pasa la norma base, ${low}. Cabe solo ${ROUTE[by.k]}` };
-  if (l.route && floors <= l.top!) return { fit: 'depends', lot, says: `Pasa la norma base, ${low}. Cabe solo ${l.route}` };
+  const way = l.routes.find((r) => r.n >= floors); if (way) return { fit: 'depends', lot, says: `Pasa la norma base, ${low}. Cabe solo ${ROUTE[way.k]}` };
   if (l.upTo && floors <= l.upTo) return { fit: 'depends', lot, says: `Nuestro estimado es ${low}, y el plano local podría llegar a ${l.upTo}` };
   return over;
 }

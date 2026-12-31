@@ -42,7 +42,7 @@ import { ShareMenu } from './ui/ShareMenu.tsx';
 import { SunArc } from './ui/SunArc.tsx';
 import { Tag } from './ui/Tag.tsx';
 import { usePointing, type Point } from './usePointing.ts';
-import { floorsText, list, num, zoneText } from './words.ts';
+import { floorsText, hoursText, list, num, zoneText } from './words.ts';
 import linea from './looks/linea.jpg';
 import luna from './looks/luna.jpg';
 import sol from './looks/sol.jpg';
@@ -60,7 +60,7 @@ export function Neighbourhood({ source, counts }: { source: CitySource; counts: 
   /** what the link that opened the page asks for; done once its tiles are here */
   const link = useRef<Scenario>(null!); link.current ??= read(location.search); const L0 = link.current;
   const main = useRef<HTMLElement>(null), canvas = useRef<HTMLCanvasElement>(null), names = useRef<HTMLCanvasElement>(null), scene = useRef<CityScene | null>(null), pin = useRef<HTMLDivElement>(null), panel = useRef<HTMLDivElement>(null), reach = useRef<HTMLDivElement>(null), followers = useRef(new Set<() => void>());
-  const [name, setName] = useState(L0.name ?? (isScene(L0) ? 'Este lugar' : PLACES[0].n)), [look, setLook] = useState<Look['id']>(L0.look ?? 'sol'), /** 0 today, 1 all that zoning allows */ [grown, setGrown] = useState(0), [plan, setPlan] = useState(false), [lens, setLens] = useState<Lens>(L0.lens ?? 'none'), /** a new building opens on all its readings together */ [whole, setWhole] = useState(true), [guide, setGuide] = useState(() => !VISIT.seen() && !asksFor(L0)), [hour, setHour] = useState(L0.hour ?? 15.5), [season, setSeason] = useState<Season>(L0.season ?? 'mar'), [books, setBooks] = useState<Books | null>(null), [services, setServices] = useState<Services | null>(null), compass = useRef<HTMLDivElement>(null);
+  const [name, setName] = useState(L0.name ?? (isScene(L0) ? 'Este lugar' : PLACES[0].n)), [look, setLook] = useState<Look['id']>(L0.look ?? 'sol'), /** 0 today, 1 all that zoning allows */ [grown, setGrown] = useState(0), [plan, setPlan] = useState(false), [lens, setLens] = useState<Lens>(L0.lens ?? 'none'), /** a new building opens on all its readings together */ [whole, setWhole] = useState(true), [guide, setGuide] = useState(() => !VISIT.seen() && !asksFor(L0)), [hour, setHour] = useState(L0.hour ?? 15.5), [season, setSeason] = useState<Season>(L0.season ?? 'mar'), [books, setBooks] = useState<Books | null>(null), [bookless, setBookless] = useState(false), /** the list of changes did not arrive */ lostList = useRef(false), [services, setServices] = useState<Services | null>(null), compass = useRef<HTMLDivElement>(null);
   const /** a published change being read */ [change, setChange] = useState<Change | null>(null), [counting, setCounting] = useState(false), [paper, setPaper] = useState<{ s: Summary; picture: string; url: string } | null>(null), [changes, setChanges] = useState<Change[]>([]), [shades, setShades] = useState<{ b: Building; list: Shade[]; season: Season } | null>(null);
   /** a point inside each block under the rule being tried */ const blocks = useRef<{ at: [number, number]; list: Building[] }[]>([]);
   const [spot, setSpot] = useState<Spot | null>(null), [version, bump] = useState(0), [error, setError] = useState(false), [note, setNote] = useState('Toca cualquier edificio'), [stale, setStale] = useState(false), /** drawing an outline, and whether to go back to 3D after it */ [drawing, setDrawing] = useState<{ back: boolean } | null>(null);
@@ -72,8 +72,9 @@ export function Neighbourhood({ source, counts }: { source: CitySource; counts: 
   const choose = useCallback((q: Spot | null) => { scene.current?.select(q?.b ?? null); setSpot(q); setCounting(false); if (q) setNote(''); panel.current?.scrollTo(0, 0); }, []);
   const tap = useRef<(u: number, v: number) => void>(() => {});
   tap.current = (u, v) => {
-    const mine = scene.current?.proposal; if (drawing || (mine && !mine.block)) return;
+    const mine = scene.current?.proposal; if (drawing) return;
     const q = scene.current?.pick(u, v); if (!q) return;
+    if (mine && !mine.block) { const b = q.building, c = scene.current!; if (b) { const h = c.lossOf(b); setNote(c.effect?.replaced.has(c.near().indexOf(b)) ? 'Este edificio sería reemplazado' : h ? `Ese vecino perdería ${hoursText(h)} de sol en su peor pared, el ${seasonOf(season).text}` : `Ese vecino no perdería 1 h de sol el ${seasonOf(season).text}`); } return; }
     if (mine) return toggle(q.x, q.y);
     choose({ x: q.x, y: q.y, b: q.building });
   };
@@ -107,7 +108,7 @@ export function Neighbourhood({ source, counts }: { source: CitySource; counts: 
     c.onFrame = () => {
       document.documentElement.style.setProperty('--g', c.grown.toFixed(3));
       const put = (o: HTMLElement | null, at: [number, number, number] | null) => { if (!o) return; o.hidden = !at; if (at) { const [u, v] = c.project(...at); o.style.transform = `translate(${(u * el.clientWidth).toFixed(1)}px,${(v * el.clientHeight).toFixed(1)}px)`; } };
-      const k = compass.current; if (k) { const t = c.controls.target, r = c.controls.getAzimuthalAngle(), [u0, v0] = c.project(t.x, t.y, 0), [u1, v1] = c.project(t.x + Math.cos(r) * SCALE, t.y + Math.sin(r) * SCALE, 0); k.style.setProperty('--turn', `${r}rad`); k.style.setProperty('--scale', `${Math.hypot((u1 - u0) * el.clientWidth, (v1 - v0) * el.clientHeight).toFixed(1)}px`); }
+      const k = compass.current; if (k) { const t = c.controls.target, r = c.controls.getAzimuthalAngle(), [u0, v0] = c.project(t.x, t.y, 0), [u1, v1] = c.project(t.x + Math.cos(r) * SCALE, t.y + Math.sin(r) * SCALE, 0); k.style.setProperty('--turn', `${r}rad`); k.style.setProperty('--flat', Math.max(0.45, Math.cos(c.controls.getPolarAngle())).toFixed(3)); k.style.setProperty('--scale', `${Math.hypot((u1 - u0) * el.clientWidth, (v1 - v0) * el.clientHeight).toFixed(1)}px`); }
       const h = held.current; put(pin.current, h && [h.x, h.y, h.z()]);
       // the circle's label sits on its near side, or on the first side that the controls leave free
       const free = (q: [number, number] | null) => { if (!q) return false; const [u, v] = c.project(...q, 0), x = u * el.clientWidth, y = v * el.clientHeight; return x > 90 && x < el.clientWidth - (wide() ? 400 : 90) && y > (wide() ? 80 : 120) && y < el.clientHeight - (wide() ? 130 : 100); };
@@ -117,7 +118,7 @@ export function Neighbourhood({ source, counts }: { source: CitySource; counts: 
     const inset = () => { c.setInset(wide() ? 304 : 0); cover.current(); }; c.setNames(names.current!); inset(); addEventListener('resize', inset);
     c.setLook(look);
     source.index().then(async (ix) => {
-      const l = link.current, news = await loadChanges().catch(() => []); if (!live) return; setChanges(news);
+      const l = link.current, news = await loadChanges().catch(() => { lostList.current = true; return []; }); if (!live) return; setChanges(news);
       const ch = news.find((k) => k.id === l.change), r = l.rule?.blocks[0], at: At = l.view?.at ?? l.place ?? l.drawn?.at ?? r ?? (ch ? middleOf(ch) : PLACES[0].at);
       if (l.name || !isScene(l)) named.current = toMetres(ix, ...(l.place ?? at));
       await c.start(...toMetres(ix, ...at)); if (!live) return;
@@ -138,7 +139,8 @@ export function Neighbourhood({ source, counts }: { source: CitySource; counts: 
     const l = link.current, c = scene.current!; if (!l || done.current) return; done.current = true;
     const at = (p: At) => toMetres(c.index, ...p), ch = changes.find((k) => k.id === l.change) ?? null;
     if (ch) { setChange(ch); setNote(''); }
-    if (l.change && !ch) setNote('No encontramos ese cambio de zonificación.');
+    if (l.change && !ch) setNote(lostList.current ? 'No se pudo cargar ese cambio. Recarga la página.' : 'No encontramos ese cambio de zonificación.');
+    if (l.clipped) setNote(`Probamos hasta ${MOST} pisos`);
     if (l.rule) tryRule(l.rule.blocks.map(at), l.rule.floors);
     else if (l.drawn) { const [x, y] = at(l.drawn.at), r = l.drawn.ring; place({ r: [x, y, ...r.map((v, i) => v / 10 + (i % 2 ? y : x))] }, l.drawn.floors); }
     else if (ch && l.example) example(ch);
@@ -233,8 +235,12 @@ export function Neighbourhood({ source, counts }: { source: CitySource; counts: 
   /** The guide waits for the first view, then stays through every later load. */
   const opened = useRef(false); if (a && s?.ready) opened.current = true;
   const here = p ?? spot, /** a point on the pavement speaks for the building it chose */ ground = here && s?.index ? (s.ruleAt(here.x, here.y) || !spot?.b || p ? here : middle(spot.b)) : null, rule = ground ? s!.ruleAt(ground.x, ground.y) : null;
-  useEffect(() => { if (!books && (here || lens === 'services')) loadBooks().then(setBooks).catch(() => {}); }, [books, !!here, lens]);   // without them the zone's own number stays, as before
+  const readBooks = () => { setBookless(false); loadBooks().then(setBooks).catch(() => setBookless(true)); }, readServices = () => source.services().then((v) => { setServices(v); scene.current?.setServices(v); }).catch(() => {});
+  useEffect(() => { if (!books && (here || lens === 'services')) readBooks(); }, [books, !!here, lens]);
   const law = useMemo(() => (books && ground && rule && !rule.x && COVERED.includes(rule.d) ? lawAt(books, toLngLat(s!.index, ground.x, ground.y), rule.tb) : null), [books, ground?.x, ground?.y, rule?.z, rule?.tb]);
+  const full = !!rule && !rule.x && COVERED.includes(rule.d), lost = full && bookless && !books ? readBooks : null, reading = full && !books && !bookless;
+  /** a published change on the land that was chosen */
+  const changed = useMemo(() => { if (!ground || !s?.index) return null; const at = toLngLat(s.index, ground.x, ground.y); return changes.find((c) => c.rings.some((r) => inShape({ r: r.flat() }, at[0], at[1]))) ?? null; }, [ground?.x, ground?.y, changes]);
   const j = books && law && p && !p.block && !p.parts ? judge(books, law, p.floors, footprintArea(p)) : null;
   const shared = useMemo(() => (lens === 'services' && !p && s?.index && a ? sharedAround(s.loaded(), a.list, s.index.people ?? 2, services, s.controls.target.x, s.controls.target.y) : null), [lens, p, a, services, s]);
   const soil = useMemo(() => (lens === 'services' && !p && books && s?.index ? soilAt(books, toLngLat(s.index, s.controls.target.x, s.controls.target.y)) : null), [lens, p, books, a, s]);
@@ -263,8 +269,8 @@ export function Neighbourhood({ source, counts }: { source: CitySource; counts: 
   // the address follows what is on screen, so reloading or copying it from the bar brings the same scene back
   const first = useRef<string | null>(null);
   useEffect(() => {
-    if (!s?.index || !s.ready || guide || drawing || !done.current) return;
-    const id = setTimeout(() => { const q = write(scenario()); first.current ??= isScene(L0) ? '' : q; history.replaceState(null, '', q === first.current ? location.pathname : `?${q}`); }, 500); return () => clearTimeout(id);
+    if (!s?.index || !s.ready || guide || drawing || !done.current || (lostList.current && L0.change)) return;
+    const id = setTimeout(() => { const q = write(scenario()); first.current ??= asksFor(L0) ? '' : q; history.replaceState(null, '', q === first.current ? location.pathname : `?${q}`); }, 500); return () => clearTimeout(id);
   });
   const address = () => `${location.origin}${location.pathname}?${write(scenario())}`;
   const [said, setSaid] = useState(''), hush = useRef(0), tell = (t: string) => { setSaid(t); clearTimeout(hush.current); hush.current = window.setTimeout(() => setSaid(''), 2600); };
@@ -284,6 +290,7 @@ export function Neighbourhood({ source, counts }: { source: CitySource; counts: 
   const pickRow = { on: over && 'row' in over ? over.row : null, kept: kept && 'row' in kept ? kept.row : null, onPoint: (id: string | null) => pointing.point(id === null ? null : { row: id }), onKeep: (id: string) => pointing.keep({ row: id }) };
   /** The rule on each block of a change. The middle of them all can fall on another one, or on a street. */
   const ringRules = useMemo(() => (rings ?? []).map((r) => { const q = insideOf(r), z = s!.ruleAt(...q); return { q, z }; }), [rings, version]), ruled = ringRules.find((k) => k.z?.tb) ?? ringRules.find((k) => k.z) ?? null;
+  const seaside = !!a && !!s?.index && !!services?.sea.some((r) => { const t = s.controls.target; for (let i = 0, n = r.length; i < n; i += 2) if (apart(t.x, t.y, r[i], r[i + 1], r[(i + 2) % n], r[(i + 3) % n]) < 700) return true; return false; });
   const north = () => { const c = scene.current!, e = c.stand; if (!plan) c.standAt(e.x, e.y, e.distance, e.tilt, 0); };
   /** Everything the mouse does, from the keyboard. */
   const keys = (e: React.KeyboardEvent) => {
@@ -304,7 +311,7 @@ export function Neighbourhood({ source, counts }: { source: CitySource; counts: 
       {drawing && <DrawLine stage={stage} limits={LIMITS} grain={grain} onDone={drawn} onCancel={() => drawn(null)} />}
       {rings && <Outline stage={stage} rings={rings} />}
       {p && plan && !p.block && !p.parts && <EditLine stage={stage} ring={p.r} limits={LIMITS} label="Tu edificio. Usa las flechas para moverlo." onReshape={(r) => reshape({ r })} onMove={(dx, dy) => reshape(moved(p, dx, dy))} onSettle={settle} />}
-      <header><h1><a href="./" title="Ir al mapa">Alto</a></h1><Search load={() => source.streets()} places={PLACES} value={name} onFound={go} />
+      <header><h1><a href={s?.index ? `./?p=${toLngLat(s.index, (here ?? s.controls.target).x, (here ?? s.controls.target).y).map((v) => v.toFixed(5)).join(',')}` : './'} title="Ver este lugar en el mapa">Alto</a></h1><Search load={() => source.streets()} places={PLACES} value={name} onFound={go} />
         <Switch label="Vista" value={plan ? 'plan' : 'model'} options={[{ id: 'model', name: '3D', icon: ModelIcon }, { id: 'plan', name: 'Plano', icon: PlanIcon }]} onChange={(v) => view(v === 'plan')} />
         <button className="tool" aria-pressed={!!drawing} onClick={() => (drawing ? drawn(null) : draw())}><DrawIcon /><span>Dibujar</span></button><ShareMenu onLink={() => copy()} onSheet={sheet} /></header>
       {said && <p className="note said" role="status">{said}</p>}
@@ -318,14 +325,15 @@ export function Neighbourhood({ source, counts }: { source: CitySource; counts: 
       {(p || (!spot && !change)) && <Tabs<Lens | 'all'> label="Preguntas" value={p && whole ? 'all' : lens} tabs={p && !p.parts ? [{ id: 'all', name: p.block ? 'Cambio' : 'Balance', icon: BalanceIcon }, ...TABS] : TABS} onChange={show} />}
       <div className="body" ref={panel} key={p ? 'try' : counting ? `count${spot?.b?.osm}` : spot ? 'spot' : change ? change.id : lens}>
         {p?.block && whole && compared ? <RulePanel day={seasonOf(season).text} look={L} p={p} v={compared} stale={stale} blocks={blocks.current.length} onFloors={pull} onSettle={settle} onSheet={sheet} onLink={() => copy()} onClose={back} />
-          : p ? <TryPanel j={j} law={law} day={seasonOf(season).text} said={p.parts ? change?.note?.ejemplo?.nota : undefined} onSheet={sheet} onLink={() => copy()} whole={whole && !p.block} onOpen={show} lens={lens} p={p} effect={s!.effect} beside={beside!} route={route} rule={rule} stale={stale} editing={plan} onFloors={pull} onSettle={settle} onEdit={() => view(true)} onAgain={draw} onClose={back} />
+          : p ? <TryPanel changed={changed} failed={lost} reading={reading} j={j} law={law} day={seasonOf(season).text} said={p.parts ? change?.note?.ejemplo?.nota : undefined} onSheet={sheet} onLink={() => copy()} whole={whole && !p.block} onOpen={show} lens={lens} p={p} effect={s!.effect} beside={beside!} route={route} rule={rule} stale={stale} editing={plan} onFloors={pull} onSettle={settle} onEdit={() => view(true)} onAgain={draw} onClose={back} />
           : spot?.b && counting ? <CountPanel b={spot.b} total={counts.size} onSave={save} onNext={countNext} onClose={() => setCounting(false)} />
-          : spot ? <PlacePanel b={spot.b} rule={rule} law={law} books={books} street={spot.b ? null : s!.streetAt(spot.x, spot.y, 20)} district={rule?.d ?? lookAroundDistrict(s!.loaded(), spot.x, spot.y)} season={seasonOf(season).text} allowed={allowed} shades={shades?.b === spot.b ? shades!.list : null} point={pickRow} onTry={() => { const { b, x, y } = spot; if (b) { place(b); onto.current = [x, y]; } else draw(); }} onRule={() => tryRule([[ground!.x, ground!.y]])} onNext={() => time(true)} onCount={() => setCounting(true)} papers={s?.index ? `./?p=${toLngLat(s.index, spot.x, spot.y).map((v) => v.toFixed(5)).join(',')}#comprar` : './'} onClose={back} />
+          : spot ? <PlacePanel changed={changed} failed={lost} b={spot.b} rule={rule} law={law} books={books} street={spot.b ? null : s!.streetAt(spot.x, spot.y, 20)} district={rule?.d ?? lookAroundDistrict(s!.loaded(), spot.x, spot.y)} season={seasonOf(season).text} allowed={allowed} shades={shades?.b === spot.b ? shades!.list : null} point={pickRow} onTry={() => { const { b, x, y } = spot; if (b) { place(b); onto.current = [x, y]; } else draw(); }} onRule={() => tryRule([[ground!.x, ground!.y]])} onNext={() => time(true)} onCount={() => setCounting(true)} papers={s?.index ? `./?p=${toLngLat(s.index, spot.x, spot.y).map((v) => v.toFixed(5)).join(',')}&pedir=1#comprar` : './'} onClose={back} />
           : change ? <ChangePanel c={change} rules={ringRules.map((k) => k.z)} onExample={() => example(change)} onRule={() => { if (ruled) tryRule([ruled.q]); }} onLink={() => copy()} onClose={leave} />
           : missing ? <p>{s!.idle ? 'No llegaron todos los datos de esta zona, así que no mostramos cifras a medias.' : 'Cargando…'}{s!.idle && <> <button className="again" onClick={() => { s!.retry(); bump((v) => v + 1); }}>Reintentar</button></>}</p>
-          : a && a.n > 0 && lens === 'services' ? shared && <SharedPanel s={shared} soil={soil} allowed={allowed} point={pickRow} onGo={(x, y) => s!.goTo(x, y)} />
+          : a && a.n > 0 && lens === 'services' ? shared && <SharedPanel s={shared} soil={soil} onRetry={readServices} allowed={allowed} point={pickRow} onGo={(x, y) => s!.goTo(x, y)} />
           : a && a.n > 0 ? <><LensPanel lens={lens} allowed={allowed} look={L} a={a} at={over ?? under?.point ?? kept} kept={kept} onPoint={pointing.point} onKeep={pointing.keep} onStreet={(x, y) => s!.goTo(x, y)} />
             {lens === 'none' && !!news.length && <section><h2>Cambios de regla cerca</h2><ul className="news">{news.map((c) => <li key={c.id}><button onClick={() => openChange(c)}>{changeName(c)}<span>{c.year}</span></button></li>)}</ul><a className="again" href="./cambios.html">Ver todos los cambios</a></section>}
+            {seaside && <p>Estás cerca del mar. El modelo es plano y no dibuja el acantilado: ahí las vistas y sombras pueden ser otras.</p>}
             {lens === 'height' && !allowed && <p>{num(a.counted)} están contados y {num(a.list.filter((b) => b.how === How.estimated).length)} estimados por satélite. <button className="again" onClick={countNext}>Ayuda a contar uno</button></p>}</>
           : a && s?.ready ? <p>Aquí no tenemos zonificación. Busca una calle de {list(COVERED)}.</p> : null}
         {!spot && !p && !change && lens !== 'services' && <details><summary>Cómo se calcula</summary><p>Contamos los edificios a 400 m del centro de la vista. El promedio de pisos usa solo los de altura contada o estimada. Los números del plano son pisos; donde nadie los ha contado no ponemos ninguno. El sol se simula con cielo despejado el 21 de marzo. La altura permitida es la que cabe en el lote que cada edificio parece ocupar, y crece sobre su huella actual. Los edificios sin altura conocida se dibujan de dos pisos{a ? `: aquí son ${a.n - a.known} de ${a.n}` : ''}. Las alturas que nadie ha contado se estiman con imágenes de satélite de 2023: frente a edificios contados, 86 % acierta con 2 pisos de margen en los de 1 a 3 pisos y menos de la mitad desde los 6. Datos: IMP, OpenStreetMap, Overture Maps, Google Open Buildings, 3D-GloBFP.</p><button className="again" onClick={() => setGuide(true)}>Ver la guía otra vez</button></details>}

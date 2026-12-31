@@ -58,10 +58,10 @@ function Sun({ allowed, look, a, b, onPoint }: Omit<View, 'point'> & { b: Buildi
   return <>
     <h2>{allowed ? '¿Quién perdería sol?' : '¿Cuánto sol recibe el barrio?'}</h2>
     {a.hours === null ? <p>Aquí todavía no medimos el sol.</p> : <>
-      {allowed ? <Headline value={num(a.dark!)}>de {num(a.n)} edificios perderían 1 h de sol o más, si todos construyeran al máximo</Headline> : <Headline value={`${one(a.hours)} h`}>de sol reciben hoy las paredes, en promedio</Headline>}
+      {allowed ? <Headline value={num(a.dark!)}>de {num(a.n)} edificios perderían 1 h de sol o más, el 21 de marzo, si todos construyeran al máximo</Headline> : <Headline value={`${one(a.hours)} h`}>de sol reciben las paredes el 21 de marzo, en promedio</Headline>}
       <Threads list={a.list} then={allowed} b={b} onPoint={onPoint} />
       {allowed && <ul className="legend inline pair"><li><i style={{ background: '#e2ab2f' }} />Hoy</li><li><i style={{ background: look.lost }} />Con lo permitido</li></ul>}
-      <p>Cada {allowed ? 'hilo' : 'punto'} es un edificio, del más oscuro al más soleado, de 0 a 7 horas. Es el 21 de marzo sin nubes; en el invierno de Lima llega mucho menos sol.</p></>}
+      <p>Cada {allowed ? 'hilo' : 'punto'} es un edificio, del más oscuro al más soleado, de 0 a 7 horas. Medido sin nubes y solo para el 21 de marzo: el día que elijas abajo cambia las sombras del modelo, no estas cifras. En el invierno de Lima llega mucho menos sol.</p></>}
   </>;
 }
 /** One thread per building. Pointing at a thread marks its building in the model, and the other way round. */

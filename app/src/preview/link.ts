@@ -14,7 +14,7 @@ import type { Look } from '../city/looks.ts';
 export type At = [lng: number, lat: number];
 export interface Scenario {
   view?: { at: At; distance: number; tilt: number; turn: number }; name?: string;
-  lens?: Lens; grown?: number; hour?: number; season?: Season; look?: Look['id']; plan?: boolean;
+  lens?: Lens; grown?: number; hour?: number; season?: Season; /** the link asked for more floors than we try */ clipped?: boolean; look?: Look['id']; plan?: boolean;
   place?: At; floors?: number;
   drawn?: { floors: number; at: At; /** decimetres from the first corner */ ring: number[] };
   rule?: { floors: number; blocks: At[] };
@@ -38,7 +38,7 @@ export function read(search: string): Scenario {
   const day = Q.get('dia'); if (day === 'jun' || day === 'dic') o.season = day;
   const look = Q.get('estilo'); if (look === 'luna' || look === 'linea' || look === 'sol') o.look = look;
   if (Q.get('plano') === '1') o.plan = true;
-  const p = at(Q.get('p')); if (p) { o.place = p; const f = whole(Q.get('f'), 1, MOST); if (f) o.floors = f; }
+  const p = at(Q.get('p')); if (p) { o.place = p; const f = whole(Q.get('f'), 1, 200); if (f) { o.floors = Math.min(MOST, f); if (f > MOST) o.clipped = true; } }
   const e = Q.get('e')?.split(';'); if (e) { const f = whole(e[0], 1, MOST), a = at(e[1]), ring = e.slice(2).map((q) => nums(q, 2)); if (f && a && ring.length >= 2 && ring.length < 60 && ring.every((q) => q && Math.abs(q[0]) < 5000 && Math.abs(q[1]) < 5000) && ringArea([0, 0, ...(ring as number[][]).flat()]) > 2000 /* 20 m² */) o.drawn = { floors: f, at: a, ring: (ring as number[][]).flat() }; }
   const r = Q.get('r')?.split(';'); if (r) { const f = whole(r[0], 1, MOST), blocks = r.slice(1, 13).map(at).filter((q): q is At => !!q); if (f && blocks.length) o.rule = { floors: f, blocks }; }
   const c = Q.get('cambio'); if (c && /^[\w-]{1,40}$/.test(c)) { o.change = c; if (Q.get('ejemplo') === '1') o.example = true; }

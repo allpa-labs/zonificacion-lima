@@ -17,7 +17,7 @@ export const loadChanges = (base = './data/'): Promise<Change[]> => (asked ??= f
 
 /** Zone codes in everyday words. Two codes of one family keep their code, or the change would read as none. */
 export function changeName(c: Change): string {
-  if (c.note) return c.note.titulo; if (!c.from) return c.what!;
+  if (c.note) return c.note.titulo; if (!c.from) return c.near ? `${c.near}: ${c.what!.charAt(0).toLowerCase()}${c.what!.slice(1)}` : c.what!;
   const a = FAMILY_NAME[familyOf(c.from)], b = FAMILY_NAME[familyOf(c.to)];
   return a === b ? `${a}: ${c.from} a ${c.to}` : `De ${a.toLowerCase()} a ${b.toLowerCase()}`;
 }

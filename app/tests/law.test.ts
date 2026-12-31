@@ -6,6 +6,8 @@ import { assess, context } from '../src/domain/engine';
 import { lotUnder, width } from '../src/city/lot';
 import { sharedAround, WATER } from '../src/city/services';
 import { fitOn, judge, lawAt, quiet, type Books } from '../src/preview/law';
+import { impact } from '../src/domain/impact';
+import { tail } from '../src/preview/ui/Search';
 import { asksFor, read } from '../src/preview/link';
 import type { LngLat } from '../src/domain/types';
 
@@ -34,8 +36,18 @@ describe('the rule of one place', () => {
 describe('what a neighbourhood shares', () => {
   it('counts the park within reach once, and water for new homes only', () => {
     const park = { k: 'park', r: [-20, -20, 20, -20, 20, 20, -20, 20] }, t = { greens: [park, { ...park, k: 'pitch' }, park] } as any, s = sharedAround([t], [], 2, { schools: [[300, 0, 'A'], [900, 0, 'B'], [100, 0, 'C']], sea: [] }, 0, 0);
-    expect(s.park).toBe(1600); expect(s.schools.map((k) => k.n)).toEqual(['C', 'A']); expect(s.water).toBe(0); expect(WATER).toBe(155);
+    expect(s.park).toBe(1600); expect(s.schools!.map((k) => k.n)).toEqual(['C', 'A']); expect(s.water).toBe(0); expect(WATER).toBe(155);
   });
+});
+
+describe('one count of homes', () => {
+  it('is the same on both pages for the same lot and floors', () => {
+    let n = 0; for (const p of points) { const l = lawAt(B, p), f = fitOn(B, l.c, 300); if (!f.floors) continue; const a = assess(B.D, B.R, l.c, { lot: 300 }, f.floors + 1), m = impact(B.D, B.R, l.c, a.o, null, { lot: 300 }, { ...a, ref: null })!; if (m.base !== f.floors) continue; expect(m.a.x).toBe(f.homes); n++; } expect(n).toBeGreaterThan(8);
+  });
+});
+
+describe('search', () => {
+  it('reads a district written after the street', () => { expect(tail('jr tarapaca magdalena', 'Magdalena del Mar')).toBe('jr tarapaca'); expect(tail('Jr. Tarapacá 350, Magdalena del Mar', 'Magdalena del Mar')).toBe('jr. tarapaca 350'); expect(tail('av jesus maria', 'Jesús María')).toBeNull(); });
 });
 
 describe('links', () => {
