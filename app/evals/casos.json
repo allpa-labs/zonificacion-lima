@@ -1,0 +1,671 @@
+{
+ "casos": [
+  {
+   "id": "dos-de-mayo-930",
+   "tipo": "certificado",
+   "lugar": "Av. Dos de Mayo 930",
+   "distrito": "San Isidro",
+   "at": [
+    [
+     -77.0409,
+     -12.09135
+    ],
+    [
+     -77.041,
+     -12.0914
+    ],
+    [
+     -77.0408,
+     -12.09132
+    ]
+   ],
+   "lote": 788.5,
+   "ubicacion": "aproximada, entre los n.° 909 y 954",
+   "documento": "Certificado 000306-2018-12.10-SOPRI-GACU/MSI, 19/04/2018, venció el 19/04/2021",
+   "nota": "Es anterior al RIN de San Isidro (Ord. 523-MSI, 2020). La altura pudo cambiar; hace falta un certificado vigente.",
+   "espera": {
+    "zona": "RDM",
+    "pisos": 7,
+    "libre": 40
+   },
+   "fuente": "https://www.scribd.com/document/439009777/Cert-Parametros-2018-pdf"
+  },
+  {
+   "id": "lloque-yupanqui-973",
+   "tipo": "certificado",
+   "lugar": "Jr. Lloque Yupanqui 973-977-981",
+   "distrito": "Jesús María",
+   "at": [
+    [
+     -77.0454,
+     -12.0719
+    ],
+    [
+     -77.0451,
+     -12.0715
+    ],
+    [
+     -77.0456,
+     -12.0723
+    ]
+   ],
+   "lote": 300,
+   "ubicacion": "aproximada, sobre la línea del jirón",
+   "documento": "Certificado 471-2023-MDJM/GDU/SGOPPU, 11/12/2023, vigente al 11/12/2026",
+   "nota": "El certificado no dice el área del lote. Se compara su fila de frente de 10 m y 6 pisos, que en la Ord. 1076 corresponde a 300 m².",
+   "espera": {
+    "zona": "RDM",
+    "pisos": 6,
+    "libre": 35
+   },
+   "fuente": "https://www.scribd.com/document/833468941/"
+  },
+  {
+   "id": "orquideas-451",
+   "tipo": "certificado",
+   "lugar": "Calle Las Orquídeas 451",
+   "distrito": "San Isidro",
+   "at": [
+    [
+     -77.02775,
+     -12.0919
+    ],
+    [
+     -77.02778,
+     -12.0917
+    ],
+    [
+     -77.02772,
+     -12.0922
+    ]
+   ],
+   "lote": 450,
+   "ubicacion": "aproximada, sobre la línea de la calle",
+   "documento": "Certificado 000804-2020-12.10-SOPRI-GACU/MSI, 02/11/2020, venció el 02/11/2023",
+   "noComparable": "La zona cambió después del certificado: el IMP registra la Ord. 2638-MML-2024 (plan específico) en este punto y ahora la llama Zona 1 o Zona 2.",
+   "espera": {
+    "zona": "CM",
+    "pisos": 8
+   },
+   "fuente": "https://cdn1.infocasas.com.uy/repo/arch/60d394117b54c_certificado-de-parametros-orquideas-2023.pdf"
+  },
+  {
+   "id": "huascar-2170",
+   "tipo": "proyecto",
+   "lugar": "Jr. Huáscar 2170-2180",
+   "distrito": "Jesús María",
+   "at": [
+    [
+     -77.050876,
+     -12.0848
+    ]
+   ],
+   "lote": 530.18,
+   "ubicacion": "número exacto",
+   "documento": "Memoria que cita el certificado 086-2023",
+   "nota": "7 pisos si la vía pasa de 20 m; el proyectista mide 20.05 m, así que depende de cinco centímetros.",
+   "espera": {
+    "zona": "RDM",
+    "pisos": 7
+   },
+   "fuente": "https://ditrenzzo.com (EMH-2170_MEMORIA-DESCRIPTIVA_26.01.24-1.pdf)"
+  },
+  {
+   "id": "republica-de-chile-498",
+   "tipo": "proyecto",
+   "lugar": "Av. República de Chile 498",
+   "distrito": "Jesús María",
+   "at": [
+    [
+     -77.0384,
+     -12.0697
+    ],
+    [
+     -77.03835,
+     -12.0695
+    ],
+    [
+     -77.0383,
+     -12.0698
+    ]
+   ],
+   "lote": 2183.42,
+   "ubicacion": "aproximada, esquina con Larrabure y Unanue",
+   "documento": "Memoria que cita el certificado 253-2020-MDJM/GDU/SOPPU",
+   "nota": "El ancho de 19 m se deduce de los 43.50 m de altura con retiros de 10 m.",
+   "espera": {
+    "zona": "CM",
+    "ancho": 19,
+    "metros": 43.5
+   },
+   "fuente": "https://vyv.pe/wp-content/uploads/2021/05/Memoria-descriptiva.pdf"
+  },
+  {
+   "id": "sanchez-carrion-411",
+   "tipo": "proyecto",
+   "lugar": "Av. Sánchez Carrión (Pershing) 411",
+   "distrito": "Jesús María",
+   "at": [
+    [
+     -77.059419,
+     -12.088593
+    ]
+   ],
+   "lote": 511.18,
+   "ubicacion": "número exacto",
+   "documento": "Memoria que cita el certificado 291-2021-MDJM/GDU/SOPPU; ancho según el plano VL-01 de vías locales de Jesús María",
+   "nota": "La memoria habla de RDA como tipo de vivienda, no afirma la zona del lote; por eso la zona no se puntúa.",
+   "espera": {
+    "ancho": 35.9,
+    "metros": 68.85
+   },
+   "fuente": "https://albamar.com.pe/wp-content/uploads/2024/01/MD-ARQUITECTURA_VIEW-411.pdf"
+  },
+  {
+   "id": "cuba-500",
+   "tipo": "proyecto",
+   "lugar": "Av. Cuba 500-520",
+   "distrito": "Jesús María",
+   "at": [
+    [
+     -77.0409,
+     -12.07485
+    ],
+    [
+     -77.041,
+     -12.0748
+    ]
+   ],
+   "lote": 565,
+   "ubicacion": "aproximada, esquina con Francisco de Zela",
+   "documento": "Memoria que cita los certificados 451-2023 y 452-2023",
+   "nota": "La memoria habla de RDA como tipo de vivienda, no afirma la zona del lote; por eso la zona no se puntúa.",
+   "espera": {
+    "ancho": 31,
+    "metros": 61.5
+   },
+   "fuente": "https://albamar.com.pe/wp-content/uploads/2024/04/01-Anteproy-Cuba-Zela-Memoria-Descriptiva.pdf"
+  },
+  {
+   "id": "san-felipe-1190",
+   "tipo": "proyecto",
+   "lugar": "Av. San Felipe 1186-1190",
+   "distrito": "Jesús María",
+   "at": [
+    [
+     -77.0464,
+     -12.0826
+    ],
+    [
+     -77.0467,
+     -12.0825
+    ],
+    [
+     -77.0462,
+     -12.0827
+    ]
+   ],
+   "lote": 847.25,
+   "ubicacion": "aproximada, vereda par frente al n.° 1109",
+   "documento": "Memoria que cita los parámetros 149-2022 y 150-2022",
+   "nota": "El IMP da 24 m para este tramo y 30 m para el tramo vecino (Brasil - Arnaldo Márquez).",
+   "espera": {
+    "ancho": 30,
+    "metros": 60
+   },
+   "fuente": "https://vyv.pe/wp-content/uploads/2022/11/SAN-FELIPE_MEMORIA-DESCRIPTIVA_02.06.2023-f.pdf"
+  },
+  {
+   "id": "aramburu-1137",
+   "tipo": "proyecto",
+   "lugar": "Av. Aramburú 1137-1155",
+   "distrito": "San Isidro",
+   "at": [
+    [
+     -77.017954,
+     -12.101841
+    ]
+   ],
+   "lote": 1612.3,
+   "ubicacion": "número exacto",
+   "documento": "Memoria que cita el certificado 001414-2018-12.10-SOPRI-GACU/MSI para el ancho",
+   "espera": {
+    "zona": "CM",
+    "ancho": 27.25,
+    "metros": 55.88
+   },
+   "fuente": "https://vyv.pe/wp-content/uploads/2021/06/Memoria-descriptiva-1.pdf"
+  },
+  {
+   "id": "javier-prado-oeste-430",
+   "tipo": "proyecto",
+   "lugar": "Av. Javier Prado Oeste 430-470",
+   "distrito": "San Isidro",
+   "at": [
+    [
+     -77.0366,
+     -12.0922
+    ],
+    [
+     -77.0363,
+     -12.0922
+    ]
+   ],
+   "lote": 1168.7,
+   "ubicacion": "aproximada, por la cuadra",
+   "documento": "Memoria sin número de certificado",
+   "espera": {
+    "pisos": 15
+   },
+   "fuente": "https://urbanaperu.com.pe/wp-content/uploads/2024/09/memoria-descriptiva-arquitectura-preminenza.pdf"
+  },
+  {
+   "id": "brasil-1079",
+   "tipo": "proyecto",
+   "lugar": "Av. Brasil 1079",
+   "distrito": "Jesús María",
+   "at": [
+    [
+     -77.04935,
+     -12.07005
+    ],
+    [
+     -77.0492,
+     -12.0699
+    ]
+   ],
+   "lote": 450,
+   "ubicacion": "aproximada",
+   "documento": "Memoria que cita el certificado 263-2023-MDJM/GDU/SOPPU",
+   "espera": {
+    "zona": "CZ"
+   },
+   "fuente": "https://abitare.pe/wp-content/uploads/2024/06/MD_PRO_ARQ_Brasil_REV-2_06.06.25.pdf"
+  },
+  {
+   "id": "mariscal-castilla-221",
+   "tipo": "proyecto",
+   "lugar": "Jr. Mariscal Castilla 221-239",
+   "distrito": "Magdalena del Mar",
+   "at": [
+    [
+     -77.0751,
+     -12.0951
+    ],
+    [
+     -77.0754,
+     -12.095
+    ],
+    [
+     -77.0749,
+     -12.0945
+    ]
+   ],
+   "lote": 271.95,
+   "ubicacion": "aproximada",
+   "documento": "Memoria que cita el certificado 00242-2024-SGDT-GDTI-MDMM",
+   "nota": "La memoria aplica 30% de área libre y Alto da 35%. No se puntúa: puede ser la regla de vivienda de interés social, y la memoria no lo aclara.",
+   "espera": {
+    "zona": "RDM"
+   },
+   "fuente": "https://inizia.pe/wp-content/uploads/2025/08/ (INIZIA_MC_AP_MD-ARQ_2°REV.pdf)"
+  },
+  {
+   "id": "javier-prado-315",
+   "tipo": "plano",
+   "lugar": "Av. Javier Prado Oeste 315",
+   "distrito": "Magdalena del Mar",
+   "at": [
+    [
+     -77.06447,
+     -12.0907
+    ]
+   ],
+   "ubicacion": "número exacto",
+   "espera": {
+    "pisos": 15
+   },
+   "fuente": "Plano de alturas del IMP para San Isidro y Magdalena, febrero 2024 (portal.imp.gob.pe), leído a ojo antes de ver la respuesta de Alto"
+  },
+  {
+   "id": "brasil-3219",
+   "tipo": "plano",
+   "lugar": "Av. Brasil 3219",
+   "distrito": "Magdalena del Mar",
+   "at": [
+    [
+     -77.064988,
+     -12.089087
+    ]
+   ],
+   "ubicacion": "número exacto",
+   "espera": {
+    "pisos": 10
+   },
+   "fuente": "Plano de alturas del IMP para San Isidro y Magdalena, febrero 2024 (portal.imp.gob.pe), leído a ojo antes de ver la respuesta de Alto"
+  },
+  {
+   "id": "miro-quesada-579",
+   "tipo": "plano",
+   "lugar": "Jr. Miró Quesada 579",
+   "distrito": "Magdalena del Mar",
+   "at": [
+    [
+     -77.0594,
+     -12.092327
+    ]
+   ],
+   "ubicacion": "número exacto",
+   "espera": {
+    "pisos": 12
+   },
+   "fuente": "Plano de alturas del IMP para San Isidro y Magdalena, febrero 2024 (portal.imp.gob.pe), leído a ojo antes de ver la respuesta de Alto"
+  },
+  {
+   "id": "miro-quesada-550",
+   "tipo": "plano",
+   "lugar": "Jr. Miró Quesada 550",
+   "distrito": "Magdalena del Mar",
+   "at": [
+    [
+     -77.058939,
+     -12.092815
+    ]
+   ],
+   "ubicacion": "número exacto",
+   "espera": {
+    "pisos": 8
+   },
+   "fuente": "Plano de alturas del IMP para San Isidro y Magdalena, febrero 2024 (portal.imp.gob.pe), leído a ojo antes de ver la respuesta de Alto"
+  },
+  {
+   "id": "miro-quesada-449",
+   "tipo": "plano",
+   "lugar": "Jr. Miró Quesada 449",
+   "distrito": "Magdalena del Mar",
+   "at": [
+    [
+     -77.059711,
+     -12.094461
+    ]
+   ],
+   "ubicacion": "número exacto",
+   "espera": {
+    "pisos": 12
+   },
+   "fuente": "Plano de alturas del IMP para San Isidro y Magdalena, febrero 2024 (portal.imp.gob.pe), leído a ojo antes de ver la respuesta de Alto"
+  },
+  {
+   "id": "juan-de-aliaga-488",
+   "tipo": "plano",
+   "lugar": "Jr. Juan de Aliaga 488",
+   "distrito": "Magdalena del Mar",
+   "at": [
+    [
+     -77.059099,
+     -12.094164
+    ]
+   ],
+   "ubicacion": "número exacto",
+   "espera": {
+    "pisos": 8
+   },
+   "fuente": "Plano de alturas del IMP para San Isidro y Magdalena, febrero 2024 (portal.imp.gob.pe), leído a ojo antes de ver la respuesta de Alto"
+  },
+  {
+   "id": "ejercito-825",
+   "tipo": "plano",
+   "lugar": "Av. del Ejército 825",
+   "distrito": "Magdalena del Mar",
+   "at": [
+    [
+     -77.062797,
+     -12.100112
+    ]
+   ],
+   "ubicacion": "número exacto",
+   "espera": {
+    "pisos": 7
+   },
+   "fuente": "Plano de alturas del IMP para San Isidro y Magdalena, febrero 2024 (portal.imp.gob.pe), leído a ojo antes de ver la respuesta de Alto"
+  },
+  {
+   "id": "alberto-del-campo-438",
+   "tipo": "plano",
+   "lugar": "Av. Alberto del Campo 438",
+   "distrito": "San Isidro",
+   "at": [
+    [
+     -77.057127,
+     -12.097007
+    ]
+   ],
+   "ubicacion": "número exacto",
+   "espera": {
+    "pisos": 8
+   },
+   "fuente": "Plano de alturas del IMP para San Isidro y Magdalena, febrero 2024 (portal.imp.gob.pe), leído a ojo antes de ver la respuesta de Alto"
+  },
+  {
+   "id": "salaverry-2443",
+   "tipo": "plano",
+   "lugar": "Av. Salaverry 2443",
+   "distrito": "San Isidro",
+   "at": [
+    [
+     -77.051617,
+     -12.090688
+    ]
+   ],
+   "ubicacion": "número exacto",
+   "espera": {
+    "pisos": 10
+   },
+   "fuente": "Plano de alturas del IMP para San Isidro y Magdalena, febrero 2024 (portal.imp.gob.pe), leído a ojo antes de ver la respuesta de Alto"
+  },
+  {
+   "id": "salaverry-2999",
+   "tipo": "plano",
+   "lugar": "Av. Salaverry 2999",
+   "distrito": "San Isidro",
+   "at": [
+    [
+     -77.054963,
+     -12.097024
+    ]
+   ],
+   "ubicacion": "número exacto",
+   "espera": {
+    "pisos": 8
+   },
+   "fuente": "Plano de alturas del IMP para San Isidro y Magdalena, febrero 2024 (portal.imp.gob.pe), leído a ojo antes de ver la respuesta de Alto"
+  },
+  {
+   "id": "sanchez-carrion-2599",
+   "tipo": "plano",
+   "lugar": "Av. Sánchez Carrión 2599",
+   "distrito": "San Isidro",
+   "at": [
+    [
+     -77.052697,
+     -12.092819
+    ]
+   ],
+   "ubicacion": "número exacto",
+   "espera": {
+    "pisos": 7
+   },
+   "fuente": "Plano de alturas del IMP para San Isidro y Magdalena, febrero 2024 (portal.imp.gob.pe), leído a ojo antes de ver la respuesta de Alto"
+  },
+  {
+   "id": "javier-prado-555",
+   "tipo": "plano",
+   "lugar": "Av. Javier Prado Oeste 555",
+   "distrito": "San Isidro",
+   "at": [
+    [
+     -77.037433,
+     -12.093248
+    ]
+   ],
+   "ubicacion": "número exacto",
+   "espera": {
+    "pisos": 15
+   },
+   "fuente": "Plano de alturas del IMP para San Isidro y Magdalena, febrero 2024 (portal.imp.gob.pe), leído a ojo antes de ver la respuesta de Alto"
+  },
+  {
+   "id": "arequipa-3415",
+   "tipo": "plano",
+   "lugar": "Av. Arequipa 3415",
+   "distrito": "San Isidro",
+   "at": [
+    [
+     -77.03186,
+     -12.099829
+    ]
+   ],
+   "ubicacion": "número exacto",
+   "espera": {
+    "pisos": 10
+   },
+   "fuente": "Plano de alturas del IMP para San Isidro y Magdalena, febrero 2024 (portal.imp.gob.pe), leído a ojo antes de ver la respuesta de Alto"
+  },
+  {
+   "id": "arequipa-3051",
+   "tipo": "plano",
+   "lugar": "Av. Arequipa 3051",
+   "distrito": "San Isidro",
+   "at": [
+    [
+     -77.032517,
+     -12.095871
+    ]
+   ],
+   "ubicacion": "número exacto",
+   "espera": {
+    "pisos": 10
+   },
+   "fuente": "Plano de alturas del IMP para San Isidro y Magdalena, febrero 2024 (portal.imp.gob.pe), leído a ojo antes de ver la respuesta de Alto"
+  },
+  {
+   "id": "arequipa-3362",
+   "tipo": "plano",
+   "lugar": "Av. Arequipa 3362",
+   "distrito": "San Isidro",
+   "at": [
+    [
+     -77.032571,
+     -12.099311
+    ]
+   ],
+   "ubicacion": "número exacto",
+   "espera": {
+    "pisos": 7
+   },
+   "fuente": "Plano de alturas del IMP para San Isidro y Magdalena, febrero 2024 (portal.imp.gob.pe), leído a ojo antes de ver la respuesta de Alto"
+  },
+  {
+   "id": "camino-real-433",
+   "tipo": "plano",
+   "lugar": "Av. Camino Real 433",
+   "distrito": "San Isidro",
+   "at": [
+    [
+     -77.036562,
+     -12.098239
+    ]
+   ],
+   "ubicacion": "número exacto",
+   "espera": {
+    "pisos": 4
+   },
+   "fuente": "Plano de alturas del IMP para San Isidro y Magdalena, febrero 2024 (portal.imp.gob.pe), leído a ojo antes de ver la respuesta de Alto"
+  },
+  {
+   "id": "camino-real-845",
+   "tipo": "plano",
+   "lugar": "Av. Camino Real 845",
+   "distrito": "San Isidro",
+   "at": [
+    [
+     -77.038244,
+     -12.102362
+    ]
+   ],
+   "ubicacion": "número exacto",
+   "espera": {
+    "plano": "existente"
+   },
+   "fuente": "Plano de alturas del IMP para San Isidro y Magdalena, febrero 2024 (portal.imp.gob.pe), leído a ojo antes de ver la respuesta de Alto"
+  },
+  {
+   "id": "paseo-republica-3285",
+   "tipo": "plano",
+   "lugar": "Av. Paseo de la República 3285",
+   "distrito": "San Isidro",
+   "at": [
+    [
+     -77.024224,
+     -12.096326
+    ]
+   ],
+   "ubicacion": "número exacto",
+   "espera": {
+    "plano": "1.5(a+r)"
+   },
+   "fuente": "Plano de alturas del IMP para San Isidro y Magdalena, febrero 2024 (portal.imp.gob.pe), leído a ojo antes de ver la respuesta de Alto"
+  }
+ ],
+ "norma": {
+  "documento": "Ord. 1076-MML, cuadro 01 (tabla de Jesús María)",
+  "fuente": "https://ipdu.pe/wp-content/uploads/2024/05/Ordenanza-1076.pdf",
+  "filas": [
+   {
+    "z": "RDM",
+    "lote": 120,
+    "pisos": 3,
+    "libre": 30
+   },
+   {
+    "z": "RDM",
+    "lote": 150,
+    "pisos": 4,
+    "parque": 5,
+    "libre": 35
+   },
+   {
+    "z": "RDM",
+    "lote": 200,
+    "pisos": 5,
+    "parque": 6,
+    "libre": 35
+   },
+   {
+    "z": "RDM",
+    "lote": 300,
+    "pisos": 6,
+    "parque": 7,
+    "libre": 35
+   },
+   {
+    "z": "RDM",
+    "lote": 1600,
+    "pisos": 8,
+    "libre": 40
+   },
+   {
+    "z": "VT",
+    "lote": 180,
+    "pisos": 3,
+    "libre": 35
+   },
+   {
+    "z": "RDA",
+    "lote": 450,
+    "pisos": null,
+    "libre": 40
+   }
+  ]
+ }
+}
