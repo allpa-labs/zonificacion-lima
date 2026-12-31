@@ -85,7 +85,7 @@
         "floors": 7,
         "if": "park_or_av20"
        },
-       "open": 30
+       "open": 35
       },
       {
        "use": "Conjunto residencial",

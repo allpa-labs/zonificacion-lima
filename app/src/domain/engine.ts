@@ -136,6 +136,16 @@ export function evaluateBase(R: Rules, c: Ctx, inp: Partial<Inputs>): Outcome {
   return out;
 }
 
+/** Jesús María measures its streets on a plan of its own (VL-01) that we have not found online, and its figures are not always
+ *  those of the metropolitan plan (Ord. 341-MML) we use. Says so wherever another width would give another height. */
+export function streetDoubt(R: Rules, c: Ctx, inp: Partial<Inputs> = {}): string | null {
+  if (c.d !== 'Jesús María' || inp.w) return null;
+  const o = evaluateBase(R, c, inp); if (o.lo == null) return null;
+  const [thin, wide] = [12, 40].map((w) => evaluateBase(R, c, { ...inp, w })); if (thin.lo === wide.lo && thin.hi === wide.hi) return null;
+  if (c.w) return `Usamos ${fmt(c.w)} m de ancho de vía, del plan metropolitano. La municipalidad usa su propio plano, que no encontramos en línea, y vimos proyectos con otro ancho.`;
+  return /^av/i.test(c.street) ? 'No tenemos el ancho de esta avenida. Si mide más de 20 m, podrían caber más pisos.' : null;
+}
+
 function bonuses(isSI: boolean, code: string, n: number, L: number | null, park: boolean, out: Outcome, S: (t: string, s: string) => void, B: any, st: string) {
   if (isSI && code === 'RDB' && n === 3 && (L == null || L >= 500)) { out.max = Math.max(out.max!, 4); out.pmax = 4; if (park && L! >= 500) out.hi = 4; S('Lote de 500 m² o más frente a parque: +1 piso retranqueado 3 m, sin azotea.', B.sources.park); }
   if (isSI && code === 'RDM' && n === 5 && (L == null || L >= 800)) { out.max = Math.max(out.max!, 7); out.pmax = 7; if (park && L! >= 800) out.hi = 7; S('Lote de 800 m² o más frente a parque: hasta 7 pisos, retranqueados desde el 6.º, sin azotea.', B.sources.park); }

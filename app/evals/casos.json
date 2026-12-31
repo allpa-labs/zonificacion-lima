@@ -132,7 +132,7 @@
    "lote": 2183.42,
    "ubicacion": "aproximada, esquina con Larrabure y Unanue",
    "documento": "Memoria que cita el certificado 253-2020-MDJM/GDU/SOPPU",
-   "nota": "El ancho de 19 m se deduce de los 43.50 m de altura con retiros de 10 m.",
+   "nota": "El ancho de 19 m se deduce de los 43.50 m de altura con retiros de 10 m. En julio de 2025 la Ord. 743-MDJM fijó una sección nueva para las cuadras 4 a 7; sus anexos no los encontramos.",
    "espera": {
     "zona": "CM",
     "ancho": 19,
@@ -179,7 +179,7 @@
    "lote": 565,
    "ubicacion": "aproximada, esquina con Francisco de Zela",
    "documento": "Memoria que cita los certificados 451-2023 y 452-2023",
-   "nota": "La memoria habla de RDA como tipo de vivienda, no afirma la zona del lote; por eso la zona no se puntúa.",
+   "nota": "La memoria habla de RDA como tipo de vivienda, no afirma la zona del lote; por eso la zona no se puntúa. La Ord. 341-MML (plan vial metropolitano) da 20 m a la Av. Cuba: Alto la copia bien, y el proyecto usa otro ancho.",
    "espera": {
     "ancho": 31,
     "metros": 61.5
@@ -208,7 +208,7 @@
    "lote": 847.25,
    "ubicacion": "aproximada, vereda par frente al n.° 1109",
    "documento": "Memoria que cita los parámetros 149-2022 y 150-2022",
-   "nota": "El IMP da 24 m para este tramo y 30 m para el tramo vecino (Brasil - Arnaldo Márquez).",
+   "nota": "El IMP da 24 m para este tramo y 30 m para el tramo vecino (Brasil - Arnaldo Márquez). La Ord. 341-MML da de 24 a 30 m a toda la avenida.",
    "espera": {
     "ancho": 30,
     "metros": 60

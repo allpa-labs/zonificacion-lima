@@ -31,6 +31,7 @@ Añade un caso a `casos.json` con `tipo: "certificado"`, número y fecha en `doc
 
 ## Lo que falta y lo que se descartó
 
+- **Anchos de vía en Jesús María.** Alto usa el plan metropolitano (Ord. 341-MML). La municipalidad tiene su propio plano de vías locales (VL-01), citado en una memoria, que no encontramos en línea. No copiamos los anchos de las memorias: son de unos pocos lotes y no son la fuente oficial. Mientras tanto, Alto avisa donde el ancho cambia la altura.
 - No encontramos ningún certificado legible de Magdalena. Allí solo está probado el plano, y la zona de un lote.
 - Se dejaron fuera lotes a menos de unos 10 m del borde entre dos colores del plano, donde la lectura a ojo no es segura.
 - Se descartaron tres documentos de internet que parecen trabajos de estudiantes o copias alteradas: Scribd 468020965 (certificado “N.º 00”), 485382882 (rehecho, con código de estudiante) y 868640159 (repite el código catastral de otro lote).

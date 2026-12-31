@@ -1,5 +1,5 @@
 // Compares Alto's answer with official documents. Pure: shared by the script and the test.
-import { context, evaluateBase, type Ctx } from '../src/domain/engine.ts';
+import { context, evaluateBase, streetDoubt, type Ctx } from '../src/domain/engine.ts';
 import type { Dataset, LngLat, Rules } from '../src/domain/types.ts';
 import { openShare } from '../src/city/lot.ts';
 
@@ -28,7 +28,7 @@ export function medir(R: Rules, c: Ctx, lote: number, k: keyof Espera, v: string
   if (k === 'plano') return voto(o.lo == null ? `sin cifra (${c.plan ?? 'sin plano'})` : `${o.hi} pisos`, o.lo == null && c.plan === v);
   if (o.lo == null) return voto('no da cifra', null);
   const n = k === 'metros' ? Math.floor(+v / 3) : +v, txt = o.lo === o.hi ? `${o.hi}` : `${o.lo}–${o.hi}`;
-  return voto(txt + (o.flag === 'estimate' ? ` (estimado, hasta ${o.max})` : ''), o.lo === n && o.hi === n);
+  return voto(txt + (o.flag === 'estimate' ? ` (estimado, hasta ${o.max})` : '') + (streetDoubt(R, c, { lot: lote }) ? ' (avisa que el ancho es dudoso)' : ''), o.lo === n && o.hi === n);
 }
 
 /** One place may be known only roughly: it counts only when every candidate point gives the same outcome. */

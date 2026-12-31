@@ -11,7 +11,8 @@ export const rangeWhy = (l: Law) => (l.doubt ? 'según a qué avenida dé el lot
 /** Everything between the number and its reasons that a reader must not miss. */
 export function LimitNotes({ l }: { l: Law }) {
   return <>{l.guessed && <p className="unsure"><b>Es nuestro estimado.</b> El plano de alturas de esta parte de San Isidro no lo encontramos en línea. {l.upTo ? `La ordenanza admite que marque hasta ${l.upTo} pisos.` : ''} Pide el certificado.</p>}
-    {l.doubt && <p className="unsure"><b>Dos cifras posibles.</b> La altura sale del ancho de la vía, y aquí hay dos cerca. Lo aclara el certificado.</p>}</>;
+    {l.doubt && <p className="unsure"><b>Dos cifras posibles.</b> La altura sale del ancho de la vía, y aquí hay dos cerca. Lo aclara el certificado.</p>}
+    {l.street && <p className="unsure"><b>La altura puede ser otra.</b> {l.street} Pide el certificado.</p>}</>;
 }
 
 /** What fits on a lot of the reader's size, worked out by the rules of this zone. */

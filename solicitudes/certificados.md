@@ -19,7 +19,16 @@ Doce lotes donde un certificado enseñaría más sobre Alto. **Nada de esto se h
 
 Si solo pides tres, pide los lotes 1, 6 y 10: uno por distrito, donde más dudamos.
 
-## Qué pedir
+## Antes que los certificados: el plano VL-01
+
+Una sola solicitud de acceso a la información a Jesús María resolvería los anchos de todo el distrito. Pide:
+
+1. El plano de vías locales **VL-01** y el estudio técnico de vías locales de 2018, con la sección de cada calle y avenida, en PDF y, si existe, en formato editable (DWG, SHP u hoja de cálculo).
+2. Los anexos 1 a 4 de la **Ordenanza 743-MDJM** (julio de 2025), con las secciones de la Av. República de Chile, cuadras 4 a 7, y del Jr. Nazca, cuadras 1 a 7.
+
+Dónde presentarla: [LEEME.md](LEEME.md).
+
+## Qué pedir en cada certificado
 
 Certificado de parámetros urbanísticos y edificatorios del lote, con:
 

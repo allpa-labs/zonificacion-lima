@@ -136,6 +136,7 @@ export function PlaceCard({ D, R, cur }: { D: Dataset; R: Rules; cur: Ctx }) {
           <span className={`hsub${m.today?.src === 'estimado' ? ' est' : ''}`}>{m.today ? (src ?? 'Sin dato de altura') : 'Sin contorno en OpenStreetMap'}</span>
         </div>
       </div>
+      {law?.street ? <p className="note"><b>La altura puede ser otra.</b> {law.street}</p> : null}
       {model ? (
         <div className="metrics">
           {m.sun ? <Metric k="sol" label={sunLabel} hoy={m.sun.hoy} max={m.sun.max} fmtv={hrs} on={analysis === 'sol'} est="estimado" /> : <Wait label={sunLabel} />}

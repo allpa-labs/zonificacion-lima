@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { indexDataset } from '../src/domain/dataset';
-import { assess, context } from '../src/domain/engine';
+import { assess, context, streetDoubt } from '../src/domain/engine';
 import { lotUnder, width } from '../src/city/lot';
 import { sharedAround, WATER } from '../src/city/services';
 import { fitOn, judge, lawAt, quiet, type Books } from '../src/preview/law';
@@ -29,6 +29,11 @@ describe('the rule of one place', () => {
   });
   it('never tells missing data as a rule', () => {
     expect(quiet({ z: 'RDM', d: 'Miraflores', x: 1 }).value).toBe('No tenemos esta regla'); expect(quiet(null).value).toBe('Sin datos aquí'); expect(quiet(null, { street: 'Av. Brasil', district: 'Jesús María' }).value).toBe('Es una calle');
+  });
+  it('says when the street width of Jesús María could change the height, and only then', () => {
+    const at = (p: LngLat) => lawAt(B, p), cuba: LngLat = [-77.0409, -12.07485];
+    expect(at(cuba).street).toContain('20 m de ancho'); expect(streetDoubt(B.R, at(cuba).c, { w: 31 })).toBeNull();
+    for (const p of points) { const l = at(p); if (l.c.d !== 'Jesús María' || l.lo == null) expect(l.street).toBeNull(); }
   });
   it('measures the narrow side of a building', () => expect(width({ r: [0, 0, 30, 0, 30, 8, 0, 8] }, 240)).toBeCloseTo(8));
 });
