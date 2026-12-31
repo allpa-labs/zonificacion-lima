@@ -27,7 +27,7 @@ La evidencia más fuerte: el documento de la municipalidad para ese lote.
 | Calle Las Orquídeas 451, San Isidro | pisos | 8 | no da cifra | **no comparable** |
 
 - **Av. Dos de Mayo 930.** Certificado 000306-2018-12.10-SOPRI-GACU/MSI, 19/04/2018, venció el 19/04/2021. Ubicación aproximada, entre los n.° 909 y 954. Es anterior al RIN de San Isidro (Ord. 523-MSI, 2020). La altura pudo cambiar; hace falta un certificado vigente. Fuente: https://www.scribd.com/document/439009777/Cert-Parametros-2018-pdf
-- **Jr. Lloque Yupanqui 973-977-981.** Certificado 471-2023-MDJM/GDU/SGOPPU, 11/12/2023, vigente al 11/12/2026. Ubicación aproximada, sobre la línea del jirón. El certificado no dice el área del lote. Se compara su fila de frente de 10 m y 6 pisos, que en la Ord. 1076 corresponde a 300 m². Fuente: https://www.scribd.com/document/833468941/
+- **Jr. Lloque Yupanqui 973-977-981.** Certificado 471-2023-MDJM/GDU/SGOPPU, 11/12/2023, venció el 11/12/2026. Ubicación aproximada, sobre la línea del jirón. El certificado no dice el área del lote. Se compara su fila de frente de 10 m y 6 pisos, que en la Ord. 1076 corresponde a 300 m². Fuente: https://www.scribd.com/document/833468941/
 - **Calle Las Orquídeas 451.** Certificado 000804-2020-12.10-SOPRI-GACU/MSI, 02/11/2020, venció el 02/11/2023. Ubicación aproximada, sobre la línea de la calle. La zona cambió después del certificado: el IMP registra la Ord. 2638-MML-2024 (plan específico) en este punto y ahora la llama Zona 1 o Zona 2. Fuente: https://cdn1.infocasas.com.uy/repo/arch/60d394117b54c_certificado-de-parametros-orquideas-2023.pdf
 
 ## Memorias de proyectos
