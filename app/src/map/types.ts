@@ -11,8 +11,8 @@ import type { View } from '../state/url';
 export interface MapViewState {
   view: View; mode: 'z' | 'h';
   threeD?: boolean; analysis?: Analysis; scenario?: ScenarioView; day?: Day; hour?: number;
-  /** streets with their homes, the rush hour in view, and whether cars may move */
-  roads?: RoadFile | null; rush?: Rush; moving?: boolean;
+  /** streets with their homes, and the rush hour in view */
+  roads?: RoadFile | null; rush?: Rush;
   model?: Model | null; cur?: Ctx | null;
 }
 

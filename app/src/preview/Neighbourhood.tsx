@@ -143,8 +143,6 @@ export function Neighbourhood({ source, counts }: { source: CitySource; counts: 
   const done = useRef(!isScene(L0) && !L0.lens && !L0.plan);
   useEffect(() => { scene.current?.setLook(look); document.documentElement.dataset.look = look; }, [look]);
   useEffect(() => { scene.current?.setLens(lens); }, [lens]);
-  const [moving, setMoving] = useState(true);
-  useEffect(() => { if (scene.current) scene.current.moving = moving; }, [moving]);
   useEffect(pointing.clear, [lens, spot, drawing, s?.proposal]);
   useEffect(() => {
     const c = scene.current; if (!c) return;
@@ -301,7 +299,7 @@ export function Neighbourhood({ source, counts }: { source: CitySource; counts: 
           : spot?.b && counting ? <CountPanel b={spot.b} total={counts.size} onSave={save} onNext={countNext} onClose={() => setCounting(false)} />
           : spot ? <PlacePanel b={spot.b} rule={rule} allowed={allowed} shades={shades?.b === spot.b ? shades!.list : null} point={pickRow} onTry={() => { const { b, x, y } = spot; if (b) { place(b); onto.current = [x, y]; } else draw(); }} onRule={() => tryRule([[spot.x, spot.y]])} onNext={() => time(true)} onCount={() => setCounting(true)} papers={s?.index ? `./?p=${toLngLat(s.index, spot.x, spot.y).map((v) => v.toFixed(5)).join(',')}#comprar` : './'} onClose={back} />
           : change ? <ChangePanel c={change} rule={centreRule} onExample={() => example(change)} onRule={() => tryRule([toMetres(s!.index, ...middleOf(change))])} onLink={() => copy()} onClose={leave} />
-          : a && a.n > 0 ? <><LensPanel moving={moving} onMoving={setMoving} lens={lens} allowed={allowed} look={L} a={a} at={over ?? under?.point ?? kept} kept={kept} onPoint={pointing.point} onKeep={pointing.keep} onStreet={(x, y) => s!.goTo(x, y)} />
+          : a && a.n > 0 ? <><LensPanel lens={lens} allowed={allowed} look={L} a={a} at={over ?? under?.point ?? kept} kept={kept} onPoint={pointing.point} onKeep={pointing.keep} onStreet={(x, y) => s!.goTo(x, y)} />
             {lens === 'none' && !!news.length && <section><h2>Cambios de regla cerca</h2><ul className="news">{news.map((c) => <li key={c.id}><button onClick={() => openChange(c)}>{changeName(c)}<span>{c.year}</span></button></li>)}</ul><a className="again" href="./cambios.html">Ver todos los cambios</a></section>}
             {lens === 'height' && !allowed && <p>{num(a.list.filter((b) => b.how === How.counted).length)} están contados y {num(a.list.filter((b) => b.how === How.estimated).length)} estimados por satélite. <button className="again" onClick={countNext}>Ayuda a contar uno</button></p>}</>
           : a && s?.ready ? <p>Aquí no tenemos zonificación. Busca una calle de {list(COVERED)}.</p> : null}

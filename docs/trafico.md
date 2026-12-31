@@ -16,15 +16,9 @@ No cuenta tiendas, oficinas, colegios, reparto ni a quien corta camino. Una call
 - Velocidad promedio y mínima de Javier Prado y La Marina (Asociación Automotriz del Perú). Las demás van en gris: no encontramos datos abiertos.
 - No damos un número de autos. Para Javier Prado se han publicado cifras que no coinciden: unos 5 000 vehículos en la hora punta (Invermet, citado por Perú21) y cerca de 16 000 por hora (MTC, citado por Vigilante, 2025).
 
-## El movimiento
-
-- **Calles:** cada auto de color es uno de los que espera el cálculo, a mitad del rango y a 20 km/h.
-- **Avenidas:** es una ilustración. Los autos se siguen entre sí (Intelligent Driver Model), paran en semáforos supuestos, y las combis se detienen a recoger gente. La cantidad está puesta para que la velocidad se parezca a la medida; `app/tests/traffic.test.ts` lo comprueba. La mezcla de vehículos es de JICA 2004.
-- De lejos la película va hasta 6 veces más rápido. Se puede pausar, y no se mueve si el sistema pide menos movimiento.
-
 ## Supuestos nuestros, sin fuente
 
-Destinos repartidos por igual, desvío que se tolera (60 m), diferencia entre conductores (40 %), semáforos, carriles y densidad de las avenidas.
+Destinos repartidos por igual, desvío que se tolera (60 m), y diferencia entre conductores (40 %).
 
 ## Qué lo mejoraría
 

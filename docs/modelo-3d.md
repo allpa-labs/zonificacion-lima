@@ -41,7 +41,7 @@ Los datos van en una sola dirección: archivos → `city/` → escena y panel.
 | `app/src/city/grid.ts` | Cuadrícula en metros y lectura de mosaicos |
 | `app/src/city/light.ts`, `facts.ts` | Horas de sol, y qué cambia con un edificio nuevo |
 | `app/src/city/flow.ts` | Por dónde sale y vuelve cada vivienda, hoy y con lo permitido |
-| `app/src/city/roads.ts`, `cars.ts` | Las calles del mapa principal con sus viviendas, y los autos que se mueven en las dos páginas. Ver [`trafico.md`](trafico.md) |
+| `app/src/city/roads.ts` | Las calles del mapa principal con sus viviendas. Ver [`trafico.md`](trafico.md) |
 | `app/src/city/around.ts` | Los números del panel a 400 m del centro de la vista |
 | `app/src/city/block.ts`, `rule.ts` | La manzana que comparte una regla, y la comparación entre la regla de hoy y otra |
 | `app/src/city/counts.ts` | Pisos contados por quien mira, puestos sobre los mosaicos |

@@ -29,7 +29,7 @@ describe('layer registry', () => {
   it('adds layers in the old order', () => {
     const { m, added } = fakeMap();
     addAll(m, fullDataset(), { view: 'comprar', mode: 'h' });
-    expect(added.map(([id]) => id)).toEqual(['z-fill', 'h-fill', 'p-fill', 'crowd-fill', 'z-line', 'osm-l', 'todo-l', 'sh-max', 'sh-hoy', 'tr-line', 'tr-ave', 'tr-cars', 'tr-speed', 'nw-pt', 'st-hl', 'ch-line', 'd-line', 'ring-l',
+    expect(added.map(([id]) => id)).toEqual(['z-fill', 'h-fill', 'p-fill', 'crowd-fill', 'z-line', 'osm-l', 'todo-l', 'sh-max', 'sh-hoy', 'tr-line', 'tr-ave', 'tr-speed', 'nw-pt', 'st-hl', 'ch-line', 'd-line', 'ring-l',
       'hov-line', 'sel-fill', 'sel-line', 'b3-osm', 'b3-est', 'b3-ghost', 'b-pt', 'disp-l', 'tri-ring-l', 'tri-pt', 'st-lab']);
     expect(added.find(([id]) => id === 'disp-l')![1]).toBe('d-line');
     expect(layers.length).toBeGreaterThan(0);

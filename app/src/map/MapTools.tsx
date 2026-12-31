@@ -115,8 +115,6 @@ export function Dock() {
         <span><i style={{ background: CT.unknown }} />Sin medición publicada</span>
       </div>
       {homes ? <p className="tot">Entre <b>{n0(homes.now[0])}</b> y <b>{n0(homes.now[1])}</b> autos {out ? 'salen de' : 'vuelven a'} las viviendas en una hora{all ? <>. Si todo lo permitido se construyera, entre <b className="m">{n0(homes.all[0])}</b> y <b className="m">{n0(homes.all[1])}</b></> : null}.</p> : null}
-      <p className="unit">Los autos {all ? 'azules y morados salen de viviendas de hoy y nuevas' : 'azules salen de viviendas'}. En las avenidas el movimiento es una ilustración, no un conteo.
-        {' '}{matchMedia('(prefers-reduced-motion: reduce)').matches ? null : <button className="link" aria-pressed={!s.moving} onClick={() => useApp.setState({ moving: !s.moving })}>{s.moving ? 'Pausar' : 'Mover'}</button>}</p>
     </>);
     note = R?.traffic?.src ?? '';
   } else {

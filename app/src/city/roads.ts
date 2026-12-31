@@ -24,8 +24,6 @@ export function stretches(r: Road): (Homes & { a: number; b: number })[] {
 export const THROUGH = new Set(['motorway', 'trunk', 'primary', 'secondary']);
 /** Rush-hour cars of the homes on a street. With homes to be added, the low end fills them as today's are filled, and the high end fills them all. */
 export const carRange = (today: number, added = 0, one = 1): [number, number] => [rough((today + added * one) * TRIPS[0]), rough((today + added) * TRIPS[1])];
-/** Middle of the range of rush-hour cars, for a width or a colour. Never written as a number. */
-export const middle = (homes: number) => (homes * (TRIPS[0] + TRIPS[1])) / 2;
 
 /** What has been published about the speed of an avenue, in km/h: average over the day by direction, and the slowest ten minutes. */
 export interface Speed { mean: [number, number]; worst: number }

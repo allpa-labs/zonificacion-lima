@@ -31,7 +31,7 @@ export interface AppState {
   /** buildings and grids for the 3D and analysis layers; rebuilt when the lazy files arrive */
   model: Model | null; est: HeightEstimates | null;
   /** streets with the homes behind them, for the traffic layer; arrives after the map */
-  roads: RoadFile | null; rush: Rush; moving: boolean;
+  roads: RoadFile | null; rush: Rush;
   /** the map has its layers: share links and the example can be opened */
   mapReady: boolean;
   D?: Dataset; R?: Rules; loading: string | null;
@@ -52,7 +52,7 @@ export interface AppState {
 export const useApp = create<AppState>((set, get) => ({
   view: typeof location === 'undefined' ? 'comprar' : parseHash(location.hash),
   mode: 'h', loading: 'Cargando datos…', mapReady: false,
-  threeD: false, analysis: 'none', scenario: 'hoy', day: 'jun', hour: 9, detent: 'peek', model: null, est: null, roads: null, rush: 'out', moving: true,
+  threeD: false, analysis: 'none', scenario: 'hoy', day: 'jun', hour: 9, detent: 'peek', model: null, est: null, roads: null, rush: 'out',
   cur: null, form: { fl: '', lot: '', w: '', park: false, vis: false }, example: false, prompt: null, focus: null, border: null,
   setView: (view) => set({ view }),
   setMode: (mode) => set({ mode }),

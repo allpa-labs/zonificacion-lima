@@ -108,12 +108,6 @@ void main(){ vQ=position.xy; vHue=aHue; // aSoft: opacity, and whether the dot t
   vec3 side=mix(vec3(1.,0.,0.),vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),aSoft.y), up=mix(vec3(0.,1.,0.),vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]),aSoft.y);
   vec3 p=aDot.xyz+(side*position.x+up*position.y)*aDot.w; vA=aSoft.x*(1.-.85*uPick.z*(1.-step(.5,abs(uPick.x-2.)))*step(.012,distance(aHue,uPickHue)))*(1.-smoothstep(uFade.x*.8,uFade.y*.95,distance(p.xy,uFocus))); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); gl_Position.z-=.0008*aSoft.y*gl_Position.w; }`;
 export const DOT_FRAG = /* glsl */ `varying vec2 vQ; varying vec3 vHue; varying float vA; void main(){ float r=length(vQ), f=fwidth(r); float a=(1.-smoothstep(1.-f*1.5,1.,r))*vA; if(a<.004) discard; gl_FragColor=vec4(vHue,a); }`;
-/** a car: a low box turned to its heading. aCar: x, y, heading, kind */
-export const CAR_VERT = COMMON + /* glsl */ `
-attribute vec4 aCar; uniform vec3 uCars[7]; uniform vec3 uSize[7]; uniform float uSwell; varying vec3 vC; varying vec2 vP; varying vec3 vN;
-void main(){ int k=int(aCar.w+.5); vec3 q=position*uSize[k]*vec3(uSwell,uSwell,1.); float c=cos(aCar.z), s=sin(aCar.z); mat2 r=mat2(c,s,-s,c);
-  vec3 p=vec3(aCar.xy+r*q.xy,q.z+.3); vP=p.xy; vN=vec3(r*normal.xy,normal.z); vC=uCars[k]; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`;
-export const CAR_FRAG = COMMON + /* glsl */ `uniform vec3 uSun, uPaper; varying vec3 vC, vN; varying vec2 vP; void main(){ vec3 c=vC*(.78+.3*max(dot(normalize(vN),uSun),0.)); float a=1.-smoothstep(uFade.x*.8,uFade.y*.95,distance(vP,uFocus)); if(a<.02) discard; gl_FragColor=vec4(mix(uPaper,c,a),1.); }`;
 /** floors written on the roof, for the plan. The number is worked out here, so it counts up while the model grows. */
 export const COUNT_VERT = COMMON + /* glsl */ `
 attribute vec4 aAt; attribute vec3 aInfo; uniform float uPlan, uTall; varying vec2 vUv; varying float vA;

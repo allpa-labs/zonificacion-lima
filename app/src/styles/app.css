@@ -315,7 +315,6 @@ details p{margin:8px 0 0}
 .ramp span{flex:1;height:8px;border-radius:2px}
 .rampl{display:flex;font-size:var(--t-xs);color:var(--text-2);font-variant-numeric:tabular-nums}.rampl span{flex:1}
 .unit{margin:6px 0;font-size:var(--t-xs);color:var(--text-2)}
-.unit .link{all:unset;cursor:pointer;color:var(--here);font-weight:600;padding:4px 2px}.unit .link:focus-visible{outline:2px solid var(--focus);border-radius:3px}
 .tot{margin:8px 0 0;font-size:var(--t-sm)}.tot b{font-size:var(--t-md);font-weight:600}.tot b.m{color:var(--allowed)}
 .how{margin-top:8px;font-size:var(--t-xs)}.how summary{font-size:var(--t-sm)}.how p{margin:6px 0 0}
 aside[data-place] :is(#v-comprar,#v-vecinos)>.intro{display:none}
