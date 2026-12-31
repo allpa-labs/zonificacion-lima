@@ -1,7 +1,7 @@
 // One building at a time: one that stands today, or one that the reader draws and what it does to its surroundings.
 import { footprintArea, type Beside, type Effect, type Proposal, type Shade } from '../city/facts.ts';
 import { floorsOf } from '../city/figures.ts';
-import { homesAdded, homesIn, homesToday, TRIPS, type Route } from '../city/flow.ts';
+import { carsOf, everyMinutes, homesAdded, homesIn, homesToday, type Route } from '../city/flow.ts';
 import { healthOf, TRIPS_MAX, type Health, type Reading } from '../city/health.ts';
 import { familyOf, type Look } from '../city/looks.ts';
 import { shortName } from '../city/names.ts';
@@ -18,6 +18,7 @@ import { Ground, LimitNotes, LotTool, rangeText, rangeWhy, WhoDecides } from './
 import { changeName, type Change } from './changes.ts';
 import { floorsText, hoursText, list, nextText, num, one, zoneText, type Rule } from './words.ts';
 
+const between = (homes: number) => { const [a, b] = carsOf(homes); return b ? `${num(a)} a ${num(b)}` : '0'; };
 const KNOWN: Record<How, string> = { [How.counted]: 'según OpenStreetMap', [How.estimated]: 'estimados por satélite, 2023', [How.unknown]: 'supuestos: nadie los ha contado' };
 
 /** One building or one spot. Today it says what stands there and what the rule is; with the bar moved, what would fit and which neighbours could take its sun.
@@ -29,7 +30,7 @@ function Changed({ c }: { c: Change }) {
 const Unread = ({ onRetry }: { onRetry: () => void }) => <p className="unsure"><b>No se pudo cargar la norma completa.</b> <button className="again" onClick={onRetry}>Reintentar</button></p>;
 
 export function PlacePanel({ changed, failed, b, rule, law, books, street, district, season = '21 de marzo', allowed, shades, point, onTry, onRule, onNext, onCount, papers, onClose }: { /** a published change on this land */ changed?: Change | null; /** the full rule did not arrive: asks again */ failed?: (() => void) | null; b: Building | null; rule: Rule; /** null while it loads or when it could not be loaded */ law?: Law | null; books?: Books | null; street?: string | null; district?: string; season?: string; allowed: boolean; /** neighbours that would take its sun; null while they are worked out */ shades: Shade[] | null; point: Pointing; onTry: () => void; onRule: () => void; /** show what may grow around it */ onNext: () => void; onCount: () => void; /** the live map on this same point, with what to ask for before buying */ papers: string; onClose: () => void }) {
-  const now = b ? floorsOf(b.h) : 0, tile = (b ? b.floorsAllowed : rule?.tb) ?? 0, may = law?.hi ?? tile, guess = law ? law.guessed : !!(b?.guessed || rule?.e), more = b ? floorsOf(b.allowed) - now : 0, homes = b && allowed ? Math.round(homesAdded(b)) : 0, counted = b?.how === How.counted, none = quiet(rule, { street: b ? null : street, district });
+  const now = b ? floorsOf(b.h) : 0, tile = (b ? b.floorsAllowed : rule?.tb) ?? 0, may = law?.hi ?? tile, guess = law ? law.guessed || !!law.loose : !!(b?.guessed || rule?.e), more = b ? floorsOf(b.allowed) - now : 0, homes = b && allowed ? Math.round(homesAdded(b)) : 0, counted = b?.how === How.counted, none = quiet(rule, { street: b ? null : street, district });
   const range = law?.lo != null ? rangeText(law).toLowerCase() : floorsText(may), permits = `${guess ? 'estimamos que la zona permite' : 'la zona permite'} ${range}`, most = Math.max(law?.top ?? 0, law?.upTo ?? 0, law?.doubt?.[1] ?? 0, may);
   const rows: [string, React.ReactNode][] = [];
   if (b) rows.push(['Hoy', <>{b.how === How.estimated && 'Unos '}{floorsText(now)}<small>{b.mine ? 'contados por ti' : KNOWN[b.how]}</small></>]);
@@ -44,7 +45,7 @@ export function PlacePanel({ changed, failed, b, rule, law, books, street, distr
       : <Headline value={`${counted ? '' : 'Unos '}${floorsText(now)}`}>{!may ? `tiene hoy. ${none.says}` : now > most ? `tiene hoy, más de lo que muestran las normas de ahora. Pudo aprobarse con otras reglas` : `tiene hoy, y ${permits}`}</Headline>}
     {(b || may > 0) && <div className="side"><Elevation now={b ? now : undefined} allowed={(law?.doubt?.[0] ?? may) || undefined} most={most > may || law?.doubt ? most : undefined} /><Stats rows={rows} /></div>}
     <p>{zoneText(rule)}{b?.first ? '. El satélite ve algo alto aquí y suele quedarse corto: falta contarlo' : ''}</p>
-    {changed && <Changed c={changed} />}{law && <LimitNotes l={law} />}{failed && <Unread onRetry={failed} />}
+    {changed && <Changed c={changed} />}{law?.loose && <p className="unsure"><b>Es una aproximación.</b> {law.why}.</p>}{law && <LimitNotes l={law} />}{failed && <Unread onRetry={failed} />}
     {small && <p>Su lote parece chico: solo llegaría a {tile} si se junta con otro.</p>}
     {b && allowed && <section><h2>Vecinos que más sol le quitarían a su peor pared</h2>{!shades ? <p>Midiendo…</p> : shades.length ? <><Ranking {...point} rows={shades.map((s, i) => ({ id: String(i), name: nextText(s), value: s.lost, text: `−${hoursText(s.lost)}`, onClick: () => {} }))} /><p>Cada uno por separado, si creciera hasta lo permitido. El {season}, sin nubes. La peor pared pierde mucho más que el promedio.</p></> : <p>Ninguno a 90 m le quitaría 1 h de sol si creciera solo.</p>}</section>}
     <Actions items={[!!b && !allowed && { name: 'Qué puede pasar al lado', icon: NextDoorIcon, onClick: onNext }, !!rule && !!tile && { name: 'Probar otra regla en la manzana', icon: RuleIcon, onClick: onRule }, { name: b ? 'Probar otro edificio aquí' : 'Dibujar un edificio aquí', icon: DrawIcon, onClick: onTry },
@@ -62,12 +63,12 @@ export function RulePanel({ day = '21 de marzo', look, p, v, stale, blocks, onFl
     <div data-stale={stale}>{known ? <Headline value={d ? `${d > 0 ? '+' : '−'}${num(Math.abs(d))} ${Math.abs(d) === 1 ? 'vivienda' : 'viviendas'}` : 'Lo mismo'}>{d ? 'frente a la regla de hoy' : 'que con la regla de hoy'}</Headline> : <Headline value={floorsText(p.floors)}>en cada edificio de la manzana</Headline>}</div>
     <div className="side added"><Elevation allowed={a.floors ?? undefined} value={p.floors} onChange={onFloors} onSettle={onSettle} label="Pisos de la nueva regla" />
       <div className="verdict"><strong>{floorsText(p.floors)}</strong><p>{floors === null ? 'No tenemos el número de hoy' : floors ? `${Math.abs(floors)} ${floors > 0 ? 'más' : 'menos'} que la regla de hoy` : 'La misma regla de hoy'}</p><p>{b.grow ? `${num(b.grow)} ${b.grow === 1 ? 'edificio podría' : 'edificios podrían'} crecer` : 'Ningún edificio podría crecer'}</p></div></div>
-    <div data-stale={stale}><Compare heads={['Regla de hoy', 'Nueva regla']} rows={[['Pisos permitidos', a.floors === null ? 'Sin dato' : num(a.floors), num(p.floors)], ...(known ? [['Viviendas nuevas', num(a.homes), num(b.homes)], ['Autos en hora punta, máximo', num(a.trips), num(b.trips)]] as [string, string, string][] : []), ['Vecinos con 1 h menos de sol', num(a.dark), num(b.dark)]]} /></div>
+    <div data-stale={stale}><Compare heads={['Regla de hoy', 'Nueva regla']} rows={[['Pisos permitidos', a.floors === null ? 'Sin dato' : num(a.floors), num(p.floors)], ...(known ? [['Viviendas nuevas', num(a.homes), num(b.homes)], ['Autos más en una hora punta', between(a.homes), between(b.homes)]] as [string, string, string][] : []), ['Vecinos con 1 h menos de sol', num(a.dark), num(b.dark)]]} /></div>
     <Key items={ruleKey(look)} />
     <p>Compara dos futuros: todo construido con cada regla. Hoy en {blocks === 1 ? 'esta manzana' : 'estas manzanas'} hay unas {num(p.block!.reduce((n, k) => n + homesToday(k), 0))} viviendas.{p.block!.some((k) => k.guessed) ? ' La regla de hoy aquí es nuestro estimado.' : ''}</p>
     <p>Toca otra manzana para sumarla, o una elegida para quitarla.</p>
     <Actions items={[{ name: 'Resumen de una página', icon: SheetIcon, onClick: onSheet }, { name: 'Copiar enlace', icon: LinkIcon, onClick: onLink }]} />
-    <details><summary>Cómo se calcula</summary><p>«Regla de hoy» supone que cada lote se construye hasta la regla vigente para su tamaño, y «Nueva regla», hasta la que pruebas en todos. Los edificios más altos se quedan como están. Una vivienda ocupa 70 m² y se vende el 80 % de lo construido. Los autos son un máximo con una referencia de Estados Unidos. El sol, con cielo despejado el {day}.</p></details>
+    <details><summary>Cómo se calcula</summary><p>«Regla de hoy» supone que cada lote se construye hasta la regla vigente para su tamaño, y «Nueva regla», hasta la que pruebas en todos. Los edificios más altos se quedan como están. Una vivienda ocupa 70 m² y se vende el 80 % de lo construido. Los autos van de una cifra de Lima centro (JICA, 2012) a una de Estados Unidos (ITE), que usamos como techo. El sol, con cielo despejado el {day}.</p></details>
   </>;
 }
 
@@ -83,16 +84,16 @@ function answer(lens: Lens, p: Proposal, rule: Rule, j: Judgement | null, effect
     return { value: d ? `${d > 0 ? '+' : '−'}${floorsText(Math.abs(d))}` : 'Igual', says: `${d ? (d > 0 ? 'sobre el' : 'bajo el') : 'que el'} promedio de sus vecinos, ${one(beside.floors)} pisos`, more: beside.taller ? `${num(beside.taller)} de los ${num(beside.n)} con altura conocida a 100 m ${beside.taller === 1 ? 'es más alto' : 'son más altos'}.` : `Sería el más alto entre los ${num(beside.n)} con altura conocida a 100 m.` };
   }
   if (lens === 'streets') {
-    const homes = Math.round(homesIn(footprintArea(p), p.floors, rule?.z)), by = route?.streets.map(shortName).slice(0, 3) ?? [], to = route?.avenue ? shortName(route.avenue) : 'la avenida', cars = TRIPS.map((t) => Math.round(homes * t));
+    const homes = Math.round(homesIn(footprintArea(p), p.floors, rule?.z)), by = route?.streets.map(shortName).slice(0, 3) ?? [], to = route?.avenue ? shortName(route.avenue) : 'la avenida', cars = carsOf(homes), every = everyMinutes(homes);
     if (!homes) { const f = rule && familyOf(rule.z); return { value: 'Sin cálculo', says: !f ? 'No tenemos la zonificación de este lugar' : f === 'other' ? 'La zona tiene su propio reglamento de vivienda' : 'La zona no es para vivienda', more: 'Solo calculamos los viajes de viviendas.' }; }
-    return { value: num(homes), says: `${homes === 1 ? 'vivienda cabría' : 'viviendas cabrían'} ${p.block ? 'en total' : p.parts ? 'en estos volúmenes' : 'en tu edificio'}`, more: `${route ? (route.metres > 1 && by.length ? `Saldrían por ${list(by)} hasta ${to}, a ${num(route.metres)} m.` : `Saldrían directo a ${to}.`) : 'No encontramos su salida a una avenida.'}${cars[1] ? ` En la hora punta serían entre ${cars[0]} y ${cars[1]} viajes en auto.` : ''}` };
+    return { value: num(homes), says: `${homes === 1 ? 'vivienda cabría' : 'viviendas cabrían'} ${p.block ? 'en total' : p.parts ? 'en estos volúmenes' : 'en tu edificio'}`, more: `${route ? (route.metres > 1 && by.length ? `Saldrían por ${list(by)} hasta ${to}, a ${num(route.metres)} m.` : `Saldrían directo a ${to}.`) : 'No encontramos su salida a una avenida.'}${cars[1] ? ` En la hora punta serían entre ${num(cars[0])} y ${num(cars[1])} viajes en auto${every ? `, uno cada ${every[0]} a ${every[1]} minutos` : ''}.` : ''}` };
   }
   if (p.block) { const d = rule?.tb ? p.floors - rule.tb : 0; return { value: floorsText(p.floors), says: !rule?.tb ? 'No tenemos el número de la regla de hoy' : d ? `${Math.abs(d)} ${d > 0 ? 'más' : 'menos'} que la regla de hoy` : 'Lo mismo que la regla de hoy' }; }
   if (p.parts) return { value: floorsText(p.floors), says: 'es lo que muestra el ejemplo. No hemos leído la altura de la ordenanza' };
   return j ? { value: FIT[j.fit], says: j.says } : rule?.tb ? { value: floorsText(rule.tb), says: 'marca la zona para un lote típico' } : quiet(rule);
 }
 /** The rule comes first, in words and never as a score out of a hundred. */
-const FIT: Record<Judgement['fit'], string> = { fits: 'Cabe en altura', guess: 'Cabría, según nuestro estimado', depends: 'Depende del lote', over: 'Pasa la norma' };
+const FIT: Record<Judgement['fit'], string> = { fits: 'Cabe en altura', guess: 'Cabría, según nuestro estimado', depends: 'Depende del lote', over: 'Supera la altura permitida' };
 
 const READING: Record<Reading, { name: string; lens: Lens; /** said when this is the one that weighs most */ weighs: string }> = {
   neighbours: { name: 'Vecinos', lens: 'sun', weighs: 'el sol que quita a sus vecinos' }, open: { name: 'Calle', lens: 'sun', weighs: 'la sombra sobre la calle' }, traffic: { name: 'Tránsito', lens: 'streets', weighs: 'los autos que sumaría' },
@@ -105,8 +106,8 @@ function reasons(h: Health, p: Proposal, e: Effect, beside: Beside, rule: Rule, 
   return {
     neighbours: n ? [`${lost ? num(lost) : 'Ninguno'} de sus ${num(n)} vecinos a 100 m ${lost > 1 ? 'perderían' : 'perdería'} 1 h de sol o más.`, 'El puntaje es el porcentaje que no la pierde.'] : ['No hay vecinos a 100 m.', none],
     open: e.open === null ? ['No hay suelo libre con sol a 100 m.', none] : [`Las calles y el suelo libre a 100 m conservarían ${h.scores.open} % del sol que reciben hoy.`, `Ese porcentaje es el puntaje, con cielo despejado el ${day}.`],
-    traffic: h.scores.traffic === null ? ['No calculamos viviendas en esta zona, y sin ellas no estimamos viajes.', none] : [`${num(h.homes)} ${h.homes === 1 ? 'vivienda sumaría' : 'viviendas sumarían'} hasta ${num(h.trips)} viajes en auto en la hora punta.`, `Sin viajes son 100 puntos; con ${TRIPS_MAX} o más, 0. Es una referencia de Estados Unidos: no encontramos una para Lima.`],
-    rule: !j ? [`${quiet(rule).value}. ${quiet(rule).says}.`, none] : [`${j.says}.`, 'Solo mira la altura: no revisa retiros ni estacionamientos. Si cabe son 100 puntos; si depende del lote o el límite es nuestro estimado, 60. Si pasa la norma son 0, aunque sea por un piso.'],
+    traffic: h.scores.traffic === null ? ['No calculamos viviendas en esta zona, y sin ellas no estimamos viajes.', none] : [`${num(h.homes)} ${h.homes === 1 ? 'vivienda sumaría' : 'viviendas sumarían'} entre ${num(carsOf(h.homes)[0])} y ${num(carsOf(h.homes)[1])} viajes en auto en la hora punta.`, `Es la lectura menos segura. Sin viajes son 100 puntos; con ${TRIPS_MAX} o más, 0: una referencia de Estados Unidos, porque no encontramos una para Lima, donde desde junio de 2026 ya no se puede exigir un estudio vial a los multifamiliares (Indecopi).`],
+    rule: !j ? [`${quiet(rule).value}. ${quiet(rule).says}.`, none] : [`${j.says}.`, 'Solo mira la altura: no revisa retiros ni estacionamientos. Si cabe son 100 puntos; si depende del lote o el límite es nuestro estimado, 60. Si la supera son 0, aunque sea por un piso.'],
     height: h.scores.height === null ? ['Nadie ha contado los pisos de sus vecinos.', none] : [`Sus vecinos a 100 m tienen ${one(beside.floors)} pisos en promedio. El tuyo tiene ${mine}.`, 'Si no los supera, son 100 puntos. Si no, es el promedio entre los tuyos.'],
   };
 }

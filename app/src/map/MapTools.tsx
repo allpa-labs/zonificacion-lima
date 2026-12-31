@@ -1,16 +1,17 @@
 // Floating map controls: the 3D switch, the layer picker ("Capas"), and the dock of the active analysis layer.
 import { useEffect, useRef, useState } from 'react';
 import { DAYS } from '../domain/daylight';
-import { hourFactor, TRAFFIC_HOURS } from '../domain/traffic';
 import { useApp, type Analysis } from '../state/store';
+import { carRange } from '../city/roads.ts';
 import { totals, C } from './layers/analysis';
+import { CT } from './layers/traffic';
 import { baseFor } from './registry';
 import { IconClose, IconCube, IconDensity, IconFlow, IconLayers, IconSun } from '../ui/icons';
 
 const ANALYSES: { k: Exclude<Analysis, 'none'>; t: string; d: string; icon: React.ReactNode }[] = [
   { k: 'sol', t: 'Sol y sombra', d: 'Sombras por hora, hoy y con lo permitido', icon: <IconSun /> },
   { k: 'densidad', t: 'Densidad', d: 'Habitantes por hectárea', icon: <IconDensity /> },
-  { k: 'trafico', t: 'Tráfico simulado', d: 'Autos por hora hacia las avenidas', icon: <IconFlow /> },
+  { k: 'trafico', t: 'Tráfico', d: 'Autos de las viviendas en hora punta, y avenidas lentas', icon: <IconFlow /> },
 ];
 
 export function MapTools() {
@@ -67,8 +68,8 @@ export function Dock() {
   const s = useApp();
   const R = s.R;
   if (s.analysis === 'none' && !s.threeD) return null;
-  const TK = s.model?.TK, f = TK ? hourFactor(TK, s.hour) : 1;
-  const T = s.model ? totals(s.model, f) : null;
+  const T = s.model ? totals(s.model) : null;
+  const homes = s.roads?.homes ? { now: carRange(s.roads.homes[0]), all: carRange(...s.roads.homes, s.roads.one) } : null;
   const sc = (opts: [typeof s.scenario, string][]) => (
     <div className="seg" role="group" aria-label="Escenario">
       {opts.map(([k, l]) => <button key={k} aria-pressed={s.scenario === k} onClick={() => s.setScenario(k)}>{l}</button>)}
@@ -97,23 +98,23 @@ export function Dock() {
     </>);
     note = R?.impact?.src?.assume ?? '';
   } else if (s.analysis === 'trafico') {
-    title = `Tráfico simulado · ${hh(s.hour)}`;
-    const P = TK?.by_hour, hours = Array.from({ length: TRAFFIC_HOURS[1] - TRAFFIC_HOURS[0] + 1 }, (_, i) => TRAFFIC_HOURS[0] + i);
+    const out = s.rush === 'out', all = s.scenario !== 'hoy';
+    title = 'Tráfico en hora punta';
     body = (<>
       {sc([['hoy', 'Hoy'], ['max', 'Con lo permitido']])}
-      {P ? (
-        <div className="day" role="group" aria-label="Hora del día">
-          {hours.map((h) => (
-            <button key={h} aria-pressed={Math.floor(s.hour) === h} title={`${h}:00`} onClick={() => s.setSun(s.day, h)}>
-              <span style={{ height: `${Math.round(100 * hourFactor(TK!, h))}%` }} /><em>{h % 3 === 0 ? h : ''}</em>
-            </button>
-          ))}
-        </div>
-      ) : null}
-      <label className="slider"><span>{hh(s.hour)}</span><input type="range" min={TRAFFIC_HOURS[0]} max={TRAFFIC_HOURS[1]} step={0.5} value={Math.min(TRAFFIC_HOURS[1], Math.max(TRAFFIC_HOURS[0], s.hour))} onChange={(e) => s.setSun(s.day, +e.target.value)} aria-label="Hora" /></label>
-      <Ramp R={C.traffic} labels={['<50', '150', '400', '800', '+']} />
-      <p className="unit">autos por hora en cada tramo a las {hh(s.hour)} · ● autos que llegan a cada avenida</p>
-      {T ? <p className="tot"><b>{n0(T.ch)}</b> autos/hora hacia las avenidas a las {hh(s.hour)} hoy → <b className="m">{n0(T.cm)}</b> con lo permitido</p> : null}
+      <div className="seg" role="group" aria-label="Hora punta">
+        <button aria-pressed={out} onClick={() => useApp.setState({ rush: 'out' })}>Mañana, 7–9</button>
+        <button aria-pressed={!out} onClick={() => useApp.setState({ rush: 'in' })}>Tarde, 17–20</button>
+      </div>
+      {!s.roads ? <p className="unit" aria-busy="true">Cargando las calles…</p> : null}
+      <Ramp R={CT.ramp} labels={['<10', '30', '100', '300', '+']} />
+      <p className="unit">Calles: autos por hora que {out ? 'salen de' : 'vuelven a'} las viviendas, aproximado</p>
+      <div className="keys">
+        <span><i style={{ background: CT.slow }} />Avenida lenta</span>
+        <span><i style={{ background: CT.fair }} />Menos lenta</span>
+        <span><i style={{ background: CT.unknown }} />Sin medición publicada</span>
+      </div>
+      {homes ? <p className="tot">Entre <b>{n0(homes.now[0])}</b> y <b>{n0(homes.now[1])}</b> autos {out ? 'salen de' : 'vuelven a'} las viviendas en una hora{all ? <>. Si todo lo permitido se construyera, entre <b className="m">{n0(homes.all[0])}</b> y <b className="m">{n0(homes.all[1])}</b></> : null}.</p> : null}
     </>);
     note = R?.traffic?.src ?? '';
   } else {

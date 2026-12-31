@@ -29,7 +29,7 @@ describe('layer registry', () => {
   it('adds layers in the old order', () => {
     const { m, added } = fakeMap();
     addAll(m, fullDataset(), { view: 'comprar', mode: 'h' });
-    expect(added.map(([id]) => id)).toEqual(['z-fill', 'h-fill', 'p-fill', 'crowd-fill', 'z-line', 'osm-l', 'todo-l', 'sh-max', 'sh-hoy', 'tr-line', 'tr-exit', 'nw-pt', 'st-hl', 'ch-line', 'd-line', 'ring-l',
+    expect(added.map(([id]) => id)).toEqual(['z-fill', 'h-fill', 'p-fill', 'crowd-fill', 'z-line', 'osm-l', 'todo-l', 'sh-max', 'sh-hoy', 'tr-line', 'tr-ave', 'tr-speed', 'nw-pt', 'st-hl', 'ch-line', 'd-line', 'ring-l',
       'hov-line', 'sel-fill', 'sel-line', 'b3-osm', 'b3-est', 'b3-ghost', 'b-pt', 'disp-l', 'tri-ring-l', 'tri-pt', 'st-lab']);
     expect(added.find(([id]) => id === 'disp-l')![1]).toBe('d-line');
     expect(layers.length).toBeGreaterThan(0);
@@ -48,7 +48,10 @@ describe('layer registry', () => {
     updateAll(m, { view: 'comprar', mode: 'h', model, analysis: 'sol', scenario: 'hoy', day: 'jun', hour: 9, threeD: false });
     expect(vis('crowd-fill')).toBe('none'); expect(vis('sh-hoy')).toBe('visible'); expect(vis('sh-max')).toBe('none'); expect(vis('b3-osm')).toBe('none');
     updateAll(m, { view: 'comprar', mode: 'h', model, analysis: 'trafico', scenario: 'max' });
-    expect(vis('tr-line')).toBe('visible'); expect(vis('sh-hoy')).toBe('none');
+    expect(vis('tr-line')).toBe('none');   // the streets have not arrived
+    const roads = { origin: [-77.05, -12.09], scale: [108850, 110600], one: 0.5, homes: [100, 100], roads: [{ c: 'residential', p: [0, 0, 1000, 0], h: [0, 100, 100, 50, 50] }, { c: 'primary', n: 'Avenida Javier Prado Oeste', o: 1, p: [1000, 0, 3000, 0] }] } as any;
+    updateAll(m, { view: 'comprar', mode: 'h', model, analysis: 'trafico', scenario: 'max', roads });
+    expect(vis('tr-line')).toBe('visible'); expect(vis('tr-ave')).toBe('visible'); expect(vis('sh-hoy')).toBe('none');
   });
   for (const view of ['comprar', 'vecinos', 'bordes', 'mapear'] as View[])
     for (const mode of ['z', 'h'] as const)

@@ -40,6 +40,15 @@ describe('what a neighbourhood shares', () => {
   });
 });
 
+describe('where the rules are thin', () => {
+  it('asks a small lot in Magdalena for the minimum of its table', () => {
+    const l = lawAt(B, [-77.066801, -12.091226], 10); expect(judge(B, l, 10, 77)!.fit).toBe('depends'); expect(judge(B, l, 10, 400)!.fit).toBe('fits'); expect(fitOn(B, l.c, 200)).toMatchObject({ floors: null, small: 350 });
+  });
+  it('names a front without a figure as an approximation, not as a missing rule nor as the rule', () => {
+    const l = lawAt(B, [-77.053375, -12.107688], 7); expect(l.loose).toBe(7); expect(judge(B, l, 7, 200)!.fit).toBe('guess'); expect(judge(B, l, 12, 200)!.fit).toBe('depends');
+  });
+});
+
 describe('one count of homes', () => {
   it('is the same on both pages for the same lot and floors', () => {
     let n = 0; for (const p of points) { const l = lawAt(B, p), f = fitOn(B, l.c, 300); if (!f.floors) continue; const a = assess(B.D, B.R, l.c, { lot: 300 }, f.floors + 1), m = impact(B.D, B.R, l.c, a.o, null, { lot: 300 }, { ...a, ref: null })!; if (m.base !== f.floors) continue; expect(m.a.x).toBe(f.homes); n++; } expect(n).toBeGreaterThan(8);

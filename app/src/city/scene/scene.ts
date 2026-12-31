@@ -211,7 +211,7 @@ export class CityScene {
   }
   get isPlan() { return this.plan; }
   setProposal(p: Proposal | null) {
-    this.proposal = p; this.measure(); this.rebuild(); this.setLens(this.lens); this.relight = this.dirty = true; this.onChange();
+    this.proposal = p; if (p) this.stream(); this.measure(); this.rebuild(); this.setLens(this.lens); this.relight = this.dirty = true; this.onChange();
   }
 
   /** The building or bare ground under a point of the screen, 0..1 from the top left. */
@@ -232,7 +232,14 @@ export class CityScene {
   get ready() { return this.known.size > 0 && this.wanted().every((k) => this.tiles.has(k) && this.tiles.get(k) !== undefined); }
 
   /* ---------- tiles ---------- */
-  private wanted() { const c = this.controls.target; return around(this.index, (k) => this.known.has(k), c.x, c.y, this.radius); }
+  /** A place the page speaks of even when it is out of sight: its surroundings stay loaded. */
+  anchor: [number, number] | null = null;
+  private wanted() {
+    const c = this.controls.target, has = (k: Key) => this.known.has(k), at = this.proposal ? [this.proposal.x, this.proposal.y] : this.anchor, view = around(this.index, has, c.x, c.y, this.radius);
+    return at ? [...new Set([...view, ...around(this.index, has, at[0], at[1], 500)])] : view;
+  }
+  /** The zone under a drawing: at its middle, or at a corner when the middle falls on a street. */
+  under(p: { x: number; y: number; r: number[] }): [number, number] { if (this.ruleAt(p.x, p.y)) return [p.x, p.y]; for (let i = 0; i < p.r.length; i += 2) { const q: [number, number] = [p.r[i] + (p.x - p.r[i]) * 0.05, p.r[i + 1] + (p.y - p.r[i + 1]) * 0.05]; if (this.ruleAt(...q)) return q; } return [p.x, p.y]; }
   private pending = new Set<Key>();
   /** Tiles in view that did not arrive: what the page counts would be wrong without them. */
   private failed = new Set<Key>();
@@ -241,7 +248,7 @@ export class CityScene {
   get idle() { return !this.pending.size; }
   retry() { this.failed.clear(); this.stream(); }
   private stream() {
-    const want = this.wanted(), keep = new Set(want), p = this.proposal; if (p) for (const k of around(this.index, (q) => this.known.has(q), p.x, p.y, 500)) keep.add(k);   // what it does to its neighbours is still being read
+    const want = this.wanted(), keep = new Set(want);
     for (const k of this.tiles.keys()) if (!keep.has(k)) this.drop(k);
     for (const k of want) if (!this.tiles.has(k) && !this.pending.has(k) && !this.failed.has(k)) {
       this.pending.add(k);
@@ -314,7 +321,7 @@ export class CityScene {
     m.name = 'solid'; m.renderOrder = 2; e.renderOrder = 3; m.frustumCulled = e.frustumCulled = false; this.mine.add(m, e);
     this.U.uOver.value = colour(p.block ? ADDED : this.look.over);
     // above this height a volume shows in the second colour: over the zone's limit, or what a new rule adds to today's
-    this.U.uLimit.value = (p.block ? ruleOf(p.block) ?? 0 : p.parts ? 0 : this.ruleAt(p.x, p.y)?.tm ?? 0) * FLOOR;
+    this.U.uLimit.value = (p.block ? ruleOf(p.block) ?? 0 : p.parts ? 0 : this.ruleAt(...this.under(p))?.tm ?? 0) * FLOOR;
   }
   /** Redraw one building after its height changed: somebody counted its floors. */
   refresh(b: Building) {
@@ -386,6 +393,8 @@ export class CityScene {
   private lettering: Lettering | null = null;
   private covered: Box[] = [];
   private pointed: string | null = null;
+  /** The street somebody searched: its name is written first. */
+  sought: string | null = null;
   /** Write street names on a canvas that lies over this one. */
   setNames(canvas: HTMLCanvasElement) { this.lettering = new Lettering(canvas); this.relabel = this.dirty = true; }
   /** The parts of the view that controls cover, in pixels. Names keep out of them. */
@@ -406,7 +415,7 @@ export class CityScene {
     const m = new THREE.Matrix4().multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse).elements, c = this.controls.target;
     const screen = (x: number, y: number): [number, number] => { const q = m[3] * x + m[7] * y + m[15]; return [((m[0] * x + m[4] * y + m[12]) / q + 1) * 0.5 * w, (1 - (m[1] * x + m[5] * y + m[13]) / q) * 0.5 * h]; };
     const scale = h / (2 * this.controls.getDistance() * Math.tan((LENS_FOV * Math.PI) / 360));
-    if (L.draw({ screen, clear: this.clear, scale, free: [8, 8, w - 8, h - 8], covered: this.covered, focus: [c.x, c.y], reach: this.radius * 0.85, first: this.pointed }, { w, h, dpr, ink: this.look.ink, paper: this.look.paper, still })) this.dirty = true;
+    if (L.draw({ screen, clear: this.clear, scale, free: [8, 8, w - 8, h - 8], covered: this.covered, focus: [c.x, c.y], reach: this.radius * 0.85, first: this.pointed ?? this.sought, quiet: !this.pointed }, { w, h, dpr, ink: this.look.ink, paper: this.look.paper, still })) this.dirty = true;
   }
 
   /* ---------- drawing ---------- */
@@ -450,6 +459,7 @@ export class CityScene {
     this.counts = new THREE.Mesh(g, this.M.count); this.counts.frustumCulled = false; this.counts.renderOrder = 6; this.scene.add(this.counts);
   }
 
+  private held = { x: 0, y: 0 };
   private last = { x: 1e9, y: 1e9, t: 0 };
   frame(force = false) {
     this.step(); this.controls.update();
@@ -462,6 +472,9 @@ export class CityScene {
     const P = U.uPick.value as THREE.Vector4; if (P.z !== this.picked) { P.z = still || force ? this.picked : P.z + (this.picked - P.z) * (1 - Math.exp(-dt * 14)); if (Math.abs(P.z - this.picked) < 0.01) P.z = this.picked; this.road.visible = P.z > 0.3; this.dirty = true; }
     const R0 = U.uRing.value as THREE.Vector4, C = this.circle;
     if (R0.z !== C.r || R0.w !== C.on) { const k = still || force ? 1 : 1 - Math.exp(-dt * 5); R0.z += (C.r - R0.z) * k; R0.w += (C.on - R0.w) * k; if (Math.abs(C.r - R0.z) < 0.1) R0.z = C.r; if (Math.abs(C.on - R0.w) < 0.01) R0.w = C.on; this.dirty = true; }
+    // the last metres of a move are too short to ask for tiles while it lasts
+    const T = this.controls.target, moved = Math.hypot(T.x - this.held.x, T.y - this.held.y); this.held = { x: T.x, y: T.y };
+    if (moved < 0.01 && (T.x !== this.last.x || T.y !== this.last.y) && this.last.x < 1e8) { this.last.x = T.x; this.last.y = T.y; this.stream(); this.onChange(); }
     if (!this.dirty && !force) return;
     this.dirty = false;
     if (this.relabel) { this.relabel = false; if (this.lettering) this.lettering.list = chains(this.loaded().flatMap((t) => t.streets)); this.redot(); this.recount(); }

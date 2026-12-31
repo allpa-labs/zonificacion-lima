@@ -67,7 +67,7 @@ export interface View {
   /** the point looked at, and how far from it the city is drawn, in metres */
   focus: Pt; reach: number;
   /** a street that somebody is pointing at: it goes first, at any scale */
-  first?: string | null;
+  first?: string | null; /** nothing is pointed at: `first` is only written first, the rest does not step back */ quiet?: boolean;
 }
 const STEP = 36;
 

@@ -1,6 +1,7 @@
 // App state shared by the map and the panels.
 import { create } from 'zustand';
 import type { Model } from '../domain/analysis';
+import type { RoadFile } from '../city/roads.ts';
 import type { HeightEstimates } from '../domain/buildings';
 import type { Day } from '../domain/daylight';
 import { bldZones, context, type Ctx } from '../domain/engine';
@@ -19,14 +20,18 @@ export interface Prompt { title: string; text: string }
 export type Analysis = 'none' | 'sol' | 'densidad' | 'trafico';
 /** hoy: today's buildings · max: what zoning allows (a typical 300 m² lot) · inc: the difference (crowding only) */
 export type ScenarioView = 'hoy' | 'max' | 'inc';
+/** the two rush hours: leaving home, 7 to 9, and coming back, 17 to 20 */
+export type Rush = 'out' | 'in';
 /** phone bottom sheet height */
 export type Detent = 'peek' | 'half' | 'full';
 
 export interface AppState {
   view: View; mode: 'z' | 'h';
   threeD: boolean; analysis: Analysis; scenario: ScenarioView; day: Day; hour: number; detent: Detent;
-  /** buildings, grids and flows for the 3D and analysis layers; rebuilt when the lazy files arrive */
+  /** buildings and grids for the 3D and analysis layers; rebuilt when the lazy files arrive */
   model: Model | null; est: HeightEstimates | null;
+  /** streets with the homes behind them, for the traffic layer; arrives after the map */
+  roads: RoadFile | null; rush: Rush;
   /** the map has its layers: share links and the example can be opened */
   mapReady: boolean;
   D?: Dataset; R?: Rules; loading: string | null;
@@ -48,7 +53,7 @@ export interface AppState {
 export const useApp = create<AppState>((set, get) => ({
   view: typeof location === 'undefined' ? 'comprar' : parseHash(location.hash),
   mode: 'h', loading: 'Cargando datos…', mapReady: false,
-  threeD: false, analysis: 'none', scenario: 'hoy', day: 'jun', hour: 9, detent: 'peek', model: null, est: null,
+  threeD: false, analysis: 'none', scenario: 'hoy', day: 'jun', hour: 9, detent: 'peek', model: null, est: null, roads: null, rush: 'out',
   cur: null, form: { fl: '', lot: '', w: '', park: false, vis: false }, example: false, prompt: null, focus: null, border: null,
   setView: (view) => set({ view }),
   setMode: (mode) => set({ mode }),

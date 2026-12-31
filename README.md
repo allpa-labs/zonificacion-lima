@@ -81,8 +81,11 @@ python scripts/mapping_tasks.py     # edificios sin pisos y calles prioritarias
 python scripts/build_app_data.py    # → app/public/data/data.json y rules.json
 python scripts/build_addresses.py   # números de casa de OpenStreetMap para la búsqueda → app/public/data/addresses.json
 python scripts/build_city_tiles.py  # mosaicos del modelo 3D → app/public/data/city/t/
+python scripts/build_roads.py      # calles por donde pasan autos, con su sentido → app/public/data/roads.json y los mosaicos
 python scripts/enrich_city_tiles.py # alturas 2023 de Google, ids de OpenStreetMap y fotos, en los mismos mosaicos
-cd app && npm run city              # sol, pisos y calles de cada mosaico → app/public/data/city/f/
+python scripts/fetch_services.py    # colegios y mar → app/public/data/city/services.json
+cd app && npm run law               # qué cabe en cada lote y qué límites son estimados → los mismos mosaicos
+npm run city                        # sol, pisos y calles de cada mosaico → app/public/data/city/f/ y roads.json
 npm run cambios                     # lista y canal de cambios de zonificación → app/public/data/cambios.json y .xml
 ```
 

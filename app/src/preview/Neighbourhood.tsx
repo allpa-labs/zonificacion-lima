@@ -69,7 +69,7 @@ export function Neighbourhood({ source, counts }: { source: CitySource; counts: 
   const looking = useRef<[number, number] | null>(null), held = useRef<{ x: number; y: number; z: () => number } | null>(null), settling = useRef(0);
 
   const allowed = grown > 0, s = scene.current, p = s?.proposal ?? null, L = LOOKS.find((l) => l.id === look)!;
-  const choose = useCallback((q: Spot | null) => { scene.current?.select(q?.b ?? null); setSpot(q); setCounting(false); if (q) setNote(''); panel.current?.scrollTo(0, 0); }, []);
+  const choose = useCallback((q: Spot | null) => { scene.current?.select(q?.b ?? null); if (scene.current) scene.current.anchor = q ? [q.x, q.y] : null; setSpot(q); setCounting(false); if (q) setNote(''); panel.current?.scrollTo(0, 0); }, []);
   const tap = useRef<(u: number, v: number) => void>(() => {});
   tap.current = (u, v) => {
     const mine = scene.current?.proposal; if (drawing) return;
@@ -121,6 +121,7 @@ export function Neighbourhood({ source, counts }: { source: CitySource; counts: 
       const l = link.current, news = await loadChanges().catch(() => { lostList.current = true; return []; }); if (!live) return; setChanges(news);
       const ch = news.find((k) => k.id === l.change), r = l.rule?.blocks[0], at: At = l.view?.at ?? l.place ?? l.drawn?.at ?? r ?? (ch ? middleOf(ch) : PLACES[0].at);
       if (l.name || !isScene(l)) named.current = toMetres(ix, ...(l.place ?? at));
+      const far = l.place ?? l.drawn?.at ?? r; if (far) c.anchor = toMetres(ix, ...far);
       await c.start(...toMetres(ix, ...at)); if (!live) return;
       if (l.view) c.standAt(...toMetres(ix, ...at), l.view.distance, l.view.tilt, l.view.turn);
       if (l.grown) hold(l.grown);
@@ -140,7 +141,6 @@ export function Neighbourhood({ source, counts }: { source: CitySource; counts: 
     const at = (p: At) => toMetres(c.index, ...p), ch = changes.find((k) => k.id === l.change) ?? null;
     if (ch) { setChange(ch); setNote(''); }
     if (l.change && !ch) setNote(lostList.current ? 'No se pudo cargar ese cambio. Recarga la página.' : 'No encontramos ese cambio de zonificación.');
-    if (l.clipped) setNote(`Probamos hasta ${MOST} pisos`);
     if (l.rule) tryRule(l.rule.blocks.map(at), l.rule.floors);
     else if (l.drawn) { const [x, y] = at(l.drawn.at), r = l.drawn.ring; place({ r: [x, y, ...r.map((v, i) => v / 10 + (i % 2 ? y : x))] }, l.drawn.floors); }
     else if (ch && l.example) example(ch);
@@ -148,6 +148,7 @@ export function Neighbourhood({ source, counts }: { source: CitySource; counts: 
     if (!l.name && isScene(l)) setName(street());
     if (l.lens && (c.proposal || l.lens !== 'none')) show(l.lens);
     if (l.plan) view(true);
+    if (l.clipped) setNote(`Probamos hasta ${MOST} pisos`);
   };
   const done = useRef(!isScene(L0) && !L0.lens && !L0.plan);
   useEffect(() => { scene.current?.setLook(look); document.documentElement.dataset.look = look; }, [look]);
@@ -180,7 +181,7 @@ export function Neighbourhood({ source, counts }: { source: CitySource; counts: 
   const onto = useRef<[number, number] | null>(null);
   /** Put something in the model that is not there, and open on all it does. */
   const propose = (q: Proposal) => { const c = scene.current!; onto.current = null; c.select(null); setSpot(null); setCounting(false); setNote(''); time(false); setLens('sun'); setWhole(true); c.setProposal(q); panel.current?.scrollTo(0, 0); return q; };
-  const place = (s: Shape, floors?: number) => { const q = proposalOn(s, 8); q.floors = Math.min(MOST, floors ?? scene.current!.ruleAt(q.x, q.y)?.tb ?? 8); return propose(q); };
+  const place = (s: Shape, floors?: number) => { const q = proposalOn(s, 8); q.floors = Math.min(MOST, floors ?? scene.current!.ruleAt(...scene.current!.under(q))?.tb ?? 8); return propose(q); };
   /** Another rule on the blocks at these points. A block nobody has built on has nothing to show. */
   const tryRule = (at: [number, number][], floors?: number) => {
     const c = scene.current!, found: typeof blocks.current = [], tiles = c.loaded();
@@ -198,7 +199,7 @@ export function Neighbourhood({ source, counts }: { source: CitySource; counts: 
   const example = (c: Change) => { const e = c.note?.ejemplo, k = scene.current!; if (!e) return; propose(groupOf(e.torres.map(([lng, lat, w, d, turn]) => ({ r: rectangle(...toMetres(k.index, lng, lat), w, d, turn) })), e.pisos)); setWhole(false); };
   const close = () => { clearTimeout(settling.current); setStale(false); const c = scene.current!; if (c.proposal) { c.setProposal(null); blocks.current = []; if (whole || p?.parts) setLens('none'); } choose(null); };
   /** Back to the neighbourhood from anywhere. `close` goes back one level: from an example to the change it belongs to. */
-  const leave = () => { close(); setChange(null); };
+  const leave = () => { scene.current!.anchor = null; close(); setChange(null); };
   const back = () => { if (counting) setCounting(false); else if (spot || scene.current!.proposal) close(); else leave(); };
   const escape = useRef(back); escape.current = () => { if (guide) { if (!drawing) endGuide(); } else if (!drawing && (spot || p || change)) back(); else pointing.clear(); };
   useEffect(() => { const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && !(e.target as HTMLElement).closest?.('.search,.stack')) escape.current(); }; addEventListener('keydown', key); return () => removeEventListener('keydown', key); }, []);
@@ -228,13 +229,13 @@ export function Neighbourhood({ source, counts }: { source: CitySource; counts: 
   const go = (f: Found, say?: string) => {
     if (!s?.index) return;
     const [x, y] = toMetres(s.index, f.lng, f.lat); setDrawing(null); leave(); setChange(null); setName(f.name); setNote(say ?? (f.house ? '' : 'Toca cualquier edificio'));
-    named.current = [x, y]; looking.current = f.house ? [x, y] : null; s.goTo(x, y); s.retry(); s.onChange();
+    named.current = [x, y]; looking.current = f.house ? [x, y] : null; s.sought = f.name.replace(/ \d+$/, ''); s.goTo(x, y); s.retry(); s.onChange();
   };
 
   const a = useMemo(() => (s?.index ? lookAround(s.loaded(), s.controls.target.x, s.controls.target.y) : null), [version, s]), /** tiles that did not arrive: no figure is right without them */ missing = s?.index ? s.missing : 0, busy = a ? (allowed ? a.streets.added : a.streets.today) : [];
   /** The guide waits for the first view, then stays through every later load. */
   const opened = useRef(false); if (a && s?.ready) opened.current = true;
-  const here = p ?? spot, /** a point on the pavement speaks for the building it chose */ ground = here && s?.index ? (s.ruleAt(here.x, here.y) || !spot?.b || p ? here : middle(spot.b)) : null, rule = ground ? s!.ruleAt(ground.x, ground.y) : null;
+  const here = p ?? spot, /** a point on the pavement speaks for the building it chose */ ground = here && s?.index ? (p ? { x: s.under(p)[0], y: s.under(p)[1] } : s.ruleAt(here.x, here.y) || !spot?.b ? here : middle(spot.b)) : null, rule = ground ? s!.ruleAt(ground.x, ground.y) : null;
   const readBooks = () => { setBookless(false); loadBooks().then(setBooks).catch(() => setBookless(true)); }, readServices = () => source.services().then((v) => { setServices(v); scene.current?.setServices(v); }).catch(() => {});
   useEffect(() => { if (!books && (here || lens === 'services')) readBooks(); }, [books, !!here, lens]);
   const law = useMemo(() => (books && ground && rule && !rule.x && COVERED.includes(rule.d) ? lawAt(books, toLngLat(s!.index, ground.x, ground.y), rule.tb) : null), [books, ground?.x, ground?.y, rule?.z, rule?.tb]);
@@ -278,7 +279,7 @@ export function Neighbourhood({ source, counts }: { source: CitySource; counts: 
     try { if (matchMedia('(pointer:coarse)').matches && navigator.share) { await navigator.share({ title: `Alto: ${street()}`, url }); return; } } catch (e) { if ((e as Error).name === 'AbortError') return; }
     try { await navigator.clipboard.writeText(url); tell('Enlace copiado'); } catch { history.replaceState(null, '', url); tell('Copia el enlace desde la barra de tu navegador'); }
   };
-  const sheet = () => { const c = scene.current!; settle(); if (!a) return; setPaper({ s: summaryOf({ place: street(true), around: a, allowed, grown, rule, spot, shades: shades?.b === spot?.b ? shades?.list ?? null : null, p, effect: c.effect, law, j, day: seasonOf(season).text, street: spot?.b ? null : c.streetAt(here?.x ?? 0, here?.y ?? 0, 20), beside, versus: compared, blocks: blocks.current.length, change, look: L }), picture: c.picture(names.current), url: address() }); };
+  const sheet = () => { const c = scene.current!; settle(); if (!a) return; setPaper({ s: summaryOf({ place: street(true), around: a, allowed, grown, rule, spot, shades: shades?.b === spot?.b ? shades?.list ?? null : null, p, effect: c.effect, law, j, day: seasonOf(season).text, street: spot?.b ? null : c.streetAt(here?.x ?? 0, here?.y ?? 0, 20), beside, versus: compared, blocks: blocks.current.length, change: change ?? changed, look: L }), picture: c.picture(names.current), url: address() }); };
   /** The next building worth counting: something tall that has a photo, the closest first. */
   const waiting = () => { const c = scene.current!, from = spot ?? c.controls.target; let best: Building | null = null, d = Infinity; for (const b of c.near()) if (b !== spot?.b && b.osm && b.photo && b.how !== How.counted && !skipped.current.has(b.osm)) { const m = middle(b), l = Math.hypot(m.x - from.x, m.y - from.y) * (b.first ? 1 : 4); if (l < d) { d = l; best = b; } } return best; };
   const skipped = useRef(new Set<number>());

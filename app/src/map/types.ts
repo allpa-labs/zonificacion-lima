@@ -4,12 +4,15 @@ import type { Model } from '../domain/analysis';
 import type { Day } from '../domain/daylight';
 import type { Ctx } from '../domain/engine';
 import type { Dataset } from '../domain/types';
-import type { Analysis, ScenarioView } from '../state/store';
+import type { RoadFile } from '../city/roads.ts';
+import type { Analysis, Rush, ScenarioView } from '../state/store';
 import type { View } from '../state/url';
 
 export interface MapViewState {
   view: View; mode: 'z' | 'h';
   threeD?: boolean; analysis?: Analysis; scenario?: ScenarioView; day?: Day; hour?: number;
+  /** streets with their homes, and the rush hour in view */
+  roads?: RoadFile | null; rush?: Rush;
   model?: Model | null; cur?: Ctx | null;
 }
 

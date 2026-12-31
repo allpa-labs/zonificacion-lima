@@ -1,7 +1,7 @@
 // Page shell: side panel with the four tabs, the map, and the phone summary sheet. Boot: load the data, then open
 // the shared point (?p=) or the example.
 import { useEffect, useRef, useState } from 'react';
-import { loadAddresses, loadDataset, loadEst, loadTodo } from './data/load';
+import { loadAddresses, loadDataset, loadEst, loadRoads, loadTodo } from './data/load';
 import { BordesView, showTri } from './features/bordes/BordesView';
 import { ComprarView } from './features/comprar/ComprarView';
 import { MapearView } from './features/mapear/MapearView';
@@ -70,7 +70,7 @@ export function App() {
       else { const un = useApp.subscribe((st) => { if (st.mapReady) { un(); go(); } }); }
       loadAddresses(DATA).then((a) => s.setAddr(a)).catch((e) => console.error(e));
       // the estimated heights wait for the outlines, so the model is rebuilt once with both
-      loadTodo(DATA).then((t) => { s.setTodo(t); return loadEst(DATA); }).then((e) => { if (e) s.setEst(e); }).catch((e) => console.error(e));
+      loadTodo(DATA).then((t) => { s.setTodo(t); return loadEst(DATA); }).then((e) => { if (e) s.setEst(e); return loadRoads(DATA); }).then((roads) => useApp.setState({ roads })).catch((e) => console.error(e));
     }).catch((err) => { s.setLoading(LOAD_ERR); console.error(err); });
   }, []);
 

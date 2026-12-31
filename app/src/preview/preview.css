@@ -158,4 +158,5 @@ details{font-size:12px}summary{cursor:pointer;color:var(--soft);padding:3px 0}de
   .actions :is(button,a){min-height:42px}.stepper button{width:44px;height:44px}.stepper input{height:44px}.news button{min-height:40px;align-items:center}.sheetbar button{height:42px}.sheetbar .icononly{width:42px;padding:0 12px}.share{position:absolute;right:0;top:calc(100% + 8px)}}
 @media print{@page{size:A4;margin:0}html,body,#root,.alto{height:auto!important;overflow:visible!important;background:#fff}.alto{display:block!important}.alto>:not(.sheet),.sheetbar{display:none!important}.sheet{position:static;padding:0;background:none;overflow:visible;animation:none}.paper{width:210mm;min-height:0;height:296mm;padding:14mm 15mm;box-shadow:none;border-radius:0;overflow:hidden;animation:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media(max-width:960px) and (min-width:801px){.alto[data-mine=true] .stack{bottom:150px}}
 @media(max-width:800px){.compass{left:12px;top:104px}.days button{min-height:26px}}
